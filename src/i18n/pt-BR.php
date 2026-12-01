@@ -1,5 +1,6 @@
 <?php
 return [
+    'activity.import_invalid_xml' => 'Arquivo XML inválido.',
     'integrations.disconnected' => '{provider} desconectado.',
     'integrations.preferences_saved' => 'Preferências de {provider} salvas.',
     'integrations.update_failed' => 'Não foi possível atualizar essa conexão agora.',

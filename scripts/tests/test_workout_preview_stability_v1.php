@@ -27,7 +27,7 @@ return function (PDO $pdo): void {
     if (!mkdir($sessionDir, 0700, true) && !is_dir($sessionDir)) throw new RuntimeException('Unable to create preview session directory');
     $sessionId = 'alphapreview' . substr(sha1($userId . microtime(true)), 0, 20);
 
-    $runPhp = static function (array $args, string $cwd = null): array {
+    $runPhp = static function (array $args, ?string $cwd = null): array {
         $stdout = tempnam(sys_get_temp_dir(), 'stridebr-preview-out-');
         $stderr = tempnam(sys_get_temp_dir(), 'stridebr-preview-err-');
         $proc = proc_open($args, [0 => ['pipe', 'r'], 1 => ['file', $stdout, 'w'], 2 => ['file', $stderr, 'w']], $pipes, $cwd);

@@ -5,7 +5,7 @@ COPY src/database ./src/database
 ENTRYPOINT ["sh", "./scripts/migrate_product.sh"]
 CMD ["apply"]
 
-FROM php:8.4-apache AS app
+FROM php:8.4.27-apache AS app
 RUN apt-get update \
     && apt-get install -y --no-install-recommends libpq-dev libonig-dev libicu-dev libcurl4-openssl-dev libpng-dev libjpeg62-turbo-dev libwebp-dev unzip \
     && docker-php-ext-configure gd --with-jpeg --with-webp \
@@ -18,6 +18,7 @@ RUN composer install --no-dev --prefer-dist --no-interaction --optimize-autoload
 COPY . .
 COPY docker/apache.conf /etc/apache2/conf-available/stridebr-public.conf
 COPY docker/php.ini /usr/local/etc/php/conf.d/stridebr.ini
+RUN php scripts/runtime_security_check.php
 COPY docker/app-entrypoint.sh /usr/local/bin/stridebr-entrypoint
 RUN a2enmod rewrite headers \
     && sed -ri 's!/var/www/html!/var/www/html/public!g' /etc/apache2/sites-available/*.conf \

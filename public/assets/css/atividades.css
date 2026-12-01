@@ -3770,6 +3770,7 @@ html.activity-detail-expanded,html.activity-detail-expanded body,html.activity-d
 .activity-detail-export-submenu>div{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:4px;padding:2px 8px 7px}
 .activity-detail-export-submenu>div>a{display:flex;align-items:center;justify-content:center;min-height:32px;padding:6px 8px;border:1px solid var(--ui-border);border-radius:var(--radius-control);background:var(--ui-panel);color:var(--ui-text-secondary);font-size:.68rem;font-weight:750;text-decoration:none}
 .activity-detail-export-submenu>div>a:hover,.activity-detail-export-submenu>div>a:focus-visible{background:var(--ui-panel-soft);color:var(--ui-text-strong)}
+.activity-detail-export-submenu>div>a[hidden]{display:none!important}
 .activity-detail-header-menu>div>.is-danger{color:var(--ui-danger)!important}
 .activity-detail-preview-host .activity-detail-panel>header{display:grid;grid-template-columns:minmax(0,1fr);gap:10px;align-items:start}
 .activity-detail-preview-host .activity-detail-header-actions{width:100%;justify-content:space-between;align-items:center}

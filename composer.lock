@@ -4,7 +4,7 @@
         "Read more about it at https://getcomposer.org/doc/01-basic-usage.md#installing-dependencies",
         "This file is @generated automatically"
     ],
-    "content-hash": "1f097f37bb13798278b5226238e68434",
+    "content-hash": "9a29ebcb93a33c11e7f60a36bd92f736",
     "packages": [
         {
             "name": "hidehalo/nanoid-php",
@@ -204,5 +204,5 @@
     "prefer-lowest": false,
     "platform": {},
     "platform-dev": {},
-    "plugin-api-version": "2.9.0"
+    "plugin-api-version": "2.11.0"
 }

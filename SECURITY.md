@@ -4,6 +4,26 @@ StrideBR is developed with the assumption that the source code is public. Securi
 
 Production secrets belong in environment variables and must never be committed to Git. This includes database credentials, mail credentials, API keys and private tokens.
 
+The reviewed runtime floors are PHP 8.4.27 and PHP 8.5.12 (PHP2Shell response).
+Docker builds and container startup run `php scripts/runtime_security_check.php`;
+unreviewed branches, older patches and enabled session upload progress are rejected.
+Always rebuild with `docker compose build --pull app` for security base updates,
+then verify the actual running container separately. A successful build does not
+patch an existing container. See [the 2026 baseline](docs/SECURITY_BASELINE_2026.md)
+for evidence, limitations, deployment checks and outstanding production work.
+
+PHP Session Upload Progress is disabled; ordinary uploads remain supported.
+Activity XML imports reject malformed XML and DTD/entity declarations and use
+`LIBXML_NONET`. Apache denies executable upload extensions, including double
+extensions, independently of uploads `.htaccess`. Camera access is allowed only
+on `/user/atividades.php`, where the share camera is offered; microphone stays
+disabled and geolocation remains self-only.
+
+HSTS and HTTPS redirection belong to the TLS edge. They must be verified against
+the live origin: the passive check on 2026-11-10 found HTTPS redirection but no
+HSTS header. This is an outstanding infrastructure requirement, not a verified
+production guarantee. Do not add includeSubDomains/preload without an inventory.
+
 State-changing requests use CSRF tokens. Database input must use prepared statements with bound parameters. Authorization is enforced on the server for every administrative action; hiding a button in the interface is never considered authorization.
 
 Administrative roles follow `user < moderator < admin < owner`. Admins cannot manage peer or higher roles, and destructive account deletion is restricted to the owner. Blocking a user increments their session version so old sessions are invalidated on subsequent authenticated database requests.
@@ -17,7 +37,7 @@ If a vulnerability is found, report it privately to the project owner instead of
 
 Authentication, signup, password recovery, verification resend and authenticated feedback use persistent throttling stored in PostgreSQL. The application trusts forwarded headers only when REMOTE_ADDR matches STRIDEBR_TRUSTED_PROXIES. X-Forwarded-For is traversed right-to-left, removing trusted proxy hops; malformed chains fall back to REMOTE_ADDR. Without X-Forwarded-For, a validated X-Real-IP may be used from the trusted proxy. HTTPS forwarding uses the same trust boundary. A successful login clears the account/e-mail bucket but does not reset the global IP failure bucket.
 
-Production-generated authentication links require an explicit HTTPS `STRIDEBR_APP_URL`; the application must not trust the incoming Host header for reset or verification links in production. Production responses also enforce HTTPS and HSTS.
+Production-generated authentication links require an explicit HTTPS `STRIDEBR_APP_URL`; the application must not trust the incoming Host header for reset or verification links in production. Production HTTPS redirection and HSTS must be configured and verified at the TLS edge; local validation does not verify that operational configuration.
 
 Trainer mode is a product capability, not an administrative role. Trainer-athlete access requires an accepted relationship and athlete-controlled permissions. A trainer cannot use that relationship to modify the athlete account, credentials, privacy settings or platform role.
 

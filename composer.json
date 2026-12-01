@@ -1,4 +1,8 @@
 {
+    "name": "stridebr/core",
+    "description": "StrideBR Core Web application",
+    "type": "project",
+    "license": "GPL-3.0-only",
     "require": {
         "hidehalo/nanoid-php": "^2.0",
         "phpmailer/phpmailer": "^7.0"

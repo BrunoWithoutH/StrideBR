@@ -26,7 +26,8 @@ function stridebr_send_security_headers(): void
     header('X-Frame-Options: ' . ($embedded ? 'SAMEORIGIN' : 'DENY'));
     header('X-Content-Type-Options: nosniff');
     header('Referrer-Policy: strict-origin-when-cross-origin');
-    header('Permissions-Policy: camera=(), microphone=(), geolocation=(self)');
+    $camera = $path === '/user/atividades.php' ? '(self)' : '()';
+    header('Permissions-Policy: camera=' . $camera . ', microphone=(), geolocation=(self)');
     if (stridebr_robots_noindex() || !stridebr_seo_public_path($path) || ($path === '/calendario.php' && isset($_GET['salvos']))) header('X-Robots-Tag: noindex, nofollow, noarchive');
     // TLS redirects and HSTS are owned by Infra; no header on local HTTP.
 }

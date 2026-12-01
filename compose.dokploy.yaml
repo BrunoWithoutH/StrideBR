@@ -21,6 +21,8 @@ services:
       target: app
     restart: unless-stopped
     read_only: true
+    security_opt:
+      - no-new-privileges:true
     expose: ["80"]
     tmpfs:
       - /tmp:mode=1777

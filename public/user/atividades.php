@@ -935,6 +935,7 @@ $recentes = array_slice($recentes, 0, 5);
 <script src="<?php echo stridebr_e(stridebr_asset('/assets/js/activity-detail-v3.js')); ?>"></script>
 <?php echo atividadeContextoJsConfigScript(); ?>
 <script src="<?php echo stridebr_e(stridebr_asset('/assets/js/activity-sport-context.js')); ?>"></script>
+<script src="<?php echo stridebr_e(stridebr_asset('/assets/js/ui-action-menu.js')); ?>"></script>
 <script src="<?php echo stridebr_e(stridebr_asset('/assets/js/atividades.js')); ?>"></script>
 </body>
 </html>

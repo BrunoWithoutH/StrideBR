@@ -537,6 +537,27 @@ function atividadeArquivoAnalisar(string $name, string $binary): array
     if (strlen($binary) > STRIDEBR_ACTIVITY_FILE_MAX_BYTES) throw new InvalidArgumentException('O arquivo excede 25 MB.');
     $format = atividadeArquivoExtensao($name);
     if (!in_array($format, ['fit', 'tcx', 'gpx'], true)) throw new InvalidArgumentException('Use um arquivo FIT, TCX ou GPX.');
+    if (in_array($format, ['tcx', 'gpx'], true)) {
+        // Validate structure before the bounded field extraction below. Never load DTDs,
+        // substitute entities, or resolve network resources from uploaded XML.
+        if (str_contains($binary, "\0") || preg_match('/<!\s*(DOCTYPE|ENTITY)\b/i', $binary)) {
+            throw new InvalidArgumentException(stridebr_t('activity.import_invalid_xml'));
+        }
+        $previous = libxml_use_internal_errors(true);
+        try {
+            $document = new DOMDocument();
+            $document->resolveExternals = false;
+            $document->substituteEntities = false;
+            $valid = $document->loadXML($binary, LIBXML_NONET);
+            $expectedRoot = $format === 'gpx' ? 'gpx' : 'TrainingCenterDatabase';
+            if (!$valid || $document->documentElement?->localName !== $expectedRoot) {
+                throw new InvalidArgumentException(stridebr_t('activity.import_invalid_xml'));
+            }
+        } finally {
+            libxml_clear_errors();
+            libxml_use_internal_errors($previous);
+        }
+    }
     $parsed = match ($format) {
         'fit' => atividadeArquivoFit($binary),
         'tcx' => atividadeArquivoTcx($binary),

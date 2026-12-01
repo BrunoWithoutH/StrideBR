@@ -9409,7 +9409,7 @@ document.addEventListener('DOMContentLoaded', () => {
             } finally { headerStats.disabled = false }
             return
         }
-        document.querySelectorAll('[data-detail-actions-menu][open]').forEach(menu => { if (!menu.contains(event.target)) menu.removeAttribute('open') })
+        document.querySelectorAll('[data-detail-actions-menu][open]').forEach(menu => { if (!menu.contains(event.target) && !event.target.closest('[data-floating-action-panel]')) menu.removeAttribute('open') })
         if (bulkMode) {
             const bulkRow = event.target.closest('[data-history-row]')
             if (bulkRow && !event.target.closest('[data-bulk-row-select]')) {

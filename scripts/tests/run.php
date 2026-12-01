@@ -5,6 +5,7 @@ declare(strict_types=1);
 require __DIR__ . '/bootstrap.php';
 
 $suites = [
+    'Security Baseline 2026' => 'test_security_baseline_2026.php',
     'migration registry' => 'test_migrations.php',
     'auth' => 'test_auth.php', 'activities' => 'test_activity.php', 'routes' => 'test_routes.php',
     'schedules' => 'test_schedule.php', 'workout sessions' => 'test_workout_session.php',

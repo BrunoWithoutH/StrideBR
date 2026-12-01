@@ -1,5 +1,6 @@
 #!/usr/bin/env python3
 from pathlib import Path
+import os
 import sys
 
 try:
@@ -33,7 +34,7 @@ HTML = r"""<!doctype html><html lang="pt-BR"><head><meta charset="utf-8"></head>
         <div class="activity-detail-drawer" data-activity-detail-drawer hidden>
           <section class="activity-detail-panel" role="region" data-activity-detail-panel>
             <div class="activity-detail-topbar" data-detail-topbar hidden><button type="button" class="activity-detail-back-link" data-back-activity-workspace>← <span>Voltar às atividades</span></button></div>
-            <header><div class="activity-detail-header-copy"><div class="activity-detail-kicker"><span class="activity-detail-kicker-main"><span data-detail-sport>Atividade</span><span data-detail-visibility></span></span></div><h2 data-detail-title>Carregando</h2><p data-detail-date></p><div class="activity-detail-badges" data-detail-badges></div><div class="activity-detail-header-metrics" data-detail-header-metrics></div></div><div class="activity-detail-header-actions"><div class="activity-detail-full-actions" data-detail-full-actions hidden><button type="button" class="activity-secondary-button" data-share-activity>Compartilhar</button><a class="activity-primary-action" data-detail-edit href="#">Editar</a><details class="activity-v3-actions-menu activity-detail-header-menu" data-detail-actions-menu><summary class="activity-secondary-button">…</summary><div role="menu"><a role="menuitem" data-detail-compare href="#">Comparar</a><a role="menuitem" data-detail-repeat href="#">Repetir / usar como base</a><button type="button" role="menuitem" data-detail-stats>Excluir das estatísticas</button><button type="button" role="menuitem" class="is-danger" data-detail-delete>Excluir</button></div></details></div><button type="button" data-close-activity-detail>×</button></div></header>
+            <header><div class="activity-detail-header-copy"><div class="activity-detail-kicker"><span class="activity-detail-kicker-main"><span data-detail-sport>Atividade</span><span data-detail-visibility></span></span></div><h2 data-detail-title>Carregando</h2><p data-detail-date></p><div class="activity-detail-badges" data-detail-badges></div><div class="activity-detail-header-metrics" data-detail-header-metrics></div></div><div class="activity-detail-header-actions"><div class="activity-detail-full-actions" data-detail-full-actions hidden><button type="button" class="activity-secondary-button" data-share-activity>Compartilhar</button><template data-detail-open-full-template><button type="button" class="activity-primary-action" data-open-full-activity-details data-detail-open-full>Abrir detalhes</button></template><a class="activity-primary-action" data-detail-edit href="#">Editar</a><details class="activity-v3-actions-menu activity-detail-header-menu" data-detail-actions-menu><summary class="activity-secondary-button">…</summary><div role="menu"><a role="menuitem" data-detail-compare href="#">Comparar</a><a role="menuitem" data-detail-repeat href="#">Repetir / usar como base</a><button type="button" role="menuitem" data-detail-stats>Excluir das estatísticas</button><button type="button" role="menuitem" class="is-danger" data-detail-delete>Excluir</button></div></details></div><button type="button" data-close-activity-detail>×</button></div></header>
             <div class="activity-detail-loading" data-detail-loading><i></i><span>Carregando</span></div><div data-detail-content hidden></div>
           </section>
         </div>
@@ -125,7 +126,7 @@ def boot(page):
     page.wait_for_timeout(40)
 
 with sync_playwright() as p:
-    browser = p.chromium.launch(headless=True, executable_path='/usr/bin/chromium', args=['--no-sandbox'])
+    browser = p.chromium.launch(headless=True, executable_path=os.getenv('BROWSER_EXECUTABLE', '/usr/bin/chromium'), args=['--no-sandbox'])
     count = [0]
     def a(condition, message):
         count[0] += 1
@@ -143,8 +144,14 @@ with sync_playwright() as p:
     a(desktop.locator('[data-activity-v3].is-preview').count() == 1, 'seleção abre preview compacto')
     a(desktop.locator('[data-activity-v3].is-preview [role="tab"]').count() == 0, 'preview não contém tabs')
     a(desktop.locator('[data-activity-v3].is-preview [data-delete-activity]').count() == 0, 'preview não expõe excluir')
-    a(desktop.locator('[data-activity-v3].is-preview [data-share-activity]').count() == 1, 'preview expõe Compartilhar')
-    a(desktop.locator('[data-activity-v3].is-preview [data-open-full-activity-details]').count() == 1, 'preview expõe Abrir detalhes')
+    share = desktop.locator('[data-activity-detail-panel] > header [data-share-activity]')
+    a(share.count() == 1, 'preview expõe Compartilhar uma vez no header')
+    a(desktop.locator('[data-activity-detail-panel] [data-share-activity]').count() == 1, 'preview não duplica Compartilhar no conteúdo')
+    a(share.is_visible() and share.is_enabled(), 'Compartilhar está acessível no header da preview')
+    share.click(trial=True)
+    share.focus()
+    a(share.evaluate('el => document.activeElement === el'), 'Compartilhar recebe foco de teclado')
+    a(desktop.locator('[data-activity-detail-panel] > header [data-open-full-activity-details]').count() == 1, 'preview expõe Abrir detalhes')
     a(desktop.locator('[data-elevation-profile]').count() == 0, 'preview não expõe perfil de elevação')
     a(desktop.locator('[data-activity-detail-panel]').get_attribute('role') == 'region', 'surface de Activity é região da página')
     a(desktop.locator('[data-activity-detail-panel]').get_attribute('aria-modal') is None, 'surface de Activity não é modal')
