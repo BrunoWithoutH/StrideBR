@@ -36,6 +36,7 @@ $autostart = isset($_GET['autostart']) && (string) $_GET['autostart'] !== '0';
     <?php require dirname(__DIR__, 2) . '/src/layout/header.php'; ?>
     <main class="main-content gps-recorder-page"
           data-gps-recorder
+          data-user-id="<?php echo stridebr_e((string) stridebr_user_id()); ?>"
           data-csrf-token="<?php echo stridebr_e(stridebr_csrf_token()); ?>"
           data-save-endpoint="/api/gps-salvar.php"
           data-elevation-endpoint="/api/atividade-elevacao.php"

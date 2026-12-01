@@ -1,4 +1,5 @@
 #!/usr/bin/env python3
+from browser_support import browser_executable
 from pathlib import Path
 import sys
 
@@ -26,7 +27,7 @@ HTML = '''<!doctype html><html data-theme="light"><head><meta charset="utf-8"><m
 <section class="activity-model-panel">
 <div class="activity-metrics-strip">
 <label class="input-field">Distance<input inputmode="decimal" value="4.00"></label>
-<div class="input-field"><span>Duration</span><div class="duration-segments" data-duration-field><label><span>h</span><input value="0"></label><span>:</span><label><span>min</span><input value="15"></label><span>:</span><label><span>s</span><input value="12"></label><span data-duration-ms-separator>.</span><label class="duration-ms-field" data-duration-ms-wrap><span>ms</span><input data-duration-milliseconds inputmode="numeric" maxlength="3" value="438" aria-label="Milliseconds"></label></div></div>
+<div class="input-field" data-field-slug="duracao"><span>Duration</span><div class="duration-segments" data-duration-field><label><span>h</span><input value="0"></label><span>:</span><label><span>min</span><input value="15"></label><span>:</span><label><span>s</span><input value="12"></label><span data-duration-ms-separator>.</span><label class="duration-ms-field" data-duration-ms-wrap><span>ms</span><input data-duration-milliseconds inputmode="numeric" maxlength="3" value="438" aria-label="Milliseconds"></label></div></div>
 </div>
 <div class="activity-units-editor">''' + ''.join(f'''<article class="activity-unit-row" data-unit-row><div class="input-field"><label>Segment {i}<input value="100 m"></label></div><div class="duration-segments"><label><span>s</span><input value="12"></label><span>.</span><label class="duration-ms-field"><span>ms</span><input value="438"></label></div></article>''' for i in range(1, 7)) + '''</div>
 </section>
@@ -50,13 +51,14 @@ def check(condition, message):
         raise AssertionError(message)
 
 with sync_playwright() as p:
-    browser = p.chromium.launch(headless=True, executable_path='/usr/bin/chromium', args=['--no-sandbox'])
+    browser = p.chromium.launch(headless=True, executable_path=browser_executable(), args=['--no-sandbox'])
     for width, height in VIEWPORTS:
         for theme in ('light', 'dark'):
             page = browser.new_page(viewport={'width': width, 'height': height})
             page.set_content(HTML, wait_until='domcontentloaded')
             for css in CSS_FILES:
                 page.add_style_tag(path=str(css))
+            page.add_script_tag(path=str(ROOT / 'public/assets/js/activity-form-viewport.js'))
             page.evaluate("theme => document.documentElement.dataset.theme = theme", theme)
             try:
                 save = page.locator('[data-save-activity]')

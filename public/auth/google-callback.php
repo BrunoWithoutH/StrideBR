@@ -22,6 +22,7 @@ try {
     $result = stridebr_auth_google_login_or_create($pdo, $profile, stridebr_client_ip());
     $user = $result['user'];
     stridebr_auth_start_session($pdo, $user, stridebr_client_ip());
+    if (!empty($pending['remember'])) stridebr_persistent_issue($pdo, $user);
     if (!$_SESSION['OnboardingConcluido']) {
         header('Location: /user/onboarding.php');
         exit;

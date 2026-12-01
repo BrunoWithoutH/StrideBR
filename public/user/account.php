@@ -59,6 +59,9 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             $_SESSION['SessionGuardCheckedAt'] = time();
             $pdo->prepare("UPDATE auth_tokens SET usado_em = NOW() WHERE idusuario = :id AND tipo = 'redefinir_senha' AND usado_em IS NULL")->execute([':id' => $idUsuario]);
             stridebr_session_revoke_others($pdo, $idUsuario);
+            stridebr_persistent_revoke($pdo, $idUsuario);
+            unset($_SESSION['PersistentDevice']);
+            stridebr_persistent_cookie(null);
             stridebr_flash('success', stridebr_t('account.password_changed'));
             header('Location: /user/account.php#senha');
             exit;
@@ -69,6 +72,9 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         $_SESSION['SessaoVersao'] = (int) $stmt->fetchColumn();
         $_SESSION['SessionGuardCheckedAt'] = time();
         stridebr_session_revoke_others($pdo, $idUsuario);
+        if (!empty($_SESSION['PersistentDevice'])) {
+            $pdo->prepare('UPDATE web_dispositivos_persistentes SET sessao_versao=? WHERE selector=? AND idusuario=? AND revogado_em IS NULL')->execute([$_SESSION['SessaoVersao'], $_SESSION['PersistentDevice'], $idUsuario]);
+        }
         stridebr_flash('success', stridebr_t('account.other_sessions_ended'));
         header('Location: /user/account.php#sessoes');
         exit;
@@ -141,6 +147,9 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                     $_SESSION['SessaoVersao'] = $newVersion;
                     $_SESSION['SessionGuardCheckedAt'] = time();
                     stridebr_session_revoke_others($pdo, $idUsuario);
+                    stridebr_persistent_revoke($pdo, $idUsuario);
+                    unset($_SESSION['PersistentDevice']);
+                    stridebr_persistent_cookie(null);
                     stridebr_auth_limit_clear($pdo, 'change-email-code', $idUsuario);
                     $oldEmail = (string) ($pendingEmail['old_email'] ?? '');
                     unset($_SESSION['PendingEmailChange']);
@@ -195,7 +204,7 @@ $sessions = [];
 $currentSessionHash = stridebr_session_hash();
 if ($sessionTracking) {
     try {
-        $stmt = $pdo->prepare('SELECT sessao_hash, criado_em, ultimo_uso_em, ip::text AS ip, user_agent, revogado_em FROM sessoes_usuario WHERE idusuario = :id ORDER BY (sessao_hash = :current) DESC, (revogado_em IS NULL) DESC, ultimo_uso_em DESC LIMIT 20');
+        $stmt = $pdo->prepare('SELECT s.sessao_hash, s.criado_em, s.ultimo_uso_em, s.ip::text AS ip, s.user_agent, s.revogado_em, d.selector AS dispositivo, d.inativo_expira_em, d.absoluto_expira_em, d.revogado_em AS dispositivo_revogado FROM sessoes_usuario s LEFT JOIN web_dispositivos_persistentes d ON d.selector=s.dispositivo_persistente AND d.idusuario=s.idusuario WHERE s.idusuario = :id ORDER BY (s.sessao_hash = :current) DESC, (s.revogado_em IS NULL) DESC, s.ultimo_uso_em DESC LIMIT 20');
         $stmt->execute([':id' => $idUsuario, ':current' => $currentSessionHash]);
         $sessions = $stmt->fetchAll();
     } catch (Throwable) {
@@ -204,9 +213,16 @@ if ($sessionTracking) {
     }
 }
 $sessionGroups = ['current' => [], 'recent' => [], 'history' => []];
+$seenDevices = [];
 foreach ($sessions as $session) {
+    if (!empty($session['dispositivo'])) {
+        if (isset($seenDevices[$session['dispositivo']])) continue;
+        $seenDevices[$session['dispositivo']] = true;
+    }
     $isCurrent = hash_equals((string) $currentSessionHash, (string) $session['sessao_hash']);
-    $recent = empty($session['revogado_em']) && strtotime((string) $session['ultimo_uso_em']) >= time() - max(1, (int) ini_get('session.gc_maxlifetime'));
+    $persistentActive = !empty($session['dispositivo']) && empty($session['dispositivo_revogado']) && strtotime($session['inativo_expira_em']) > time() && strtotime($session['absoluto_expira_em']) > time();
+    $session['persistente_ativo'] = $persistentActive;
+    $recent = empty($session['revogado_em']) && ($persistentActive || strtotime((string) $session['ultimo_uso_em']) >= time() - max(1, (int) ini_get('session.gc_maxlifetime')));
     $sessionGroups[$isCurrent ? 'current' : ($recent ? 'recent' : 'history')][] = $session;
 }
 $deviceLabel = static function (?string $agent): array {
@@ -295,7 +311,7 @@ $flashes = stridebr_take_flashes();
                             <?php foreach ($groupSessions as $session): ?>
                                 <?php [$browser, $os] = $deviceLabel($session['user_agent'] ?? null); $isCurrent = hash_equals((string) ($currentSessionHash ?? ''), (string) $session['sessao_hash']); $revoked = !empty($session['revogado_em']); ?>
                                 <article class="account-session-item<?php echo $isCurrent ? ' is-current' : ($revoked ? ' is-revoked' : ''); ?>">
-                                    <div><strong><?php echo stridebr_e($browser . ' · ' . $os); ?><?php echo $isCurrent ? ' · ' . stridebr_e(stridebr_t('account.this_device')) : ''; ?></strong><span><?php echo stridebr_e(stridebr_t('account.session_last_activity')); ?> · <?php echo stridebr_e((new DateTimeImmutable((string) $session['ultimo_uso_em']))->format('d/m/Y H:i')); ?><?php echo !empty($session['ip']) ? ' · ' . stridebr_e((string) $session['ip']) : ''; ?><?php echo $revoked ? ' · ' . stridebr_e(stridebr_t('account.session_closed')) : ''; ?></span></div>
+                                    <div><strong><?php echo stridebr_e($browser . ' · ' . $os); ?><?php echo $isCurrent ? ' · ' . stridebr_e(stridebr_t('account.this_device')) : ''; ?></strong><span><?php echo stridebr_e(stridebr_t('account.session_last_activity')); ?> · <?php echo stridebr_e((new DateTimeImmutable((string) $session['ultimo_uso_em']))->format('d/m/Y H:i')); ?><?php echo !empty($session['ip']) ? ' · ' . stridebr_e((string) $session['ip']) : ''; ?><?php echo !empty($session['persistente_ativo']) ? ' · ' . stridebr_e(stridebr_t('auth.remember')) : ''; ?><?php echo $revoked ? ' · ' . stridebr_e(stridebr_t('account.session_closed')) : ''; ?></span></div>
                                     <?php if (!$isCurrent && !$revoked): ?><form method="POST"><?php echo stridebr_csrf_field(); ?><input type="hidden" name="action" value="revoke_session"><input type="hidden" name="sessao_hash" value="<?php echo stridebr_e((string) $session['sessao_hash']); ?>"><button type="submit" class="secondary-button compact"><?php echo stridebr_e(stridebr_t('account.end')); ?></button></form><?php endif; ?>
                                 </article>
                             <?php endforeach; ?>

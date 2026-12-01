@@ -1099,6 +1099,38 @@ html[data-theme="dark"] .activity-detail-energy small {
     padding: 14px;
 }
 
+/* Activity form owns responsive density in both modal and embedded editors. */
+.activity-editor { container-type: inline-size; container-name: activity-form; scroll-padding-block: 80px; }
+.activity-editor :is(input,textarea,select) { scroll-margin-block: 16px; }
+.activity-editor .activity-icon-button, .activity-editor .duration-precision-toggle { min-width:44px; min-height:44px; }
+@container activity-form (max-width: 980px) {
+    :is(.activity-editor-shell .activity-editor, body.activity-edit-embedded .activity-editor) .activity-context-grid {
+        grid-template-columns: repeat(2,minmax(0,1fr)) !important;
+        grid-template-areas: none !important;
+    }
+    :is(.activity-editor-shell .activity-editor, body.activity-edit-embedded .activity-editor) .activity-context-grid > .input-field {
+        grid-area: auto !important; grid-column: 1 / -1 !important;
+    }
+    :is(.activity-editor-shell .activity-editor, body.activity-edit-embedded .activity-editor) .activity-context-grid > :is(.activity-date-field,.activity-time-field,.activity-edit-date-field,.activity-edit-time-field) { grid-column: auto !important; }
+    :is(.activity-editor-shell .activity-editor, body.activity-edit-embedded .activity-editor) .activity-metrics-strip {
+        grid-template-columns: repeat(2,minmax(0,1fr)) !important;
+        grid-auto-flow: row dense;
+    }
+    .activity-metrics-strip > .input-field[data-field-slug="duracao"], .activity-unit-grid [data-segment-duration-field] { grid-column: 1 / -1; }
+    .activity-record-fields, .activity-unit-grid { grid-template-columns: repeat(2,minmax(0,1fr)); }
+    :is(.activity-editor-shell .activity-editor, body.activity-edit-embedded .activity-editor) button:is(.activity-inline-action,.activity-link-danger,.derived-edit-button,.add-unit-button,.optional-field-chip,.activity-row-action,.time-now-button) {
+        width: fit-content; flex: 0 0 auto; justify-self: start; min-height: 44px;
+        max-width: 100%; white-space: normal;
+    }
+    .activity-editor :is(.activity-form-actions,.activity-edit-actions) { flex-wrap: wrap; gap: 8px; }
+    .activity-editor :is(.activity-form-actions,.activity-edit-actions) > :is(button,a) { width: auto; flex: 0 0 auto; min-height: 44px; }
+    .activity-editor .activity-unit-header { flex-wrap: wrap; align-items: center; }
+    .activity-editor :is(.activity-detail-heading-actions,.activity-enrichment-actions) { gap: 8px; }
+}
+@container activity-form (max-width: 340px) {
+    :is(.activity-editor-shell .activity-editor, body.activity-edit-embedded .activity-editor) .activity-context-grid > :is(.activity-date-field,.activity-time-field,.activity-edit-date-field,.activity-edit-time-field) { grid-column: 1 / -1 !important; }
+}
+
 @media (max-width: 1050px) {
     .activity-context-grid {
         grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -1148,10 +1180,6 @@ html[data-theme="dark"] .activity-detail-energy small {
         border-radius: 0;
     }
 
-    .activity-context-grid,
-    .activity-metrics-strip,
-    .activity-record-fields,
-    .activity-unit-grid,
     .activity-editor-details-grid {
         grid-template-columns: 1fr;
     }
@@ -3558,7 +3586,7 @@ html[data-theme="dark"] .activity-post-save-preview{background:#0d1117}
 @media (max-width: 520px) {
     .activity-model-panel.is-segmented .activity-segment-core-metrics,
     .activity-model-panel.is-segmented .activity-unit-grid {
-        grid-template-columns: 1fr;
+        grid-template-columns: repeat(2,minmax(0,1fr));
     }
 
     .activity-unit-route-summary-row {

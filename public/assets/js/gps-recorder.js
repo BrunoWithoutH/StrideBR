@@ -1034,7 +1034,7 @@
     const saveFailureIsRetryable = code => {
         const normalized = String(code || '')
         return normalized === ''
-            || ['offline', 'network', 'timeout', 'auth_required', 'server_error'].includes(normalized)
+            || ['offline', 'network', 'timeout', 'auth_required', 'csrf_invalid', 'server_error'].includes(normalized)
             || normalized.startsWith('http_5')
     }
 
@@ -1103,6 +1103,19 @@
         }
         try {
             const fetcher = window.StrideBRNet?.fetch || fetch
+            const sessionResponse = await fetcher('/api/web-session.php', {headers:{Accept:'application/json'}, cache:'no-store'}, 10000)
+            const session = await sessionResponse.json().catch(() => null)
+            if (!sessionResponse.ok || !session?.ok || !session.csrf_token) {
+                const authRequired = sessionResponse.status === 401
+                const error = new Error(t(authRequired ? 'gps.auth_required' : 'gps.save_failed'))
+                error.code = authRequired ? 'auth_required' : 'server_error'
+                throw error
+            }
+            if (root.dataset.userId && session.user_id !== root.dataset.userId) {
+                const error = new Error(t('gps.auth_required')); error.code = 'auth_required'; throw error
+            }
+            root.dataset.csrfToken = session.csrf_token
+            body.set('csrf_token', session.csrf_token)
             const response = await fetcher(root.dataset.saveEndpoint || '/api/gps-salvar.php', {method: 'POST', headers: {'Accept': 'application/json', 'Content-Type': 'application/x-www-form-urlencoded;charset=UTF-8'}, body}, 20000)
             const result = await response.json().catch(() => null)
             if (!response.ok || !result?.ok || !result?.idregistro) {

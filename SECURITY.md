@@ -5,6 +5,8 @@ StrideBR is developed with the assumption that the source code is public. Securi
 Production secrets belong in environment variables and must never be committed to Git. This includes database credentials, mail credentials, API keys and private tokens.
 
 The reviewed runtime floors are PHP 8.4.27 and PHP 8.5.12 (PHP2Shell response).
+The pinned deployment recommendation is PHP 8.4.28; the minimum security floor
+remains separate from this patch recommendation. PHP 8.5 migration is deferred.
 Docker builds and container startup run `php scripts/runtime_security_check.php`;
 unreviewed branches, older patches and enabled session upload progress are rejected.
 Always rebuild with `docker compose build --pull app` for security base updates,
@@ -42,6 +44,16 @@ Production-generated authentication links require an explicit HTTPS `STRIDEBR_AP
 Trainer mode is a product capability, not an administrative role. Trainer-athlete access requires an accepted relationship and athlete-controlled permissions. A trainer cannot use that relationship to modify the athlete account, credentials, privacy settings or platform role.
 
 GPS Web recordings are persisted locally in IndexedDB while in progress so a network failure does not destroy the session. Server save requests still require an authenticated session and CSRF validation, validate coordinate ranges and payload limits, and use a per-recording unique key to make retries idempotent. Browser GPS is treated as user-provided measurement data: the UI exposes its uncertainty and lets the owner review the final metrics instead of presenting Web geolocation as authoritative.
+
+Web “Keep me signed in” authorization uses random per-device cookies and hashed
+secrets in PostgreSQL, independent of temporary PHP session files. Defaults are
+90 days of inactivity and 365 days absolute, configurable server-side. Tokens
+rotate periodically with a bounded 60-second previous-token grace for concurrent
+requests. HTTPS uses a Secure, HttpOnly, SameSite=Lax `__Host-` cookie; HTTP is
+supported only in development. Logout, device revocation, password changes and
+account/session-version invalidation prevent restoration. Native API tokens are
+unchanged. See [the web reliability report](docs/WEB_MOBILE_RELIABILITY_V1.md)
+for migration, validation and device-testing limitations.
 
 ## Google OAuth credentials
 

@@ -1,4 +1,5 @@
 #!/usr/bin/env python3
+from browser_support import browser_executable
 from pathlib import Path
 import sys
 
@@ -116,7 +117,7 @@ def boot(page, mode):
 
 
 with sync_playwright() as p:
-    browser = p.chromium.launch(headless=True, executable_path='/usr/bin/chromium', args=['--no-sandbox'])
+    browser = p.chromium.launch(headless=True, executable_path=browser_executable(), args=['--no-sandbox'])
     assertions = 0
 
     def check(value, message):
@@ -190,7 +191,10 @@ with sync_playwright() as p:
         page.set_viewport_size({'width': 760, 'height': 900}); page.wait_for_timeout(20)
         check(len(page.evaluate("el=>getComputedStyle(el).gridTemplateColumns.split(' ').filter(Boolean)", desktop_core.element_handle())) == 2, f'{mode}: tablet/mobile largo usa duas colunas')
         page.set_viewport_size({'width': 390, 'height': 844}); page.wait_for_timeout(20)
-        check(len(page.evaluate("el=>getComputedStyle(el).gridTemplateColumns.split(' ').filter(Boolean)", desktop_core.element_handle())) == 1, f'{mode}: mobile estreito usa uma coluna')
+        check(len(page.evaluate("el=>getComputedStyle(el).gridTemplateColumns.split(' ').filter(Boolean)", desktop_core.element_handle())) == 2, f'{mode}: mobile estreito preserva duas colunas para métricas escalares')
+
+        duration_field = desktop_core.locator('[data-segment-duration-field]')
+        check(duration_field.bounding_box()['width'] >= desktop_core.evaluate("el=>{const s=getComputedStyle(el);return el.clientWidth-parseFloat(s.paddingLeft)-parseFloat(s.paddingRight)}") - 1, f'{mode}: duração conserva linha própria para precisão')
 
         signatures[mode] = page.evaluate("""() => ({
             panels:document.querySelectorAll('[data-model-panel]').length,

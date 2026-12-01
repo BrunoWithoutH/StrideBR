@@ -7,6 +7,13 @@ Evidence-based review targeting applicable ASVS 5.0 Level 2 controls; not certif
 Code and local runtime are assessed separately from production operations.
 No commit, push, production deployment, schema migration or redesign performed.
 
+Historical report: the statements and measurements below describe the November
+finalization. The December web refinement pins the deployment image to
+`php:8.4.28-apache`, retains the reviewed 8.4.27 minimum security floor, and adds
+two persistent-login migrations. See [the current local report](WEB_MOBILE_RELIABILITY_V1.md).
+Production redeploy, TLS-edge HSTS and production log review remain operational
+follow-ups, not locally verified production guarantees.
+
 ## A. Baseline
 
 | Item | Observed evidence |

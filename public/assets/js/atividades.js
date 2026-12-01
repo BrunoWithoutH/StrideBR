@@ -1113,23 +1113,6 @@ document.addEventListener('DOMContentLoaded', () => {
 
     bindStructuredFields()
 
-    const keepMobileFocusAboveActions = () => {
-        if (!form || (window.innerWidth > 720 && window.innerHeight > 520)) return
-        const active = document.activeElement
-        if (!(active instanceof HTMLElement) || !form.contains(active) || !active.matches('input, textarea, select, [contenteditable="true"]')) return
-        const actions = form.querySelector('.activity-form-actions')
-        if (!actions) return
-        requestAnimationFrame(() => {
-            const fieldBox = active.getBoundingClientRect()
-            const actionsBox = actions.getBoundingClientRect()
-            const overlap = fieldBox.bottom - actionsBox.top
-            if (overlap > -8) form.scrollBy({top: overlap + 12, behavior: 'auto'})
-        })
-    }
-    form?.addEventListener('focusin', keepMobileFocusAboveActions)
-    window.addEventListener('resize', keepMobileFocusAboveActions)
-    window.visualViewport?.addEventListener('resize', keepMobileFocusAboveActions)
-
     const durationSource = form?.querySelector('[data-duration-source]')
     if (durationSource) {
         form.addEventListener('input', (event) => {
@@ -2872,6 +2855,7 @@ document.addEventListener('DOMContentLoaded', () => {
         const routeSubviewSummaryText = (distance) => {
             if (!Number.isFinite(distance) || distance <= 0) return tr('route.add_manual')
             const parts = [formatMeters(distance)]
+            if (Number.isFinite(latestElevationGain) && latestElevationGain > 0) parts.push(tr('route.elevation_gain', {value: i18n.number?.(latestElevationGain, 0) ?? String(Math.round(latestElevationGain))}))
             if (mode === 'circuit' && circuitClosed) parts.push(trn('route.lap.one', 'route.lap.other', laps))
             return parts.join(' · ')
         }
@@ -8743,17 +8727,17 @@ document.addEventListener('DOMContentLoaded', () => {
             duration ? {rotulo: tr('activity.share.duration'), valor: duration} : null,
             strengthData?.total_exercicios ? {rotulo: tr('activity.strength.exercises'), valor: String(strengthData.total_exercicios)} : (exercises ? {rotulo: tr('activity.strength.exercises'), valor: exercises} : null),
             strengthData?.total_series ? {rotulo: tr('activity.strength.sets'), valor: String(strengthData.total_series)} : (sets ? {rotulo: tr('activity.strength.sets'), valor: sets} : null),
-            Number(strengthData?.volume_kg) > 0 ? {rotulo: 'Volume', valor: `${Number(strengthData.volume_kg).toLocaleString('pt-BR', {maximumFractionDigits: 0})} kg`} : null,
+            Number(strengthData?.volume_kg) > 0 ? {rotulo: 'Volume', valor: `${Number(strengthData.volume_kg).toLocaleString(shareLocaleTag(), {maximumFractionDigits: 0})} kg`} : null,
             effort ? {rotulo: activity.esforco ? tr('activity.strength.effort') : tr('activity.strength.feeling'), valor: effort} : null,
         ].filter(Boolean)
         const exerciseRows = Array.isArray(strengthData?.exercicios) ? strengthData.exercicios.map(exercise => {
             const setRows = (exercise.series || []).map(set => {
-                const load = set.carga_kg !== null && set.carga_kg !== undefined ? `${Number(set.carga_kg).toLocaleString('pt-BR', {maximumFractionDigits: 2})} kg` : '—'
+                const load = set.carga_kg !== null && set.carga_kg !== undefined ? `${Number(set.carga_kg).toLocaleString(shareLocaleTag(), {maximumFractionDigits: 2})} kg` : '—'
                 const reps = set.repeticoes !== null && set.repeticoes !== undefined ? String(set.repeticoes) : '—'
                 const rir = set.rir !== null && set.rir !== undefined ? String(set.rir) : '—'
                 return `<div class="activity-strength-detail-set${set.concluida ? '' : ' is-incomplete'}"><span>${escapeHtml(set.numero)}</span><strong>${escapeHtml(load)}</strong><strong>${escapeHtml(reps)}</strong><span>${escapeHtml(rir)}</span></div>`
             }).join('')
-            const best = exercise.melhor_carga_kg !== null && exercise.melhor_carga_kg !== undefined ? `${Number(exercise.melhor_carga_kg).toLocaleString('pt-BR', {maximumFractionDigits: 2})} kg` : ''
+            const best = exercise.melhor_carga_kg !== null && exercise.melhor_carga_kg !== undefined ? `${Number(exercise.melhor_carga_kg).toLocaleString(shareLocaleTag(), {maximumFractionDigits: 2})} kg` : ''
             return `<article class="activity-strength-detail-exercise"><header><strong>${escapeHtml(exercise.nome || tr('activity.strength.exercise'))}</strong>${best ? `<small>${escapeHtml(tr('activity.strength.best_load_label', {value: best}))}</small>` : ''}</header><div class="activity-strength-detail-set activity-strength-detail-set-head"><span>${escapeHtml(tr('activity.strength.set'))}</span><span>${escapeHtml(tr('common.load'))}</span><span>Reps</span><span>RIR</span></div>${setRows}</article>`
         }).join('') : ''
         return {
@@ -8779,7 +8763,7 @@ document.addEventListener('DOMContentLoaded', () => {
             return `${x.toFixed(1)},${y.toFixed(1)}`
         }).join(' ')
         const distance = Number(unit?.rota?.distancia_m || 0)
-        const distanceText = distance > 0 ? (distance >= 1000 ? `${(distance / 1000).toLocaleString('pt-BR', {maximumFractionDigits: 2})} km` : `${Math.round(distance)} m`) : ''
+        const distanceText = distance > 0 ? (distance >= 1000 ? `${(distance / 1000).toLocaleString(shareLocaleTag(), {maximumFractionDigits: 2})} km` : `${Math.round(distance)} m`) : ''
         return `<div class="activity-unit-route-preview"><div><strong>${escapeHtml(tr('activity.unit.route'))}</strong>${distanceText ? `<small>${escapeHtml(distanceText)}</small>` : ''}</div><svg viewBox="0 0 ${width} ${height}" preserveAspectRatio="xMidYMid meet" role="img" aria-label="${escapeHtml(tr('activity.unit.route_aria'))}"><polyline points="${points}" /></svg></div>`
     }
 
@@ -9180,7 +9164,7 @@ document.addEventListener('DOMContentLoaded', () => {
                 {rotulo: tr('activity.strength.exercises'), valor: String(strength.total_exercicios || 0)},
                 {rotulo: tr('activity.strength.sets'), valor: String(strength.total_series || 0)}
             )
-            if (Number(strength.volume_kg) > 0) values.push({rotulo: 'Volume', valor: `${Number(strength.volume_kg).toLocaleString('pt-BR', {maximumFractionDigits: 0})} kg`})
+            if (Number(strength.volume_kg) > 0) values.push({rotulo: 'Volume', valor: `${Number(strength.volume_kg).toLocaleString(shareLocaleTag(), {maximumFractionDigits: 0})} kg`})
         }
         const seen = new Set()
         return values.filter(item => {

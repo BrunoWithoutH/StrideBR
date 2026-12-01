@@ -1,4 +1,5 @@
 #!/usr/bin/env python3
+from browser_support import browser_executable
 from pathlib import Path
 import sys
 try:
@@ -17,7 +18,7 @@ def boot(page, media, ios):
     page.wait_for_timeout(20)
 
 with sync_playwright() as p:
-    browser=p.chromium.launch(headless=True,args=['--no-sandbox'])
+    browser=p.chromium.launch(executable_path=browser_executable(), headless=True,args=['--no-sandbox'])
     count=0
     def check(value, message):
         nonlocal_holder=None

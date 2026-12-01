@@ -394,6 +394,7 @@ foreach ($unitFields as $field) {
 <?php echo stridebr_maps_runtime_script(); ?>
 <?php echo atividadeContextoJsConfigScript(); ?>
 <script src="<?php echo stridebr_e(stridebr_asset('/assets/js/activity-sport-context.js')); ?>"></script>
+<script src="<?php echo stridebr_e(stridebr_asset('/assets/js/activity-form-viewport.js')); ?>"></script>
 <script src="<?php echo stridebr_e(stridebr_asset('/assets/js/atividades.js')); ?>"></script>
 <?php if ($embedded): ?>
 <script src="<?php echo stridebr_e(stridebr_asset('/assets/js/activity-edit-bridge.js')); ?>"></script>

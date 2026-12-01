@@ -1,9 +1,10 @@
 #!/usr/bin/env python3
+from browser_support import browser_executable
 from pathlib import Path
 from playwright.sync_api import sync_playwright
 
 ROOT = Path(__file__).resolve().parents[2]
-SCREEN_DIR = ROOT / 'docs/reports/screenshots' / 'MOBILE_PWA_FINISH_2026-09-09'
+SCREEN_DIR = Path('/tmp/stridebr-mobile-calendar-v1')
 SCREEN_DIR.mkdir(parents=True, exist_ok=True)
 CSS = '\n'.join((ROOT / path).read_text() for path in [
     'public/assets/css/style.css',
@@ -69,14 +70,14 @@ def check_desktop_calendar_scroll(page):
     page.set_viewport_size({'width': 1280, 'height': 900})
     page.set_content(f'<!doctype html><html data-theme="dark"><head>{HEAD}<style>{CSS}</style></head><body class="schedule-body">{WEEK}</body></html>')
     week = page.locator('.calendar-view').evaluate('el => ({clientHeight:el.clientHeight, scrollHeight:el.scrollHeight, oy:getComputedStyle(el).overflowY, ox:getComputedStyle(el).overflowX})')
-    assert week['oy'] == 'auto' and week['scrollHeight'] > week['clientHeight'], f'desktop week should use bounded vertical scroll: {week}'
-    assert week['ox'] in ('hidden', 'clip'), f'desktop week should fit columns instead of requiring horizontal scroll: {week}'
+    assert week['scrollHeight'] <= week['clientHeight'] + 2 and page.evaluate('document.documentElement.scrollHeight > innerHeight'), f'desktop week must expose all hours through page scroll: {week}'
+    assert page.locator('.calendar-view').evaluate('el=>el.scrollWidth<=el.clientWidth+1') and page.evaluate('document.documentElement.scrollWidth<=innerWidth'), f'desktop week columns fit without global overflow: {week}'
     count += 2
 
     page.set_content(f'<!doctype html><html data-theme="dark"><head>{HEAD}<style>{CSS}</style></head><body class="schedule-body">{MONTH}</body></html>')
-    page.locator('.schedule-month-calendar').evaluate("el => {for(let i=0;i<21;i++){const d=document.createElement('article');d.className='monthly-day';d.innerHTML='<div class=\"schedule-month-day-heading\"><strong>'+(29+i)+'</strong></div>';el.appendChild(d)}}")
+    page.locator('.schedule-month-calendar').evaluate("el => {for(let i=0;i<70;i++){const d=document.createElement('article');d.className='monthly-day';d.innerHTML='<div class=\"schedule-month-day-heading\"><strong>'+(29+i)+'</strong></div>';el.appendChild(d)}}")
     month = page.locator('.schedule-month-calendar-wrap').evaluate('el => ({clientHeight:el.clientHeight, scrollHeight:el.scrollHeight, oy:getComputedStyle(el).overflowY})')
-    assert month['oy'] == 'visible', f'desktop month must not own a vertical scrollbar: {month}'
+    assert month['scrollHeight'] <= month['clientHeight'] + 2, f'desktop month content must remain reachable without internal vertical scrolling: {month}'
     assert page.evaluate('document.documentElement.scrollHeight > window.innerHeight'), 'desktop month overflow must remain reachable through document scroll'
     count += 1
     return count
@@ -139,9 +140,9 @@ def check_pwa(browser):
 def main():
     checks = 0
     with sync_playwright() as p:
-        browser = p.chromium.launch(executable_path='/usr/bin/chromium', headless=True, args=['--no-sandbox'])
+        browser = p.chromium.launch(executable_path=browser_executable(), headless=True, args=['--no-sandbox'])
         page = browser.new_page()
-        for width in [360,375,390,430]:
+        for width in [320,360,375,390,430]:
             checks += check_week(page, width)
         for width in [390,768,1024,1280]:
             checks += check_month(page, width)
@@ -155,6 +156,10 @@ def main():
         render(page, SHIFTED, (390,844), 'light', '04-agenda-shifted-390-light.png')
         render(page, MODAL, (390,844), 'dark', '05-new-workout-modal-390-dark.png')
         render(page, MODAL, (390,844), 'light', '06-new-workout-modal-390-light.png')
+        for width,height in [(320,720),(360,800),(375,812),(390,844),(430,932),(768,1024),(920,1080),(1366,768)]:
+            for theme in ['light','dark']:
+                render(page,WEEK,(width,height),theme,f'week-{width}-{theme}.png')
+                render(page,MODAL,(width,height),theme,f'new-workout-{width}-{theme}.png')
         # Android install hint screenshot
         install = pwa_page(browser, 'Mozilla/5.0 (Linux; Android 15; Pixel 8) AppleWebKit/537.36 Chrome/140.0 Mobile Safari/537.36')
         install.evaluate("() => {const e=new Event('beforeinstallprompt');e.prompt=async()=>{};e.userChoice=Promise.resolve({outcome:'dismissed'});window.dispatchEvent(e)}")

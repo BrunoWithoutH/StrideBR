@@ -1,4 +1,4 @@
-const STATIC_CACHE = 'stridebr-static-v3-' + (new URL(self.location.href).searchParams.get('build') || 'rc')
+const STATIC_CACHE = 'stridebr-static-v4-' + (new URL(self.location.href).searchParams.get('build') || 'rc')
 const OFFLINE_URL = '/offline.html'
 const STATIC_ASSETS = [
     OFFLINE_URL,
@@ -37,7 +37,7 @@ self.addEventListener('fetch', event => {
     event.respondWith(caches.open(STATIC_CACHE).then(async cache => {
         const cached = await cache.match(request)
         try {
-            const response = await fetch(request)
+            const response = await fetch(request, {cache: 'no-cache'})
             if (response.ok && response.type === 'basic') cache.put(request, response.clone())
             return response
         } catch (_) {

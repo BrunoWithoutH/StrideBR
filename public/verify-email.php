@@ -55,6 +55,7 @@ if ($rawFromLink !== '') {
             $user = stridebr_auth_load_user($pdo, (string) $token['idusuario']);
             if ($user) {
                 stridebr_auth_start_session($pdo, $user, stridebr_client_ip() ?? '');
+                if (!empty($_SESSION['PendingRemember'])) { unset($_SESSION['PendingRemember']); stridebr_persistent_issue($pdo, $user); }
                 stridebr_flash('success', 'E-mail confirmado. Sua conta está pronta.');
                 header('Location: ' . (!stridebr_db_bool($user['onboarding_concluido'] ?? false) ? '/user/onboarding.php' : $redirect));
                 exit;
@@ -121,6 +122,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                     $errors[] = 'E-mail confirmado, mas não foi possível iniciar a sessão.';
                 } else {
                     stridebr_auth_start_session($pdo, $user, $ip);
+                    if (!empty($_SESSION['PendingRemember'])) { unset($_SESSION['PendingRemember']); stridebr_persistent_issue($pdo, $user); }
                     stridebr_flash('success', 'E-mail confirmado. Bem-vindo ao StrideBR.');
                     header('Location: ' . (!stridebr_db_bool($user['onboarding_concluido'] ?? false) ? '/user/onboarding.php' : $redirect));
                     exit;

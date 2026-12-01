@@ -37,7 +37,7 @@ $appliedSimulation = array_values(array_unique(array_merge($current, $consolidat
 $unknownSimulation = array_values(array_diff($appliedSimulation, $current));
 $consolidatedSimulation = array_values(array_intersect($unknownSimulation, $consolidated));
 $orphanSimulation = array_values(array_diff($unknownSimulation, $consolidated));
-$assert(count($current) === 32, 'deploy atual deve possuir 32 migrations, incluindo session snapshot fidelity.');
+$assert(count($current) === 34 && in_array('20261201_persistent_web_login_v1.sql', $current, true), 'deploy atual deve possuir 34 migrations, incluindo login persistente.');
 $assert(in_array('20260923_workout_builder_v2.sql', $current, true), 'deploy atual precisa incluir a migration Workout Builder V2.');
 $assert(in_array('20260924_session_snapshot_fidelity.sql', $current, true), 'deploy atual precisa incluir a migration de fidelidade do snapshot de sessão.');
 $assert(in_array('20260920_coach_workspace_v1.sql', $current, true), 'deploy atual precisa incluir a migration Coach Workspace V1.');
@@ -52,7 +52,7 @@ $assert(in_array('20260915_activity_streams_analysis_pacer_v1.sql', $current, tr
 $assert(in_array('20260915_web_product_expansion_v1.sql', $current, true), 'migration Web Product Expansion v1 deve integrar o registry atual.');
 $assert(in_array('20260915_institutional_athlete_surface_v1.sql', $current, true), 'migration Institutional Athlete Surface v1 deve integrar o registry atual.');
 $assert(in_array('20260915_z_mobile_activity_publish_p0.sql', $current, true), 'repair P0 de publicação mobile deve integrar o registry atual.');
-$assert(count($appliedSimulation) === 68, 'histórico após as migrations aditivas deve totalizar 68 registros.');
+$assert(count($appliedSimulation) === 70, 'histórico após as migrations aditivas deve totalizar 70 registros.');
 $assert(count($consolidatedSimulation) === 36, 'os 36 registros sem arquivo devem ser reconhecidos como consolidados.');
 $assert($orphanSimulation === [], 'o histórico consolidado mais a migration aditiva não deve produzir registros órfãos.');
 

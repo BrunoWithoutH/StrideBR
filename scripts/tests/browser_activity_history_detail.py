@@ -1,4 +1,5 @@
 #!/usr/bin/env python3
+from browser_support import browser_executable
 from pathlib import Path
 import os
 import sys
@@ -126,7 +127,7 @@ def boot(page):
     page.wait_for_timeout(40)
 
 with sync_playwright() as p:
-    browser = p.chromium.launch(headless=True, executable_path=os.getenv('BROWSER_EXECUTABLE', '/usr/bin/chromium'), args=['--no-sandbox'])
+    browser = p.chromium.launch(headless=True, executable_path=browser_executable(), args=['--no-sandbox'])
     count = [0]
     def a(condition, message):
         count[0] += 1

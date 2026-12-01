@@ -720,6 +720,7 @@ function stridebr_session_register(PDO $pdo, string $userId): bool
 
 function stridebr_session_revoke_others(PDO $pdo, string $userId): void
 {
+    stridebr_persistent_revoke($pdo, $userId, stridebr_session_hash(), true);
     if (!stridebr_session_tracking_available($pdo)) {
         return;
     }
@@ -733,6 +734,7 @@ function stridebr_session_revoke_others(PDO $pdo, string $userId): void
 
 function stridebr_session_revoke_all(PDO $pdo, string $userId): void
 {
+    stridebr_persistent_revoke($pdo, $userId);
     if (!stridebr_session_tracking_available($pdo)) {
         return;
     }
@@ -745,6 +747,7 @@ function stridebr_session_revoke(PDO $pdo, string $userId, string $hash): bool
     if (!stridebr_session_tracking_available($pdo) || preg_match('/^[a-f0-9]{64}$/', $hash) !== 1 || $hash === stridebr_session_hash()) {
         return false;
     }
+    stridebr_persistent_revoke($pdo, $userId, $hash);
     $stmt = $pdo->prepare('UPDATE sessoes_usuario SET revogado_em = NOW() WHERE idusuario = :usuario AND sessao_hash = :hash AND revogado_em IS NULL');
     $stmt->execute([':usuario' => $userId, ':hash' => $hash]);
     return $stmt->rowCount() > 0;
@@ -759,6 +762,7 @@ function stridebr_session_revoke_current(PDO $pdo, string $userId): void
     if ($hash === null) {
         return;
     }
+    stridebr_persistent_revoke($pdo, $userId, $hash);
     $stmt = $pdo->prepare('UPDATE sessoes_usuario SET revogado_em = NOW() WHERE idusuario = :usuario AND sessao_hash = :hash AND revogado_em IS NULL');
     $stmt->execute([':usuario' => $userId, ':hash' => $hash]);
 }
@@ -821,6 +825,7 @@ function stridebr_password_needs_rehash(string $hash): bool
 
 function stridebr_destroy_session(): void
 {
+    stridebr_persistent_cookie(null);
     $_SESSION = [];
     if (ini_get('session.use_cookies')) {
         $params = session_get_cookie_params();
@@ -940,4 +945,15 @@ function stridebr_asset(string $path): string
         return $cache[$path] = $path;
     }
     return $cache[$path] = $path . '?v=' . filemtime($fullPath);
+}
+
+require_once __DIR__ . '/persistent_login.php';
+if (PHP_SAPI !== 'cli' && !stridebr_is_logged_in() && empty($_SERVER['HTTP_AUTHORIZATION'])
+    && !empty($_COOKIE[stridebr_persistent_cookie_name()]) && (stridebr_secure_cookie() || stridebr_is_development())) {
+    require_once dirname(__DIR__) . '/config/pg_config.php';
+    if (stridebr_persistent_restore($pdo)) require dirname(__DIR__) . '/config/pg_config.php';
+}
+
+if (PHP_SAPI !== 'cli' && !empty($_SESSION['PersistentDevice'])) {
+    require_once dirname(__DIR__) . '/config/pg_config.php';
 }

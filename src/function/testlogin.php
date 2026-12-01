@@ -49,6 +49,7 @@ if (!$user || $user['statususuario'] !== 'Ativo' || !password_verify($password, 
 
 if (stridebr_auth_email_verification_required($pdo) && !stridebr_db_bool($user['verificado']) && empty($user['email_verificado_em'])) {
     stridebr_auth_limit_clear($pdo, 'login-email', $email);
+    $_SESSION['PendingRemember'] = ($_POST['remember'] ?? '') === '1';
     stridebr_auth_set_pending_verification((string) $user['idusuario'], (string) $user['emailusuario'], $redirect);
     header('Location: /verify-email.php');
     exit;
@@ -62,6 +63,7 @@ if (stridebr_password_needs_rehash((string) $user['senhausuario'])) {
 stridebr_auth_limit_clear($pdo, 'login-email', $email);
 stridebr_auth_limit_cleanup($pdo);
 stridebr_auth_start_session($pdo, $user, $ip);
+if (($_POST['remember'] ?? '') === '1') stridebr_persistent_issue($pdo, $user);
 
 if (stridebr_feature_enabled($pdo, 'access_logs.enabled', false)) {
     $access = $pdo->prepare('INSERT INTO acessos_usuario (idusuario, ip, user_agent) VALUES (:usuario, CAST(:ip AS inet), :agente)');

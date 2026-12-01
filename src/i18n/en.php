@@ -1,5 +1,24 @@
 <?php
 return [
+    'activity.context' => 'Context',
+    'activity.segments_recorded' => 'Recorded segments',
+    'activity.strength_heading' => 'Strength',
+    'activity.average_heart_rate' => 'Average HR',
+    'activity.maximum_heart_rate' => 'Maximum HR',
+    'activity.feeling' => 'Feeling / observation',
+
+    'activity.participants.pending' => 'Invitation pending',
+    'activity.participants.accepted' => 'Participated',
+    'activity.participants.remove' => 'Remove',
+    'activity.participants.title' => 'Participants',
+    'activity.participants.owner' => 'Recorded',
+    'activity.participants.accept' => 'Accept',
+    'activity.participants.decline' => 'Decline',
+    'activity.participants.leave' => 'Leave activity',
+    'activity.participants.someone' => 'Someone',
+    'activity.participants.invited_by' => '{name} added you to this activity.',
+
+    'auth.remember' => 'Keep me signed in',
     'activity.import_invalid_xml' => 'Invalid XML file.',
     'integrations.disconnected' => '{provider} disconnected.',
     'integrations.preferences_saved' => '{provider} preferences saved.',

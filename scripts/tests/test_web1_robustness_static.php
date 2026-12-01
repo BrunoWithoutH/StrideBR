@@ -22,7 +22,7 @@ $checks = [
     'modelo base da musculação não injeta distância ritmo ou elevação' => !array_intersect($muscleFields, ['distancia', 'ritmo', 'pace', 'elevacao', 'desnivel']),
     'share usa fonte única de trechos compartilháveis' => str_contains($share, 'const shareableSegmentsForData') && str_contains($share, 'shareableSegmentsForData(data)'),
     'elemento modalidade/nenhum não pode manter mapa ou rota residual' => str_contains($share, "showMapBase: Boolean(content === 'route'") && str_contains($share, "showRoute: Boolean(content === 'route'"),
-    'service worker usa cache novo para renovar assets PWA' => str_contains($sw, "const STATIC_CACHE = 'stridebr-static-v3-'"),
+    'service worker usa cache novo para renovar assets PWA' => str_contains($sw, "const STATIC_CACHE = 'stridebr-static-v4-'"),
 ];
 
 $failed = [];

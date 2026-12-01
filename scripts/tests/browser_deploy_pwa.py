@@ -1,3 +1,4 @@
+from browser_support import browser_executable
 from playwright.sync_api import sync_playwright, expect
 import os, threading, urllib.request, urllib.error
 from http.server import ThreadingHTTPServer, BaseHTTPRequestHandler
@@ -26,7 +27,7 @@ server = ThreadingHTTPServer(('127.0.0.1', 0), LocalApp)
 threading.Thread(target=server.serve_forever, daemon=True).start()
 base = 'http://127.0.0.1:' + str(server.server_port)
 with sync_playwright() as p:
-    browser=getattr(p, os.environ.get('STRIDEBR_TEST_BROWSER', 'chromium')).launch(headless=True)
+    browser=getattr(p, os.environ.get('STRIDEBR_TEST_BROWSER', 'chromium')).launch(executable_path=browser_executable() if os.environ.get('STRIDEBR_TEST_BROWSER','chromium') == 'chromium' else None, headless=True)
     context=browser.new_context(viewport={'width':375,'height':812})
     page=context.new_page();errors=[]
     page.on('pageerror',lambda e:errors.append(str(e)))

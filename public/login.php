@@ -42,7 +42,7 @@ $flashes = stridebr_take_flashes();
                 <div class="alert alert-<?php echo stridebr_e($flash['type'] ?? 'info'); ?>"><?php echo stridebr_e($flash['message'] ?? ''); ?></div>
             <?php endforeach; ?>
             <?php if ($googleAuthEnabled): ?>
-                <a class="auth-google-button" href="/auth/google.php?redirect=<?php echo rawurlencode($redirect); ?>"><span class="auth-google-mark" aria-hidden="true">G</span><span><?php echo stridebr_e(stridebr_t('auth.google')); ?></span></a>
+                <a class="auth-google-button" href="/auth/google.php?remember=1&amp;redirect=<?php echo rawurlencode($redirect); ?>"><span class="auth-google-mark" aria-hidden="true">G</span><span><?php echo stridebr_e(stridebr_t('auth.google')); ?></span></a>
                 <div class="auth-divider"><span><?php echo stridebr_e(stridebr_t('auth.or')); ?></span></div>
             <?php endif; ?>
             <form action="/function/testlogin.php" method="POST" class="auth-modern-form">
@@ -58,7 +58,7 @@ $flashes = stridebr_take_flashes();
                     </span>
                 </label>
                 <div class="auth-modern-links">
-                    <span></span>
+                    <label><input type="checkbox" name="remember" value="1" checked> <?php echo stridebr_e(stridebr_t('auth.remember')); ?></label>
                     <?php if ($passwordResetEnabled): ?><a href="/forgot-password.php"><?php echo stridebr_e(stridebr_t('auth.forgot_password')); ?></a><?php endif; ?>
                 </div>
                 <button class="auth-modern-submit" type="submit" name="submit"><?php echo stridebr_e(stridebr_t('auth.login')); ?></button>

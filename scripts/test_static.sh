@@ -4,6 +4,7 @@ set -eu
 project_root=$(CDPATH= cd -- "$(dirname -- "$0")/.." && pwd)
 cd "$project_root"
 php scripts/tests/test_security_baseline_2026_static.php
+php scripts/tests/test_persistent_login_v1_static.php
 
 if ! command -v php >/dev/null 2>&1; then
   echo 'php não encontrado.' >&2

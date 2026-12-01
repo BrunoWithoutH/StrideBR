@@ -1,4 +1,5 @@
 #!/usr/bin/env python3
+from browser_support import browser_executable
 from pathlib import Path
 import sys
 try:
@@ -26,7 +27,7 @@ INIT=r'''() => {
  window.StrideBRBasemaps={attach(){}};
  window.L={map(){return {setView(){return this},fitBounds(){return this},panTo(){return this},invalidateSize(){return this}}},polyline(){return {addTo(){return this},setLatLngs(v){window.__latlngs=v;return this},getBounds(){return {}}}}};
  window.StrideBRI18n={locale:'pt-BR',t:(k,v={},f=null)=>{const d={'gps.pause':'Pausar','gps.continue':'Continuar','gps.online':'Online','gps.offline_local':'Offline','gps.activity':'Atividade','gps.sport_fallback':'Atividade','gps.pace':'Ritmo','gps.speed':'Velocidade','gps.waiting':'Aguardando','gps.quality_good':'Bom','gps.quality_fair':'Regular','gps.quality_poor':'Ruim','gps.quality_waiting':'Aguardando','gps.current_accuracy':'Precisão','gps.segment_number':'Trecho {number}','gps.quality_good_recording':'Boa','gps.avg_accuracy':'Média','gps.best_accuracy':'Melhor','gps.points_accepted':'Aceitos','gps.points_rejected':'Rejeitados','gps.visibility_gaps':'Lacunas','gps.source':'Fonte','gps.saving':'Salvando…','gps.offline_pending':'Salva neste aparelho · aguardando conexão.','gps.pending_upload':'Atividade aguardando envio.','gps.pending_upload_restore':'Atividade aguardando envio · gravação segura neste aparelho.','gps.retry_save':'Tentar novamente','gps.auth_required':'Sua sessão expirou.','gps.auth_recording_safe':'Sua gravação está segura neste aparelho. Entre novamente e tente salvar.','gps.save_failed':'Falha ao salvar','gps.save_error':'Falha ao salvar','gps.save_error_kept':'{message} A gravação continua guardada neste navegador.','gps.calculating_elevation':'Calculando elevação…','gps.saved':'Salva','gps.already_saved':'Já salva','gps.review_invalid_metrics':'Métricas inválidas','gps.warning_hidden':'Lacuna','gps.warning_accuracy':'Precisão','gps.warning_rejected':'Rejeitados'};let s=d[k]??f??k;Object.entries(v).forEach(([a,b])=>s=String(s).replaceAll(`{${a}}`,String(b)));return s},number:(v,d=0)=>Number(v).toFixed(d),sport:(_s,f)=>f,duration:(s)=>String(s)};
- window.StrideBRNet={fetch:async (url)=>{window.__fetchCalls.push(String(url)); if(String(url).includes('atividade-elevacao')) return {ok:true,status:200,json:async()=>({ok:true,elevation:{ganho_elevacao_m:18,elevacao_min_m:100,elevacao_max_m:118}})}; if(window.__fetchMode==='auth') return {ok:false,status:401,json:async()=>({ok:false,code:'auth_required',error:'Sua sessão expirou.'})}; if(window.__fetchMode==='500') return {ok:false,status:500,json:async()=>({ok:false,code:'server_error',error:'Servidor indisponível.'})}; throw new TypeError('NetworkError');}};
+ window.StrideBRNet={fetch:async (url)=>{window.__fetchCalls.push(String(url)); if(String(url).includes('web-session') && window.__fetchMode!=='auth') return {ok:true,status:200,json:async()=>({ok:true,csrf_token:'fresh'})}; if(String(url).includes('atividade-elevacao')) return {ok:true,status:200,json:async()=>({ok:true,elevation:{ganho_elevacao_m:18,elevacao_min_m:100,elevacao_max_m:118}})}; if(window.__fetchMode==='auth') return {ok:false,status:401,json:async()=>({ok:false,code:'auth_required',error:'Sua sessão expirou.'})}; if(window.__fetchMode==='500') return {ok:false,status:500,json:async()=>({ok:false,code:'server_error',error:'Servidor indisponível.'})}; throw new TypeError('NetworkError');}};
  window.confirm=()=>true; window.alert=()=>{};
 }'''
 
@@ -34,7 +35,7 @@ def idb_active(page):
     return page.evaluate('window.__idbStore.active || null')
 
 with sync_playwright() as p:
-    browser=p.chromium.launch(headless=True,args=['--no-sandbox'])
+    browser=p.chromium.launch(executable_path=browser_executable(), headless=True,args=['--no-sandbox'])
     page=browser.new_page(viewport={'width':390,'height':844}); errors=[]; page.on('pageerror',lambda e:errors.append(str(e)))
     page.set_content(HTML,wait_until='domcontentloaded'); page.evaluate(INIT)
     page.add_script_tag(path=str(ROOT/'public/assets/js/gps-recorder.js')); page.wait_for_timeout(80)
@@ -75,3 +76,55 @@ with sync_playwright() as p:
     saved=idb_active(page); check(bool(saved and saved.get('pendingUpload')),'401 não apaga IndexedDB')
     check(not errors,f'sem erros JS: {errors}')
     browser.close(); print(f'✓ GPS robustness iPhone/PWA simulated: {nonlocal_box[0]} assertions')
+
+# Optional real PostgreSQL/HTTP recovery phase, with a disposable authenticated user.
+if '--live' in __import__('sys').argv:
+    from mobile_reliability_fixture import Fixture, php
+    with Fixture() as fixture, sync_playwright() as p:
+        browser=p.chromium.launch(executable_path=browser_executable(),headless=True,args=['--no-sandbox'])
+        context=browser.new_context(viewport={'width':390,'height':844},service_workers='block')
+        page=fixture.login(context,False)
+        page.add_init_script("""Object.defineProperty(navigator,'geolocation',{value:{watchPosition(cb){window.emitGPS=cb;return 1},clearWatch(){}}});""")
+        page.goto('http://localhost:8080/user/gravar-atividade.php',wait_until='domcontentloaded')
+        page.locator('[data-gps-start]').click()
+        page.wait_for_selector('[data-gps-live]:visible')
+        now=page.evaluate('Date.now()')
+        for i in range(5):
+            page.evaluate('(v)=>window.emitGPS({coords:{latitude:-27.36,longitude:-53.39+v.i*.0001,accuracy:5,altitude:100,altitudeAccuracy:5,speed:1},timestamp:v.t+v.i*10000})',{'i':i,'t':now})
+        page.wait_for_timeout(1200)
+        context.set_offline(True)
+        page.locator('[data-gps-finish]').click()
+        page.wait_for_selector('[data-gps-review]:visible')
+        page.locator('[data-gps-review-duration]').fill('00:00:40')
+        page.locator('[data-gps-save-form]').evaluate('f=>f.requestSubmit()')
+        page.wait_for_timeout(100)
+        def real_recording():
+            return page.evaluate("""()=>new Promise((resolve,reject)=>{const r=indexedDB.open('stridebr-gps-web',1);r.onsuccess=()=>{const q=r.result.transaction('recordings').objectStore('recordings').get('active');q.onsuccess=()=>resolve(q.result);q.onerror=reject}})""")
+        recording=real_recording()
+        assert recording and recording['pendingUpload'] and len(recording['points'])>=2
+        original_points=len(recording['points'])
+        context.clear_cookies(name='PHPSESSID')
+        context.set_offline(False)
+        page.wait_for_function("() => document.querySelector('[data-gps-save-state]').textContent.includes('segura') || document.querySelector('[data-gps-save-state]').textContent.includes('safe')")
+        assert len(real_recording()['points'])==original_points
+        auth=fixture.login(context,False)
+        auth.close()
+        # The same restored recording is submitted with CSRF refreshed from the new PHP session.
+        captured={}
+        def save_response(route):
+            response=route.fetch()
+            captured.update(status=response.status, result=response.json(), body=route.request.post_data)
+            route.fulfill(response=response)
+        page.route('**/api/gps-salvar.php',save_response)
+        page.locator('[data-gps-save-form]').evaluate('f=>f.requestSubmit()')
+        page.wait_for_url('**/user/atividades.php?saved=*')
+        result=captured['result']
+        assert captured['status']==200 and result['ok'], result
+        duplicate=context.request.post('http://localhost:8080/api/gps-salvar.php',data=captured['body'],headers={'Content-Type':'application/x-www-form-urlencoded','Accept':'application/json'})
+        assert duplicate.status==200 and duplicate.json()['idregistro']==result['idregistro'] and duplicate.json()['reused']
+        activity=result['idregistro']
+        page.wait_for_url('**/user/atividades.php?saved=*')
+        record=php("echo (int)$pdo->query(\"SELECT count(*) FROM registros_atividade WHERE idusuario='"+fixture.uid+"' AND idregistro='"+activity+"'\")->fetchColumn();")
+        assert record=='1'
+        browser.close()
+    print('PASS: real GPS points -> IndexedDB offline -> lost PHP session -> reauthentication -> fresh CSRF -> PostgreSQL activity')

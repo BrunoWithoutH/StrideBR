@@ -1,3 +1,4 @@
+from browser_support import browser_executable
 """Local Apache smoke with disposable non-admin users; never target production."""
 import json
 import os
@@ -19,7 +20,7 @@ try:
         php("$s=$pdo->prepare(\"INSERT INTO usuarios (idusuario,nomeusuario,nome_exibicao,emailusuario,senhausuario,username,statususuario,onboarding_concluido,termos_versao,privacidade_versao) VALUES (:id,'Security fixture','Security fixture',:email,:password,:id,'Ativo',TRUE,:terms,:privacy)\"); $s->execute(['id'=>'"+uid+"','email'=>'"+uid+"@alpha-test.invalid','password'=>stridebr_password_hash('Security-fixture-2026!'),'terms'=>stridebr_terms_version(),'privacy'=>stridebr_privacy_version()]);")
     activity = php("require 'src/function/atividade_modelo.php'; $model=$pdo->query(\"SELECT idmodelo FROM modelos_modalidade WHERE idmodalidade='m_geral' AND ativo=TRUE ORDER BY padrao DESC LIMIT 1\")->fetchColumn(); echo atividadeSalvarRegistro($pdo,'"+ids[0]+"',['idmodelo'=>$model,'titulo'=>'Security small preview','data_inicio'=>'2026-11-01 08:00','status'=>'concluido','visibilidade'=>'privado']);").strip()
     with sync_playwright() as p:
-        browser = p.chromium.launch(headless=True, executable_path=os.getenv('BROWSER_EXECUTABLE','/usr/bin/brave'), args=['--no-sandbox'])
+        browser = p.chromium.launch(headless=True, executable_path=browser_executable(), args=['--no-sandbox'])
         errors, failures = [], []
         console_errors = []
         for uid in ids:
@@ -28,12 +29,12 @@ try:
             page.on('pageerror', lambda error: errors.append(str(error)))
             page.on('console', lambda message: console_errors.append(message.text) if 'Content Security Policy' in message.text or 'Mixed Content' in message.text else None)
             page.on('response', lambda response: failures.append((response.url.split('?')[0],response.status)) if response.url.startswith('http://localhost:8080') and (response.status >= 500 or (response.status in [401,403] and not response.url.split('?')[0].endswith(('/api/modalidade-favorita.php', '/api/atividade-detalhe.php')))) else None)
-            page.goto('http://localhost:8080/login.php')
+            page.goto('http://localhost:8080/login.php',wait_until='domcontentloaded')
             before = next(c['value'] for c in context.cookies() if c['name']=='PHPSESSID')
             page.locator('[name=UEmail]').fill(uid+'@alpha-test.invalid')
             page.locator('[name=USenha]').fill('Security-fixture-2026!')
             page.locator('button[name=submit]').click()
-            page.wait_for_url('**/home.php')
+            page.wait_for_url('**/home.php',wait_until='domcontentloaded')
             cookie = next(c for c in context.cookies() if c['name']=='PHPSESSID')
             assert cookie['value'] != before and cookie['httpOnly'] and cookie['sameSite']=='Lax' and cookie['path']=='/'
             if uid == ids[1]:
@@ -50,7 +51,7 @@ try:
                 for theme in ['light','dark']:
                     context.add_cookies([{'name':'stridebr_theme','value':theme,'url':'http://localhost:8080'}])
                     for route in ['/','/home.php','/user/atividades.php','/user/cronogramatreinos.php','/user/agenda-mensal.php','/user/biblioteca.php','/user/progresso.php','/user/settings.php','/user/rotas.php','/user/equipamentos.php','/user/zonas.php']:
-                        response = page.goto('http://localhost:8080'+route)
+                        response = page.goto('http://localhost:8080'+route,wait_until='domcontentloaded')
                         assert response.status == 200, (route,response.status)
                         assert '/login.php' not in page.url
                         assert page.locator('html').get_attribute('data-theme') == theme

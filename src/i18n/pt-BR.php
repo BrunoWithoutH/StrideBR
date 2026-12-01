@@ -1,5 +1,24 @@
 <?php
 return [
+    'activity.context' => 'Contexto',
+    'activity.segments_recorded' => 'Trechos registrados',
+    'activity.strength_heading' => 'Força',
+    'activity.average_heart_rate' => 'FC média',
+    'activity.maximum_heart_rate' => 'FC máxima',
+    'activity.feeling' => 'Sensação / observação',
+
+    'activity.participants.pending' => 'Convite pendente',
+    'activity.participants.accepted' => 'Participou',
+    'activity.participants.remove' => 'Remover',
+    'activity.participants.title' => 'Participantes',
+    'activity.participants.owner' => 'Registrou',
+    'activity.participants.accept' => 'Aceitar',
+    'activity.participants.decline' => 'Recusar',
+    'activity.participants.leave' => 'Sair da participação',
+    'activity.participants.someone' => 'Alguém',
+    'activity.participants.invited_by' => '{name} adicionou você a esta atividade.',
+
+    'auth.remember' => 'Manter conectado',
     'activity.import_invalid_xml' => 'Arquivo XML inválido.',
     'integrations.disconnected' => '{provider} desconectado.',
     'integrations.preferences_saved' => 'Preferências de {provider} salvas.',

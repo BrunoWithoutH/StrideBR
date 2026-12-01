@@ -14,3 +14,13 @@ document.querySelectorAll('[data-verification-code]').forEach(field => {
         field.value = field.value.replace(/\D/g, '').slice(0, 6)
     })
 })
+
+;(() => {
+    const remember = document.querySelector('input[name="remember"]')
+    const google = document.querySelector('.auth-google-button')
+    if (remember && google) remember.addEventListener('change', () => {
+        const url = new URL(google.href)
+        url.searchParams.set('remember', remember.checked ? '1' : '0')
+        google.href = url.href
+    })
+})()

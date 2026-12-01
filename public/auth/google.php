@@ -12,7 +12,9 @@ if (stridebr_is_logged_in()) {
 
 $redirect = stridebr_safe_redirect((string) ($_GET['redirect'] ?? ''), '/home.php');
 try {
-    header('Location: ' . stridebr_auth_google_start($redirect));
+    $url = stridebr_auth_google_start($redirect);
+    $_SESSION['GoogleOAuth']['remember'] = ($_GET['remember'] ?? '') === '1';
+    header('Location: ' . $url);
     exit;
 } catch (Throwable $e) {
     stridebr_flash('danger', 'Não foi possível iniciar o login com Google.');

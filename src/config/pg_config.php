@@ -36,6 +36,8 @@ try {
     $pdo->exec("SET TIME ZONE 'America/Sao_Paulo'; SET search_path TO stridebr, public; SET statement_timeout TO '{$dbStatementTimeout}ms'; SET lock_timeout TO '{$dbLockTimeout}ms'");
     if (function_exists('stridebr_timing_measure')) stridebr_timing_measure('db_connect', $dbConnectStartedAt, 'Conexão PostgreSQL');
 
+    if (!empty($_SESSION['PersistentDevice']) && !stridebr_persistent_valid_session($pdo)) { stridebr_destroy_session(); http_response_code(401); exit('Sessão encerrada.'); }
+
     if (function_exists('stridebr_is_logged_in') && stridebr_is_logged_in()) {
         $currentPath = (string) (parse_url((string) ($_SERVER['REQUEST_URI'] ?? '/'), PHP_URL_PATH) ?: '/');
         $legalAllowed = in_array($currentPath, ['/accept-legal.php', '/function/logout.php', '/pages/legal/terms.php', '/pages/legal/privacy.php', '/pages/legal/cookies.php'], true);

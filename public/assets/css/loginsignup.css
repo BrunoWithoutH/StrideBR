@@ -224,3 +224,6 @@
 .password-field .showHidePw { width:72px; }
 a.auth-modern-submit { display:flex; align-items:center; justify-content:center; text-decoration:none; }
 .auth-reset-success { display:grid; gap:16px; }
+
+.auth-modern-links label { display:flex; align-items:center; gap:8px; min-height:44px; }
+.auth-modern-links input[type="checkbox"] { width:20px; height:20px; min-height:20px; margin:0; }

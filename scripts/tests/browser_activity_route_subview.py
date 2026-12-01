@@ -1,4 +1,5 @@
 #!/usr/bin/env python3
+from browser_support import browser_executable
 from pathlib import Path
 import json, sys
 try:
@@ -33,7 +34,7 @@ MOCK=r'''() => {
   polyline(latlngs,options){return {latlngs,options,addTo(){state.lines.push(this);return this},remove(){},getBounds(){return {}}}},
   marker(latlng,options){const m={latlng,options,addTo(){state.markers.push(this);return this},remove(){},on(){return this},getLatLng(){return {lat:this.latlng[0],lng:this.latlng[1]}}};return m}, divIcon(o){return o},latLngBounds(){return {}}
  };
- window.StrideBRI18n={locale:'pt-BR',t:(k,v={})=>{let s=({'route.lap.one':'1 volta','route.lap.other':'{count} voltas','route.closed':'Circuito fechado','route.route_closed':'Rota fechada','route.add_manual':'Adicionar rota','route.need_three':'3 pontos','route.need_two':'2 pontos','common.configure':'Configurar','common.close':'Fechar'}[k]||k);Object.entries(v).forEach(([a,b])=>s=s.replaceAll(`{${a}}`,String(b)));return s},number:v=>String(v),sport:(_s,f)=>f};
+ window.StrideBRI18n={locale:'pt-BR',t:(k,v={})=>{let s=({'route.lap.one':'1 volta','route.lap.other':'{count} voltas','route.closed':'Circuito fechado','route.route_closed':'Rota fechada','route.elevation_gain':'+{value} m de ganho estimado','route.add_manual':'Adicionar rota','route.need_three':'3 pontos','route.need_two':'2 pontos','common.configure':'Configurar','common.close':'Fechar'}[k]||k);Object.entries(v).forEach(([a,b])=>s=s.replaceAll(`{${a}}`,String(b)));return s},number:v=>String(v),sport:(_s,f)=>f};
  window.fetch=async()=>({ok:true,json:async()=>({ok:true,elevation:{ganho_elevacao_m:8,perda_elevacao_m:8,elevacao_min_m:100,elevacao_max_m:108,fonte_elevacao:'test'}})});
 }'''
 
@@ -54,7 +55,7 @@ def add_points(page):
         page.evaluate('([a,b])=>__leafletState.maps[0].trigger("click",{latlng:{lat:a,lng:b}})',[lat,lng])
 
 with sync_playwright() as p:
-    browser=p.chromium.launch(headless=True,executable_path='/usr/bin/chromium',args=['--no-sandbox'])
+    browser=p.chromium.launch(headless=True,executable_path=browser_executable(),args=['--no-sandbox'])
     count=[0]
     def check(v,m):
         count[0]+=1

@@ -5,7 +5,7 @@ COPY src/database ./src/database
 ENTRYPOINT ["sh", "./scripts/migrate_product.sh"]
 CMD ["apply"]
 
-FROM php:8.4.27-apache AS app
+FROM php:8.4.28-apache AS app
 RUN apt-get update \
     && apt-get install -y --no-install-recommends libpq-dev libonig-dev libicu-dev libcurl4-openssl-dev libpng-dev libjpeg62-turbo-dev libwebp-dev unzip \
     && docker-php-ext-configure gd --with-jpeg --with-webp \

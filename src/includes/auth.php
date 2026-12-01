@@ -137,6 +137,8 @@ function stridebr_auth_clear_pending_verification(): void
 function stridebr_auth_start_session(PDO $pdo, array $user, ?string $ip = null): void
 {
     session_regenerate_id(true);
+    unset($_SESSION['PersistentDevice']);
+    $_SESSION['AuthAuthenticatedAt'] = time();
     $_SESSION['IdUsuario'] = (string) $user['idusuario'];
     $_SESSION['NomeUsuario'] = (string) $user['nomeusuario'];
     $_SESSION['NomeExibicao'] = trim((string) ($user['nome_exibicao'] ?? '')) ?: (string) $user['nomeusuario'];
