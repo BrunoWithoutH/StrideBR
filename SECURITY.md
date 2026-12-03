@@ -55,6 +55,14 @@ account/session-version invalidation prevent restoration. Native API tokens are
 unchanged. See [the web reliability report](docs/WEB_MOBILE_RELIABILITY_V1.md)
 for migration, validation and device-testing limitations.
 
+Persistent device validity is checked against PostgreSQL on every web request;
+only the last-use write is throttled (default 300 seconds). Due renewal, rotation
+and replay handling recheck under a row lock. Session guard errors distinguish
+JSON consumers from HTML navigation and mandatory legal acceptance. Session
+restoration reuses the request PDO connection. Maintenance is explicit CLI with
+dry-run by default; see [Session/API Reliability V1](docs/SESSION_API_RELIABILITY_V1.md)
+for retention, measurements and deployment checks.
+
 ## Google OAuth credentials
 
 - Keep `GOOGLE_OAUTH_CLIENT_SECRET` only in the server environment; never commit it to the repository or expose it to browser JavaScript.

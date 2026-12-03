@@ -10,12 +10,7 @@ require_once dirname(__DIR__, 2) . '/src/includes/app.php';
 
 function gpsApiRespond(int $status, array $payload): never
 {
-    while (ob_get_level() > 0) ob_end_clean();
-    http_response_code($status);
-    header('Content-Type: application/json; charset=utf-8');
-    header('Cache-Control: private, no-store');
-    echo json_encode($payload, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES);
-    exit;
+    stridebr_json_response($status, $payload);
 }
 
 if (($_SERVER['REQUEST_METHOD'] ?? '') !== 'POST') {

@@ -132,9 +132,12 @@ return function (PDO $pdo): void {
         $storedSession['SessionGuardCheckedAt'] = 0;
         $writeSession($storedSession);
         $pdo->prepare('UPDATE sessoes_usuario SET revogado_em=NOW() WHERE sessao_hash=:hash')->execute([':hash' => $hash]);
-        [$revokedStatus, $revokedBody] = $request('/api/cronograma-treino-preview.php?idtreino=' . rawurlencode($workoutId));
+        [$revokedStatus, $revokedBody, $revokedHeaders] = $request('/api/cronograma-treino-preview.php?idtreino=' . rawurlencode($workoutId));
         AlphaTest::same(401, $revokedStatus, 'Revoked session was not rejected by preview Session Guard');
-        AlphaTest::assert(str_contains($revokedBody, 'Sessão encerrada') || str_contains($revokedBody, 'Sessão inválida'), 'Revoked preview session did not return the expected auth failure');
+        $revokedJson=json_decode($revokedBody,true);
+        AlphaTest::assert(is_array($revokedJson) && ($revokedJson['ok'] ?? true) === false && ($revokedJson['code'] ?? '') === 'auth_required', 'Revoked preview session returns structured authentication failure');
+        AlphaTest::assert((bool)array_filter($revokedHeaders,static fn(string $h):bool=>stripos($h,'Content-Type: application/json')===0),'Revoked preview response declares JSON');
+        AlphaTest::same([],array_values(array_filter($revokedHeaders,static fn(string $h):bool=>stripos($h,'Location:')===0)),'Revoked JSON request does not redirect');
     } finally {
         proc_terminate($server);
         proc_close($server);

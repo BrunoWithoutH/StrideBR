@@ -164,12 +164,7 @@ function stridebr_user_id(): ?string
 function stridebr_require_login(string $loginUrl = '/login.php'): string
 {
     if (!stridebr_is_logged_in()) {
-        $uri = $_SERVER['REQUEST_URI'] ?? '/';
-        if (str_starts_with($uri, '/') && !str_starts_with($uri, '//')) {
-            $_SESSION['previous_page'] = $uri;
-        }
-        header('Location: ' . $loginUrl);
-        exit;
+        stridebr_session_response('auth_required', $loginUrl);
     }
 
     return $_SESSION['IdUsuario'];
@@ -947,11 +942,12 @@ function stridebr_asset(string $path): string
     return $cache[$path] = $path . '?v=' . filemtime($fullPath);
 }
 
+require_once __DIR__ . '/http_response.php';
 require_once __DIR__ . '/persistent_login.php';
 if (PHP_SAPI !== 'cli' && !stridebr_is_logged_in() && empty($_SERVER['HTTP_AUTHORIZATION'])
     && !empty($_COOKIE[stridebr_persistent_cookie_name()]) && (stridebr_secure_cookie() || stridebr_is_development())) {
     require_once dirname(__DIR__) . '/config/pg_config.php';
-    if (stridebr_persistent_restore($pdo)) require dirname(__DIR__) . '/config/pg_config.php';
+    if (stridebr_persistent_restore($pdo)) stridebr_validate_web_session($pdo);
 }
 
 if (PHP_SAPI !== 'cli' && !empty($_SESSION['PersistentDevice'])) {

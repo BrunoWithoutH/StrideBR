@@ -1034,7 +1034,7 @@
     const saveFailureIsRetryable = code => {
         const normalized = String(code || '')
         return normalized === ''
-            || ['offline', 'network', 'timeout', 'auth_required', 'csrf_invalid', 'server_error'].includes(normalized)
+            || ['offline', 'network', 'timeout', 'auth_required', 'legal_required', 'csrf_invalid', 'server_error'].includes(normalized)
             || normalized.startsWith('http_5')
     }
 
@@ -1107,8 +1107,9 @@
             const session = await sessionResponse.json().catch(() => null)
             if (!sessionResponse.ok || !session?.ok || !session.csrf_token) {
                 const authRequired = sessionResponse.status === 401
-                const error = new Error(t(authRequired ? 'gps.auth_required' : 'gps.save_failed'))
-                error.code = authRequired ? 'auth_required' : 'server_error'
+                const legalRequired = sessionResponse.status === 403 && session?.code === 'legal_required'
+                const error = new Error(legalRequired && typeof session.error === 'string' ? session.error : t(authRequired ? 'gps.auth_required' : 'gps.save_failed'))
+                error.code = authRequired ? 'auth_required' : legalRequired ? 'legal_required' : 'server_error'
                 throw error
             }
             if (root.dataset.userId && session.user_id !== root.dataset.userId) {
