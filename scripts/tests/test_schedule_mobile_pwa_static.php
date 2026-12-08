@@ -13,10 +13,9 @@ $pt = require $root . '/src/i18n/pt-BR.php';
 $en = require $root . '/src/i18n/en.php';
 
 $checks = [
-    'mobile weekly calendar drops viewport height cap' => str_contains($cronCss, '.calendar-view[data-calendar-view="week"] {') && str_contains($cronCss, 'height:auto; min-height:0; max-height:none;'),
-    'mobile weekly calendar has no vertical auto scroll' => str_contains($cronCss, 'overflow-x:auto; overflow-y:hidden;') && !str_contains($cronCss, 'height:62dvh; min-height:340px; max-height:640px; overflow:auto;'),
-    'mobile weekly calendar preserves horizontal overscroll containment only' => str_contains($cronCss, 'overscroll-behavior-x:contain; overscroll-behavior-y:auto;'),
-    'mobile week does not programmatically create vertical scroll position' => str_contains($cronJs, 'if (!isMobileWeek()) {') && str_contains($cronJs, 'calendar.scrollTop = targetHour * calendarHourHeight;'),
+    'grade semanal limita a altura com rolagem vertical acessível' => str_contains($cronCss, 'max-height:clamp(270px,65dvh,780px)') && str_contains($cronCss, 'overflow-y:auto'),
+    'grade semanal mantém a contenção horizontal no celular' => str_contains($cronCss, 'overscroll-behavior-x:contain; overscroll-behavior-y:auto;'),
+    'grade semanal começa perto de um treino ou da hora atual' => str_contains($cronJs, 'calendar.scrollTop = recommendedWeekStartHour() * calendarHourHeight;') && str_contains($cronJs, 'new Date().getHours()'),
     'desktop weekly calendar uses natural document flow instead of internal vertical scroll' => !str_contains($cronCss, 'height: clamp(470px, 67dvh, 740px);') && str_contains($cronCss, '.calendar-view[data-calendar-view="week"] {') && str_contains($cronCss, 'height: auto;') && str_contains($cronCss, 'overflow: visible;'),
     'desktop month delegates vertical scroll to the document' => str_contains($cronCss, '.schedule-month-calendar-wrap {') && str_contains($cronCss, 'max-height: none;') && str_contains($cronCss, 'overflow-y: visible;'),
     'mobile month returns to natural page height' => str_contains($cronCss, '.schedule-month-calendar-wrap { height:auto; min-height:0; max-height:none; }') && str_contains($cronCss, 'overflow-x:auto; overflow-y:visible;'),

@@ -132,10 +132,14 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         }
 
         $redirectMonth = trim((string) ($_POST['month'] ?? ''));
-        $location = '/user/agenda-mensal.php';
-        if (preg_match('/^\d{4}-\d{2}$/', $redirectMonth)) {
-            $location .= '?month=' . rawurlencode($redirectMonth);
+        $query = [];
+        if (preg_match('/^\d{4}-\d{2}$/', $redirectMonth)) $query['month'] = $redirectMonth;
+        $redirectSchedule = trim((string) ($_GET['cronograma'] ?? ''));
+        if ($redirectSchedule !== '' && cronogramaBuscar($pdo, $redirectSchedule, $idUsuario) !== []) $query['cronograma'] = $redirectSchedule;
+        if ($action === 'create_personal') {
+            $query['saved'] = $idAgendamento;
         }
+        $location = '/user/agenda-mensal.php' . ($query !== [] ? '?' . http_build_query($query) : '');
         header('Location: ' . $location);
         exit;
     } catch (Throwable $e) {
@@ -156,6 +160,7 @@ $prevMonth = $monthStart->modify('-1 month')->format('Y-m');
 $nextMonth = $monthStart->modify('+1 month')->format('Y-m');
 $monthKey = $monthStart->format('Y-m');
 $monthTitle = stridebr_format_month_year($monthStart);
+$savedScheduled = $isSelf ? (string) ($_GET['saved'] ?? '') : '';
 
 $scheduleFilter = trim((string) ($_GET['cronograma'] ?? ''));
 $schedulesStmt = $pdo->prepare('SELECT idcronograma, nome FROM cronogramas WHERE idusuario = :usuario AND ativo = TRUE ORDER BY data_atualizacao DESC');
@@ -277,7 +282,7 @@ $flashes = stridebr_take_flashes();
                 </form>
 <?php if ($isSelf): ?>
                     <details class="monthly-add monthly-add-toolbar" data-monthly-add>
-                    <summary class="secondary-button"><span>+</span> <?php echo stridebr_e(stridebr_t('agenda.add_workout_short')); ?></summary>
+                    <summary class="secondary-button"><?php echo stridebr_e(stridebr_t('agenda.add_workout_short')); ?></summary>
                     <form method="POST" class="monthly-add-form">
                         <?php echo stridebr_csrf_field(); ?><input type="hidden" name="action" value="create_personal"><input type="hidden" name="month" value="<?php echo stridebr_e($monthKey); ?>">
                         <label><?php echo stridebr_e(stridebr_t('agenda.copy_weekly')); ?><select name="idtreino_origem"><option value=""><?php echo stridebr_e(stridebr_t('agenda.do_not_copy')); ?></option><?php foreach ($recurringWorkouts as $workout): ?><option value="<?php echo stridebr_e($workout['idtreino']); ?>"><?php echo stridebr_e($workout['cronograma_nome'] . ' · ' . $workout['titulo']); ?></option><?php endforeach; ?></select></label>
@@ -325,7 +330,7 @@ $flashes = stridebr_take_flashes();
                         <div class="monthly-events">
                             <?php foreach ($dayScheduled as $item): ?>
                                 <?php $scheduledDone = (string) ($item['status'] ?? '') === 'concluido'; ?>
-                                <div class="monthly-event is-scheduled<?php echo $item['origem'] === 'treinador' ? ' is-trainer' : ''; ?><?php echo $scheduledDone ? ' is-completed' : ''; ?>">
+                                <div class="monthly-event is-scheduled<?php echo $savedScheduled === (string) $item['idagendamento'] ? ' is-recently-saved' : ''; ?><?php echo $item['origem'] === 'treinador' ? ' is-trainer' : ''; ?><?php echo $scheduledDone ? ' is-completed' : ''; ?>">
                                     <div class="monthly-event-kicker"><span><?php echo $scheduledDone ? '✓ ' : ''; ?><?php echo $item['hora_inicio'] ? stridebr_e(substr((string) $item['hora_inicio'], 0, 5)) : stridebr_e(stridebr_t('schedule.by_date')); ?></span><em><?php echo stridebr_e($item['origem'] === 'treinador' ? stridebr_t('agenda.trainer') : stridebr_t('agenda.specific')); ?></em></div>
                                     <strong><?php echo stridebr_e($item['titulo']); ?></strong>
                                     <?php if ($canViewActivityFacts): ?><small><?php echo stridebr_e(stridebr_t('planning.status.' . planejamentoEstado($item))); ?></small><?php endif; ?>
@@ -378,7 +383,7 @@ $flashes = stridebr_take_flashes();
                         <header><time datetime="<?php echo stridebr_e($mobileDateKey); ?>"><strong><?php echo $day; ?></strong><span><?php echo stridebr_e(stridebr_weekday_short_names()[(int) $mobileDate->format('w')]); ?></span></time><?php if ($mobileDateKey === $today): ?><em><?php echo stridebr_e(stridebr_t('common.today')); ?></em><?php endif; ?></header>
                         <div class="monthly-mobile-events">
                             <?php foreach ($mobileScheduled as $item): ?>
-                                <div class="monthly-mobile-event is-scheduled<?php echo $item['origem'] === 'treinador' ? ' is-trainer' : ''; ?><?php echo (string) ($item['status'] ?? '') === 'concluido' ? ' is-completed' : ''; ?>">
+                                <div class="monthly-mobile-event is-scheduled<?php echo $savedScheduled === (string) $item['idagendamento'] ? ' is-recently-saved' : ''; ?><?php echo $item['origem'] === 'treinador' ? ' is-trainer' : ''; ?><?php echo (string) ($item['status'] ?? '') === 'concluido' ? ' is-completed' : ''; ?>">
                                     <span><?php echo $item['hora_inicio'] ? stridebr_e(substr((string) $item['hora_inicio'], 0, 5)) : stridebr_e(stridebr_t('schedule.by_date')); ?></span>
                                     <strong><?php echo stridebr_e((string) $item['titulo']); ?></strong>
                                     <small><?php echo stridebr_e($item['origem'] === 'treinador' ? stridebr_t('agenda.trainer') : stridebr_t('agenda.specific')); ?></small>

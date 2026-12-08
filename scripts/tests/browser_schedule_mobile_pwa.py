@@ -41,11 +41,11 @@ def check_week(page, width):
     page.set_viewport_size({'width': width, 'height': 820})
     page.set_content(f'<!doctype html><html data-theme="dark"><head>{HEAD}<style>{CSS}</style></head><body class="schedule-body">{WEEK}</body></html>')
     state = page.locator('.calendar-view').evaluate('el => ({height:el.getBoundingClientRect().height, clientHeight:el.clientHeight, scrollHeight:el.scrollHeight, clientWidth:el.clientWidth, scrollWidth:el.scrollWidth, oy:getComputedStyle(el).overflowY, ox:getComputedStyle(el).overflowX, body:document.documentElement.scrollHeight, vh:innerHeight})')
-    assert state['height'] > state['vh'], f'week must grow beyond the viewport when content requires it at {width}: {state}'
-    assert state['scrollHeight'] <= state['clientHeight'] + 2, f'week must not have internal vertical scrolling at {width}: {state}'
-    assert state['scrollWidth'] > state['clientWidth'], f'week must preserve horizontal scrolling at {width}: {state}'
-    assert state['body'] > state['vh'], f'page must own vertical scrolling at {width}: {state}'
-    assert state['oy'] not in ('auto', 'scroll'), f'overflow-y must not be scrollable at {width}: {state}'
+    assert state['height'] < state['vh'], f'grade semanal cabe na viewport em {width}: {state}'
+    assert state['scrollHeight'] > state['clientHeight'], f'grade semanal deve permitir rolar até o fim do dia em {width}: {state}'
+    assert state['scrollWidth'] > state['clientWidth'], f'grade semanal deve permitir rolagem horizontal em {width}: {state}'
+    assert state['oy'] == 'auto', f'grade semanal deve permitir rolagem vertical em {width}: {state}'
+    assert page.locator('.calendar-view').evaluate('el => {el.scrollTop=el.scrollHeight;return el.scrollTop>0}'), 'horários no fim do dia precisam ficar acessíveis'
     return 5
 
 
@@ -70,7 +70,7 @@ def check_desktop_calendar_scroll(page):
     page.set_viewport_size({'width': 1280, 'height': 900})
     page.set_content(f'<!doctype html><html data-theme="dark"><head>{HEAD}<style>{CSS}</style></head><body class="schedule-body">{WEEK}</body></html>')
     week = page.locator('.calendar-view').evaluate('el => ({clientHeight:el.clientHeight, scrollHeight:el.scrollHeight, oy:getComputedStyle(el).overflowY, ox:getComputedStyle(el).overflowX})')
-    assert week['scrollHeight'] <= week['clientHeight'] + 2 and page.evaluate('document.documentElement.scrollHeight > innerHeight'), f'desktop week must expose all hours through page scroll: {week}'
+    assert week['scrollHeight'] > week['clientHeight'] and week['oy'] == 'auto', f'desktop precisa permitir rolagem por todas as horas da grade: {week}'
     assert page.locator('.calendar-view').evaluate('el=>el.scrollWidth<=el.clientWidth+1') and page.evaluate('document.documentElement.scrollWidth<=innerWidth'), f'desktop week columns fit without global overflow: {week}'
     count += 2
 

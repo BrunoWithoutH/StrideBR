@@ -10,12 +10,15 @@ $detailCompetitions = is_array($activityEditorCompetitions ?? null) ? $activityE
 $detailCompetition = trim((string) ($activityEditorCompetition ?? ''));
 ?>
 <div class="activity-log-details">
-    <section class="activity-effort-section" data-effort-selector>
+    <details class="activity-effort-optional"<?php echo $detailEffort !== '' ? ' open' : ''; ?>>
+        <summary><?php echo stridebr_e(stridebr_t('activity.perceived_effort')); ?></summary>
+        <section class="activity-effort-section" data-effort-selector>
         <div class="activity-detail-heading"><div><strong><?php echo stridebr_e(stridebr_t('activity.perceived_effort')); ?></strong><span><?php echo stridebr_e(stridebr_t('activity.effort_optional')); ?></span></div><button type="button" class="activity-inline-action" data-clear-effort<?php echo $detailEffort === '' ? ' hidden' : ''; ?>><?php echo stridebr_e(stridebr_t('schedule.not_inform')); ?></button></div>
         <input type="hidden" name="esforco_percebido" value="<?php echo stridebr_e($detailEffort); ?>" data-effort-value>
         <div class="effort-range-row"><input type="range" min="1" max="10" step="1" value="<?php echo stridebr_e($detailEffort !== '' ? $detailEffort : '5'); ?>" data-effort-range aria-label="<?php echo stridebr_e(stridebr_t('activity.effort_aria')); ?>"><output data-effort-output><?php echo $detailEffort !== '' ? stridebr_e($detailEffort) : '—'; ?></output></div>
         <div class="effort-scale"><span><?php echo stridebr_e(stridebr_t('activity.easy')); ?></span><span><?php echo stridebr_e(stridebr_t('schedule.moderate')); ?></span><span><?php echo stridebr_e(stridebr_t('activity.maximum')); ?></span></div>
-    </section>
+        </section>
+    </details>
 
     <section class="activity-enrichment-section">
         <div class="activity-enrichment-heading"><div><strong><?php echo stridebr_e(stridebr_t('activity.details')); ?></strong></div><div class="activity-enrichment-actions"><button type="button" class="optional-field-chip" data-toggle-log-detail="competition" aria-expanded="<?php echo $detailCompetition !== '' ? 'true' : 'false'; ?>"><?php echo stridebr_e(stridebr_t('competitions.competition')); ?></button><button type="button" class="optional-field-chip" data-toggle-log-detail="equipment" aria-expanded="<?php echo $detailEquipmentSelected ? 'true' : 'false'; ?>"><?php echo stridebr_e(stridebr_t('activity.equipment_add')); ?></button></div></div>

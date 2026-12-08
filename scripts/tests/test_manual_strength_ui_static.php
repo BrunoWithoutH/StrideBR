@@ -26,7 +26,7 @@ $checks = [
     'detalhe da atividade expõe séries de força' => str_contains($presenter, "'forca' => \$strength") && str_contains($js, 'activity-strength-detail-exercise'),
     'pós-salvamento usa métricas de força' => str_contains($js, 'strength.total_exercicios') && str_contains($js, 'strength.total_series'),
     'seletor esportivo expõe família no valor nativo' => str_contains($picker, 'data-family=') && str_contains($picker, 'data-sport-family='),
-    'salvar atividade manual abre compartilhamento rápido' => str_contains($activities, "?saved=' . rawurlencode((string) \$savedActivityId)") && str_contains($js, 'openPostSaveShare(initialSavedActivityId)'),
+    'salvar atividade manual confirma com acesso ao detalhe' => str_contains($activities, 'data-view-saved-activity') && str_contains($js, 'showSavedActivity(savedId, data.visibility)') && !str_contains($js, 'openPostSaveShare'),
     'edição usa slider de esforço' => str_contains($logDetails, 'data-effort-range') && !str_contains($logDetails, '<?php for ($i = 1; $i <= 10; $i++): ?>'),
     'histórico do exercício alimenta referência no registro' => str_contains($helper, 'function atividadeForcaReferenciaExercicio') && str_contains($referenceApi, 'atividadeForcaReferenciaExercicio') && str_contains($js, '/api/exercicio-forca-referencia.php'),
     'última sessão vira referência sem preencher silenciosamente' => str_contains($js, "tr('activity.strength.last_time'") && str_contains($js, 'placeholder') && str_contains($js, '_stridebrStrengthReference'),

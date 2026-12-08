@@ -86,10 +86,10 @@ $autostart = isset($_GET['autostart']) && (string) $_GET['autostart'] !== '0';
                             <label><input type="radio" name="gps_goal_type" value="time"><span><?php echo stridebr_e(stridebr_t('activity.summary.time')); ?></span></label>
                         </div>
                         <div class="gps-goal-value" data-gps-goal-value hidden>
-                            <input type="number" min="0.1" step="0.1" inputmode="decimal" data-gps-goal-number>
-                            <select data-gps-goal-unit><option value="km">km</option></select>
+                            <input type="number" min="0.1" step="0.1" inputmode="decimal" data-gps-goal-number disabled aria-label="<?php echo stridebr_e(stridebr_t('gps.goal')); ?>">
+                            <select data-gps-goal-unit disabled aria-label="<?php echo stridebr_e(stridebr_t('activity.distance_unit')); ?>"><option value="km">km</option></select>
                         </div>
-                        <label class="gps-check" data-gps-autostop-wrap hidden><input type="checkbox" data-gps-autostop checked><span><strong><?php echo stridebr_e(stridebr_t('gps.finish_automatically')); ?></strong></span></label>
+                        <label class="gps-check" data-gps-autostop-wrap hidden><input type="checkbox" data-gps-autostop checked disabled><span><strong><?php echo stridebr_e(stridebr_t('gps.finish_automatically')); ?></strong></span></label>
                     </div>
 
 

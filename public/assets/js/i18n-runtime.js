@@ -33,15 +33,11 @@
         const numeric = Number(value)
         if (!Number.isFinite(numeric)) return ''
         if (decimals === 0 && Number.isInteger(numeric) && numeric >= 0 && numeric < 1000 && !Object.is(numeric, -0)) return String(numeric)
-        const options = {minimumFractionDigits: Math.max(0, decimals), maximumFractionDigits: Math.max(0, decimals)}
-        const key = options.minimumFractionDigits
-        if (!numberFormatters.has(key)) numberFormatters.set(key, new Intl.NumberFormat(localeTag, options))
-        let formatted = numberFormatters.get(key).format(numeric)
-        if (trimZeros && decimals > 0) {
-            const decimal = locale === 'en' ? '.' : ','
-            formatted = formatted.replace(new RegExp(`${decimal}0+$`), '').replace(new RegExp(`(${decimal}\\d*?)0+$`), '$1')
-        }
-        return formatted
+        const maximumFractionDigits = Math.max(0, decimals)
+        const minimumFractionDigits = trimZeros ? 0 : maximumFractionDigits
+        const key = `${minimumFractionDigits}:${maximumFractionDigits}`
+        if (!numberFormatters.has(key)) numberFormatters.set(key, new Intl.NumberFormat(localeTag, {minimumFractionDigits, maximumFractionDigits}))
+        return numberFormatters.get(key).format(numeric)
     }
     const tn = (oneKey, otherKey, count, values = {}) => t(Number(count) === 1 ? oneKey : otherKey, {...values, count: values.count ?? number(count, 0)})
     const sport = (slug, fallback = '') => t(`sport.${String(slug || '').trim().toLowerCase().replaceAll('-', '_')}`, {}, fallback || slug)

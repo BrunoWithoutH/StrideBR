@@ -168,7 +168,7 @@ try {
     $homeH1 = '';
     if (preg_match('#<h1\b[^>]*>(.*?)</h1>#is', $indexSource, $homeH1Match)) $homeH1 = trim($decode(strip_tags($homeH1Match[1])));
     $assert(str_contains($homeH1, 'StrideBR'), 'Public home H1 contains exact brand');
-    $assert(str_contains($indexSource, 'StrideBR é uma plataforma esportiva brasileira, livre e open source, para planejar treinos, registrar atividades físicas e acompanhar evolução.'), 'Home visible copy identifies the StrideBR entity');
+    $assert(str_contains($indexSource, "stridebr_t('landing.description')") && str_contains(stridebr_t_locale('pt-BR', 'landing.description'), 'StrideBR é uma plataforma esportiva brasileira') && str_contains(stridebr_t_locale('en', 'landing.description'), 'Brazilian sports platform'), 'Localized home copy identifies the StrideBR entity');
     $aboutSource = file_get_contents(dirname(__DIR__,2).'/public/pages/about/about.php');
     $assert(str_contains($aboutSource, '<p class="static-lead">O StrideBR é uma plataforma esportiva brasileira'), 'About opens with explicit StrideBR entity description');
     $manifest = json_decode(file_get_contents(dirname(__DIR__,2).'/public/manifest.webmanifest'), true, 512, JSON_THROW_ON_ERROR);

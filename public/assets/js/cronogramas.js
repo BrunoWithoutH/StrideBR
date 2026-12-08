@@ -259,15 +259,16 @@ document.addEventListener('DOMContentLoaded', () => {
         document.querySelector('[data-zoom-controls]')?.toggleAttribute('hidden', name !== 'week');
         if (updateUrl) {
             const url = new URL(window.location.href);
-            if (name === 'week') url.searchParams.delete('view');
-            else url.searchParams.set('view', name);
-            if (name !== 'month') url.searchParams.delete('month');
+            url.searchParams.set('view', name);
             const nextUrl = `${url.pathname}${url.search}${url.hash}`;
             if (historyMode === 'push' && nextUrl !== `${location.pathname}${location.search}${location.hash}`) window.history.pushState({stridebrView:name}, '', nextUrl);
             else window.history.replaceState({stridebrView:name}, '', nextUrl);
         }
     };
-    viewButtons.forEach(button => button.addEventListener('click', () => activateView(button.dataset.view, true, 'push')));
+    viewButtons.forEach(button => button.addEventListener('click', () => {
+        activateView(button.dataset.view, true, 'push');
+        if (currentView === 'week') requestAnimationFrame(() => positionWeekAtUsefulHour());
+    }));
     if (views.length) activateView(currentView, false);
 
     const calendar = document.querySelector('[data-calendar-scroll]');
@@ -300,21 +301,16 @@ document.addEventListener('DOMContentLoaded', () => {
     };
 
     const recommendedWeekStartHour = () => {
-        const starts = [...document.querySelectorAll('[data-week-card]')]
-            .map(card => Number(card.style.getPropertyValue('--start-min') || 0))
-            .filter(value => Number.isFinite(value) && value >= 0);
-        if (starts.length === 0) return 6;
-        const earliest = Math.min(...starts);
-        return earliest < 360 ? Math.max(0, Math.floor(earliest / 60) - 1) : 6;
+        const cards = [...calendar.querySelectorAll('[data-week-card]:not(.is-plan-ghost):not(.is-continuation)')];
+        const first = cards.sort((a,b) => a.dataset.occurrenceDate.localeCompare(b.dataset.occurrenceDate)
+            || Number(a.style.getPropertyValue('--start-min')) - Number(b.style.getPropertyValue('--start-min')))[0];
+        if (first) return Math.max(0, Math.floor(Number(first.style.getPropertyValue('--start-min')) / 60) - 1);
+        return Math.max(0, new Date().getHours() - 1);
     };
 
     const positionWeekAtUsefulHour = (force = false) => {
         if (!calendar || fitMode || currentView !== 'week' || (weekPositioned && !force)) return;
-        calendar.scrollLeft = 0;
-        if (!isMobileWeek()) {
-            const targetHour = recommendedWeekStartHour();
-            calendar.scrollTop = targetHour * calendarHourHeight;
-        }
+        calendar.scrollTop = recommendedWeekStartHour() * calendarHourHeight;
         weekPositioned = true;
     };
 
@@ -472,7 +468,24 @@ document.addEventListener('DOMContentLoaded', () => {
             if (title) title.textContent = [nextItem.codigo, nextItem.titulo || tr('schedule.workout_fallback')].filter(Boolean).join(' · ');
         });
     };
-    const refreshScheduleView = async (targetUrl = window.location.href) => {
+    let savedWorkout = null;
+    const highlightSavedWorkout = (view, scroll = false) => {
+        if (!view || !savedWorkout) return;
+        const candidates = [...view.querySelectorAll(`[data-occurrence-workout="${CSS.escape(savedWorkout.id)}"]:not(.is-plan-ghost):not(.is-continuation)`)];
+        const card = candidates.find(item => item.dataset.occurrenceDate === savedWorkout.date) || (savedWorkout.date ? null : candidates[0]);
+        if (!card) return;
+        card.classList.add('is-recently-saved');
+        if (scroll && !view.hidden) card.scrollIntoView({block:'nearest', inline:'nearest'});
+    };
+    const refreshAfterWorkoutSave = async (id, date) => {
+        document.querySelectorAll('.is-recently-saved').forEach(card => card.classList.remove('is-recently-saved'));
+        savedWorkout = {id:String(id || ''), date:String(date || '')};
+        const url = new URL(window.location.href);
+        url.searchParams.set('view', currentView);
+        await refreshScheduleView(url.href, {afterSave:true});
+        highlightSavedWorkout(document.querySelector(`[data-calendar-view="${currentView}"]`), true);
+    };
+    const refreshScheduleView = async (targetUrl = window.location.href, {afterSave = false} = {}) => {
         if (previewModal && !previewModal.hidden) closePreview({restoreFocus:false});
         else invalidatePreviewRequest();
         const workspace = document.querySelector('.schedule-view-layout');
@@ -521,7 +534,8 @@ document.addEventListener('DOMContentLoaded', () => {
                 if (currentAgenda.matches('[data-schedule-agenda-timeline]') && incomingAgenda.matches('[data-schedule-agenda-timeline]')) {
                     currentAgenda.dataset.scheduleId = incomingAgenda.dataset.scheduleId || '';
                     currentAgenda.dataset.initialDate = incomingAgenda.dataset.initialDate || localDate();
-                    document.dispatchEvent(new CustomEvent('stridebr:schedule-agenda-context'));
+                    if (currentView === 'agenda') await agendaReset({preserveMonths:afterSave});
+                    else agendaReset({load:false});
                 } else {
                     currentAgenda.innerHTML = incomingAgenda.innerHTML;
                 }
@@ -644,11 +658,27 @@ document.addEventListener('DOMContentLoaded', () => {
         if (pendingWorkoutSubmit) pendingWorkoutSubmit.disabled = false;
         pendingWorkoutSubmit = null;
     };
+    const isSingleDayWorkout = item => Boolean(item?.vigencia_inicio && item.vigencia_inicio === item.vigencia_fim);
     const saveWorkoutChanges = async scope => {
         if (!pendingWorkoutPayload) return;
         const payload = new URLSearchParams(pendingWorkoutPayload);
         payload.set('action', 'edit_workout');
         payload.set('scope', scope || 'all');
+        const item = editorWorkoutMap.get(payload.get('idtreino'));
+        let savedDate = '';
+        if (isSingleDayWorkout(item)) {
+            const start = payload.get('vigencia_inicio');
+            const end = payload.get('vigencia_fim');
+            if (start === item.vigencia_inicio && end === item.vigencia_fim) {
+                const date = agendaDate(start);
+                date.setDate(date.getDate() + Number(payload.get('dia_semana')) - date.getDay());
+                savedDate = agendaIso(date);
+                payload.set('vigencia_inicio', savedDate);
+                payload.set('vigencia_fim', savedDate);
+            } else if (start === end) {
+                savedDate = start;
+            }
+        }
         try {
             const response = await (window.StrideBRNet?.fetch || fetch)('/api/cronograma-ocorrencias.php', {method:'POST', headers:{'Content-Type':'application/x-www-form-urlencoded;charset=UTF-8','Accept':'application/json'}, body:payload}, 15000);
             const data = await response.json();
@@ -659,7 +689,7 @@ document.addEventListener('DOMContentLoaded', () => {
             pendingWorkoutSubmit = null;
             closeWorkoutEditor();
             monthCache.clear();
-            await refreshScheduleView();
+            await refreshAfterWorkoutSave(data.result?.idtreino || payload.get('idtreino'), data.result?.data_treino || savedDate);
             showScheduleToast(tr('schedule.workout_updated_success'));
         } catch (error) {
             uiNotify(error.message || tr('schedule.save_error'));
@@ -678,7 +708,7 @@ document.addEventListener('DOMContentLoaded', () => {
         pendingWorkoutSubmit = editorForm.querySelector('button[type="submit"]');
         if (pendingWorkoutSubmit) pendingWorkoutSubmit.disabled = true;
         const occurrence = String(editorOccurrenceOriginal?.value || '');
-        if (occurrence && saveScopeModal) {
+        if (occurrence && saveScopeModal && !isSingleDayWorkout(editorWorkoutMap.get(id))) {
             saveScopeModal.hidden = false;
             saveScopeModal.querySelector('[data-workout-scope-choice="this"]')?.focus();
             return;
@@ -1710,11 +1740,9 @@ document.addEventListener('DOMContentLoaded', () => {
                 addLibraryOption(data.modelo);
                 closeQuickCreate(true);
             } else {
-                const month = state.date.slice(0, 7);
                 closeQuickCreate(true);
-                monthCache.clear();
-                activateView('month');
-                await navigateMonth(month);
+                await refreshAfterWorkoutSave(data.idtreino, state.date);
+                showScheduleToast(tr('schedule.workout_added'));
             }
         } catch (error) {
             if (quickError) {
@@ -1815,6 +1843,13 @@ document.addEventListener('DOMContentLoaded', () => {
         const code = item.codigo ? `<b class="workout-code-inline">${escapeHtml(item.codigo)}</b>` : '';
         return `<article class="monthly-event is-recurring is-plan-ghost" data-planned-date="${escapeHtml(item.data_planejada || '')}" data-planned-time="${escapeHtml(item.hora_planejada || '')}" data-realized-date="${escapeHtml(item.data_realizada || '')}" data-realized-time="${escapeHtml(item.hora_realizada || '')}" data-completed="1"><button type="button" class="schedule-month-event-main" data-preview-workout="${escapeHtml(item.idtreino)}" data-workout-date="${escapeHtml(item.data_planejada || '')}" data-occurrence-original="${escapeHtml(item.data_original || '')}"><span class="schedule-month-event-meta">${escapeHtml(item.hora_planejada || '')}</span><strong>${code}<span class="schedule-month-event-title">${escapeHtml(item.titulo)}</span></strong><small class="schedule-month-event-status">${escapeHtml(tr('schedule.planned_badge'))}</small></button></article>`;
     };
+    const setAllAgendaMonth = key => {
+        document.querySelectorAll('[data-schedule-all-agenda]').forEach(link => {
+            const url = new URL(link.href)
+            url.searchParams.set('month', key)
+            link.href = url.href
+        })
+    }
     const renderMonth = (key, data) => {
         if (!monthGrid) return;
         const range = monthRange(key);
@@ -1838,6 +1873,8 @@ document.addEventListener('DOMContentLoaded', () => {
         const trailing = (7 - (usedCells % 7)) % 7;
         html += Array.from({length:trailing}, () => '<div class="monthly-day is-outside" aria-hidden="true"></div>').join('');
         monthGrid.innerHTML = html;
+        setAllAgendaMonth(key);
+        highlightSavedWorkout(monthShell);
         monthGrid.classList.remove('is-loading');
         monthShell.dataset.currentMonth = key;
         if (monthTitleTarget) monthTitleTarget.textContent = monthLabel(key);
@@ -1902,6 +1939,7 @@ document.addEventListener('DOMContentLoaded', () => {
     };
     const navigateMonth = async (key, {historyMode='push'}={}) => {
         if (!monthParts(key) || !monthShell) return;
+        setAllAgendaMonth(key);
         monthShell.dataset.currentMonth = key;
         if (monthTitleTarget) monthTitleTarget.textContent = monthLabel(key);
         const url = new URL(window.location.href);
@@ -2072,6 +2110,7 @@ document.addEventListener('DOMContentLoaded', () => {
             html += '</section>';
         }
         agendaContent.innerHTML = html;
+        highlightSavedWorkout(agendaRoot);
         agendaContent.setAttribute('aria-busy','false');
         agendaRetry?.toggleAttribute('hidden', true);
         agendaLastFailed = '';
@@ -2122,7 +2161,8 @@ document.addEventListener('DOMContentLoaded', () => {
         const delta = agendaContent.scrollHeight - before;
         if (delta > 0) window.scrollBy({top:delta, behavior:'auto'});
     };
-    const agendaReset = () => {
+    const agendaReset = ({preserveMonths = false, load = true} = {}) => {
+        const months = preserveMonths ? [...agendaMonths.keys()] : [];
         agendaGeneration++;
         agendaRequests.forEach(controller => controller.abort());
         agendaRequests.clear();
@@ -2146,8 +2186,10 @@ document.addEventListener('DOMContentLoaded', () => {
         }
         if (agendaPrevious) agendaPrevious.disabled = false;
         if (agendaMore) agendaMore.disabled = false;
+        if (!load) return;
         const key = agendaMonthKey(agendaRoot?.dataset.initialDate || localDate());
-        if (key) agendaFetchMonth(key);
+        const keys = months.length ? months : (key ? [key] : []);
+        return Promise.all(keys.map(agendaFetchMonth));
     };
     if (agendaRoot && agendaContent) {
         agendaPrevious?.addEventListener('click', agendaLoadPrevious);
@@ -2163,7 +2205,6 @@ document.addEventListener('DOMContentLoaded', () => {
             }, {rootMargin:'0px 0px 420px 0px'});
             agendaObserver.observe(agendaSentinel);
         }
-        document.addEventListener('stridebr:schedule-agenda-context', agendaReset);
         viewButtons.forEach(button => button.addEventListener('click', () => {
             if (button.dataset.view === 'agenda' && agendaMonths.size === 0) agendaReset();
         }));
@@ -2206,6 +2247,8 @@ document.addEventListener('DOMContentLoaded', () => {
         const title = occurrenceModal.querySelector('[data-occurrence-title]');
         if (title) title.textContent = payload.title ? tr('schedule.reschedule_named', {name: payload.title}) : tr('schedule.reschedule_short');
         occurrenceForm.querySelector('input[name="scope"][value="this"]').checked = true;
+        const item = editorWorkoutMap.get(payload.id || '');
+        occurrenceForm.querySelector('.occurrence-scope').hidden = isSingleDayWorkout(item);
         occurrenceReturnFocus = document.activeElement;
         occurrenceModal.hidden = false;
         occurrenceForm.querySelector('[data-occurrence-new-date]')?.focus({preventScroll: true});

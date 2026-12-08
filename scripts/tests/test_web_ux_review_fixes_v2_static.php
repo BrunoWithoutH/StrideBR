@@ -36,14 +36,14 @@ $assert(str_contains($activitiesCss, '.activity-detail-header-menu>div>.is-dange
 $assert(str_contains($activitiesJs, "document.querySelectorAll('[data-detail-actions-menu][open]')") && str_contains($activitiesJs, "event.key === 'Escape'"), 'Menu ... precisa fechar por click outside e Escape.');
 $assert(str_contains($activitiesCss, 'grid-template-columns:repeat(auto-fit,minmax(min(145px,100%),1fr))'), 'Métricas principais do header precisam usar grid fluido.');
 $assert(str_contains($detailCss, 'repeat(auto-fit,minmax(min(150px,100%),1fr))'), 'Grids internos de métricas precisam ser fluidos.');
-$assert(!str_contains($detailJs, 'const summary = `${metricCards(activity.metricas || [])}') && str_contains($detailJs, 'primaryMetricLabels'), 'Resumo full detail não pode repetir métricas principais do header.');
+$assert(!str_contains($detailJs, 'const summary = `${metricCards(activity.metricas || [])}') && str_contains($detailJs, 'seenLabels.has(label)'), 'Resumo full detail não pode repetir métricas principais do header.');
 
 foreach (['Elevação','Elevacao','Elevation','Altitude','Elevation gain','Elevation loss','Grade','Inclination','Ganho','Perda','Desnível'] as $label) {
     $normalized = strtolower(strtr($label, ['ç' => 'c', 'ã' => 'a', 'é' => 'e', 'í' => 'i']));
     $assert(!str_contains($normalized, 'dummy'), 'fixture de label de elevação precisa ser válida.');
 }
 $assert(!str_contains($activitiesJs, 'const isElevationPresentation') && str_contains($activitiesJs, 'const visible = Array.isArray(metrics) ? metrics : []'), 'Histórico precisa preservar métricas de elevação quando o payload as fornecer.');
-$assert(str_contains($detailJs, "label:'Elevação'") && str_contains($detailJs, 'const routeProfileHtml'), 'Detail V3 precisa renderizar elevação de stream ou perfil de rota válido.');
+$assert(str_contains($detailJs, "label:t('activity.elevation'") && str_contains($detailJs, 'const routeProfileHtml'), 'Detail V3 precisa renderizar elevação de stream ou perfil de rota válido.');
 $assert(str_contains($detailJs, 'activity-v3-unit-title') && str_contains($detailJs, 'activity-v3-unit-metrics') && !str_contains($detailJs, '${metricCards(unit.valores)}'), 'Trechos precisam usar rows compactas, sem painéis de métricas aninhados.');
 $assert(str_contains($detailJs, 'routeHtml(activity,{saveAction:true,contextRail})'), 'Salvar rota precisa continuar no bloco Percurso.');
 
@@ -53,7 +53,7 @@ $pacer = strpos($home, 'dashboard-pacer-rail');
 $goals = strpos($home, 'dashboard-goals-rail');
 $assert($competitions !== false && $pacer !== false && $goals !== false && $competitions < $pacer && $pacer < $goals, 'Rail precisa ordenar competições, Pacer e metas.');
 $assert(str_contains($home, "pacerPlanList(\$pdo, \$idUsuario, ['status' => 'active'])") && str_contains($home, '/user/pacer.php?edit='), 'Home precisa usar plano Pacer ativo como fallback e abrir o plano selecionado.');
-$assert(str_contains($home, 'Nenhuma estratégia ativa.') && str_contains($home, '/user/pacer.php?new=1'), 'Rail Pacer precisa ter empty state compacto.');
+$assert(str_contains($home, 'home.pacer_empty') && str_contains($home, '/user/pacer.php?new=1'), 'Rail Pacer precisa ter empty state compacto.');
 $assert(str_contains($home, 'array_slice($metas, 0, 3)') && str_contains($home, 'dashboard-goal-rail-list'), 'Rail de metas precisa limitar a três metas.');
 $assert(!str_contains($home, 'dashboard-modules dashboard-modules-fixed') && !preg_match('/dashboard-secondary-actions[^\n]+Criar Pacer/', $home), 'Home não pode manter módulo largo de metas nem CTA Criar Pacer duplicada.');
 $assert(str_contains($homeCss, '@media(max-width:900px){.dashboard-home-layout{grid-template-columns:1fr}'), 'Rail precisa cair para coluna única no mobile.');

@@ -66,7 +66,12 @@
             if (state.controllers.get(key) === controller) state.controllers.delete(key)
         }
     }
-    const sourceLabel = value => ({gps:'GPS do app',gps_web:'GPS Web',stridebr_android:'GPS do app',manual:'Registro manual',web:'Web',strava:'Importação',import:'Importação',importacao:'Importação',workout_session:'Treino',quick_register:'Registro manual'}[String(value || '').toLowerCase()] || String(value || '').replaceAll('_',' ') || '—')
+    const sourceLabel = value => ({
+        gps:t('activity.gps.source_app', 'GPS do app'), gps_web:t('activity.gps.source_web', 'GPS Web'), stridebr_android:t('activity.gps.source_app', 'GPS do app'),
+        manual:t('activity.source_manual', 'Registro manual'), web:'Web', strava:t('activity.source_import', 'Importação'),
+        import:t('activity.source_import', 'Importação'), importacao:t('activity.source_import', 'Importação'),
+        workout_session:t('activity.filter.workout', 'Treino'), quick_register:t('activity.source_quick', 'Registro rápido')
+    }[String(value || '').toLowerCase()] || String(value || '').replaceAll('_',' ') || '—')
     const formatPerformance = (value, unit) => {
         if (value === null || value === undefined || !Number.isFinite(Number(value))) return '—'
         if (unit === 's_per_km') return pace(value)
@@ -133,13 +138,21 @@
     }
     const detailsHtml = activity => {
         const rows = infoRows(activity)
-        const primaryMetricLabels = new Set(visibleMetrics(activity.metricas).map(item => String(item?.rotulo || '').normalize('NFD').replace(/[\u0300-\u036f]/g,'').trim().toLowerCase()).filter(Boolean))
-        const data = visibleMetrics(activity.dados).filter(item => item?.rotulo && item?.valor && !primaryMetricLabels.has(String(item.rotulo).normalize('NFD').replace(/[\u0300-\u036f]/g,'').trim().toLowerCase()))
+        const normalizedLabel = item => String(item?.rotulo || '').normalize('NFD').replace(/[\u0300-\u036f]/g,'').trim().toLowerCase()
+        const seenLabels = new Set(visibleMetrics(activity.metricas).map(normalizedLabel))
         const units = (Array.isArray(activity.unidades) ? activity.unidades : []).map(unit => ({...unit, valores: visibleMetrics(unit.valores)})).filter(unit => unit.valores.length)
+        const recordedValues = visibleMetrics(activity.dados)
+        if (!activity.usa_trechos) recordedValues.push(...units.flatMap(unit => unit.valores))
+        const data = recordedValues.filter(item => {
+            const label = normalizedLabel(item)
+            if (!label || !item.valor || seenLabels.has(label)) return false
+            seenLabels.add(label)
+            return true
+        })
         const contextClass = rows.length >= 2 ? ' activity-v3-context is-rail-worthy' : ' activity-v3-context is-compact'
         const context = rows.length ? `<section class="activity-v3-section${contextClass}"><div class="activity-v3-section-head"><div><span>${escapeHtml(t('activity.context', 'Contexto'))}</span></div></div><div class="activity-v3-info-list">${rows.map(([label,value]) => `<div><span>${escapeHtml(label)}</span><strong>${escapeHtml(value)}</strong></div>`).join('')}</div></section>` : ''
         const extraData = data.length ? `<section class="activity-v3-section"><div class="activity-v3-section-head"><div><span>${escapeHtml(t('activity.data_section', 'Dados'))}</span></div></div>${metricCards(data)}</section>` : ''
-        const segments = units.length ? `<section class="activity-v3-section activity-v3-segments"><div class="activity-v3-section-head"><div><span>${escapeHtml(t('activity.segments_recorded', 'Trechos registrados'))}</span></div></div><div class="activity-v3-unit-list">${units.map(unit => `<article><div class="activity-v3-unit-title"><strong>${escapeHtml(unit.rotulo || t('activity.segment','Trecho'))}</strong>${unit.modalidade ? `<small> · ${escapeHtml(unit.modalidade)}</small>` : ''}</div><div class="activity-v3-unit-metrics">${visibleMetrics(unit.valores).filter(item=>String(item?.rotulo||'').trim()&&String(item?.valor||'').trim()).map(item=>`<span><b>${escapeHtml(item.valor)}</b><small>${escapeHtml(item.rotulo)}</small></span>`).join('')}</div></article>`).join('')}</div></section>` : ''
+        const segments = activity.usa_trechos && units.length ? `<section class="activity-v3-section activity-v3-segments"><div class="activity-v3-section-head"><div><span>${escapeHtml(t('activity.segments_recorded', 'Trechos registrados'))}</span></div></div><div class="activity-v3-unit-list">${units.map(unit => `<article><div class="activity-v3-unit-title"><strong>${escapeHtml(unit.rotulo || t('activity.segment','Trecho'))}</strong>${unit.modalidade ? `<small> · ${escapeHtml(unit.modalidade)}</small>` : ''}</div><div class="activity-v3-unit-metrics">${visibleMetrics(unit.valores).filter(item=>String(item?.rotulo||'').trim()&&String(item?.valor||'').trim()).map(item=>`<span><b>${escapeHtml(item.valor)}</b><small>${escapeHtml(item.rotulo)}</small></span>`).join('')}</div></article>`).join('')}</div></section>` : ''
         const notes = activity.observacoes ? `<section class="activity-v3-section activity-v3-notes-section"><div class="activity-v3-section-head"><div><span>${escapeHtml(t('activity.notes', 'Observações'))}</span></div></div><p class="activity-v3-notes">${escapeHtml(activity.observacoes).replace(/\n/g,'<br>')}</p></section>` : ''
         const participantData=activity?.participants
         const entries=Array.isArray(participantData?.participants)?participantData.participants:[]
@@ -152,23 +165,22 @@
         const caps = activity?.stream_capabilities || {}
         const available = new Set(caps.available_streams || [])
         const graphable = ['pace','speed','heart_rate','altitude','elevation','cadence','power','temperature'].some(stream => available.has(stream))
-        const tabs = [{id:'summary',label:'Resumo'}]
-        if (caps.has_streams && graphable) tabs.push({id:'charts',label:'Gráficos'})
-        if (caps.has_streams && available.has('distance')) tabs.push({id:'splits',label:'Splits'})
-        if (caps.has_laps) tabs.push({id:'laps',label:'Voltas'})
-        if (caps.has_streams && (caps.has_heart_rate || available.has('pace'))) tabs.push({id:'zones',label:'Zonas'})
-        if (caps.has_streams && graphable) tabs.push({id:'analysis',label:'Análise'})
+        const tabs = [{id:'summary',label:t('activity.summary', 'Resumo')}]
+        if (caps.has_streams && graphable) tabs.push({id:'charts',label:t('activity.detail_charts', 'Gráficos')})
+        if (caps.has_streams && available.has('distance')) tabs.push({id:'splits',label:t('activity.detail_splits', 'Trechos por distância')})
+        if (caps.has_laps) tabs.push({id:'laps',label:t('activity.detail_laps', 'Voltas')})
+        if (caps.has_streams && (caps.has_heart_rate || available.has('pace'))) tabs.push({id:'zones',label:t('activity.detail_zones', 'Zonas')})
+        if (caps.has_streams && graphable) tabs.push({id:'analysis',label:t('activity.filter.analysis', 'Análise')})
         return tabs
     }
     const shellHtml = (activity, mode = 'preview') => {
-        const previewMetrics = visibleMetrics(activity.metricas || []).slice(0, 4)
         if (mode === 'preview') {
-            return `<div class="activity-v3 is-preview" data-activity-v3>${metricCards(previewMetrics)}${routeHtml(activity)}</div>`
+            return `<div class="activity-v3 is-preview" data-activity-v3>${routeHtml(activity)}</div>`
         }
         const tabs = tabsFor(activity)
         const contextRail = infoRows(activity).length >= 2
         const summary = `${routeHtml(activity,{saveAction:true,contextRail})}${detailsHtml(activity)}${strengthHtml(activity)}`
-        const tabBar = tabs.length > 1 ? `<nav class="activity-v3-tabs" role="tablist" aria-label="Detalhes da atividade">${tabs.map((tab,index) => `<button type="button" id="activity-v3-tab-${tab.id}" role="tab" data-activity-v3-tab="${tab.id}" aria-controls="activity-v3-panel-${tab.id}" aria-selected="${index===0?'true':'false'}" tabindex="${index===0?'0':'-1'}">${escapeHtml(tab.label)}</button>`).join('')}</nav>` : ''
+        const tabBar = tabs.length > 1 ? `<nav class="activity-v3-tabs" role="tablist" aria-label="${escapeHtml(t('activity.detail_title', 'Detalhes da atividade'))}">${tabs.map((tab,index) => `<button type="button" id="activity-v3-tab-${tab.id}" role="tab" data-activity-v3-tab="${tab.id}" aria-controls="activity-v3-panel-${tab.id}" aria-selected="${index===0?'true':'false'}" tabindex="${index===0?'0':'-1'}">${escapeHtml(tab.label)}</button>`).join('')}</nav>` : ''
         const panels = tabs.map((tab,index) => `<section id="activity-v3-panel-${tab.id}"${tabs.length > 1 ? ` role="tabpanel" aria-labelledby="activity-v3-tab-${tab.id}"` : ''} class="activity-v3-panel" data-activity-v3-panel="${tab.id}"${index===0?'':' hidden'}>${tab.id==='summary' ? summary : ''}</section>`).join('')
         return `<div class="activity-v3 is-detail${tabs.length === 1 ? ' has-single-tab' : ''}" data-activity-v3>${tabBar}<div class="activity-v3-panels">${panels}</div></div>`
     }
@@ -213,7 +225,7 @@
                 if(!response.ok||!payload?.ok)throw new Error(payload?.error||'Não foi possível atualizar as estatísticas.')
                 activity.excluded_from_stats=excluded
                 button.setAttribute('aria-pressed',excluded?'true':'false')
-                button.textContent=excluded?'Incluir nas estatísticas':'Excluir das estatísticas'
+                button.textContent=excluded ? t('activity.stats_include','Incluir nas estatísticas') : t('activity.stats_exclude','Excluir das estatísticas')
             }catch(error){window.alert(error.message||'Não foi possível atualizar as estatísticas.')}finally{button.disabled=false}
         })
     }
@@ -221,14 +233,14 @@
         const available = new Set(data.available_streams || [])
         const definitions = []
         const derived = String(data?.sport?.derived_metric || '')
-        if (derived === 'pace_km' && available.has('pace')) definitions.push({id:'pace',label:'Pace',unit:'s_per_km',invert:true})
-        else if (derived === 'pace_100m' && available.has('pace')) definitions.push({id:'pace',label:'Pace',unit:'s_per_100m',invert:true})
-        else if (available.has('speed')) definitions.push({id:'speed',label:'Velocidade',unit:'m_s'})
-        if (available.has('heart_rate')) definitions.push({id:'heart_rate',label:'Frequência cardíaca',unit:'bpm'})
-        if (available.has('cadence')) definitions.push({id:'cadence',label:'Cadência',unit:data?.units?.cadence || 'spm'})
-        if (available.has('power')) definitions.push({id:'power',label:'Potência',unit:'W'})
-        if (available.has('altitude') || available.has('elevation')) definitions.push({id:'altitude',label:'Elevação',unit:'m'})
-        if (available.has('temperature')) definitions.push({id:'temperature',label:'Temperatura',unit:'celsius'})
+        if (derived === 'pace_km' && available.has('pace')) definitions.push({id:'pace',label:t('activity.pace', 'Ritmo'),unit:'s_per_km',invert:true})
+        else if (derived === 'pace_100m' && available.has('pace')) definitions.push({id:'pace',label:t('activity.pace', 'Ritmo'),unit:'s_per_100m',invert:true})
+        else if (available.has('speed')) definitions.push({id:'speed',label:t('activity.speed', 'Velocidade'),unit:'m_s'})
+        if (available.has('heart_rate')) definitions.push({id:'heart_rate',label:t('activity.filter.heart_rate', 'Frequência cardíaca'),unit:'bpm'})
+        if (available.has('cadence')) definitions.push({id:'cadence',label:t('activity.detail_cadence', 'Cadência'),unit:data?.units?.cadence || 'spm'})
+        if (available.has('power')) definitions.push({id:'power',label:t('activity.power', 'Potência'),unit:'W'})
+        if (available.has('altitude') || available.has('elevation')) definitions.push({id:'altitude',label:t('activity.elevation', 'Elevação'),unit:'m'})
+        if (available.has('temperature')) definitions.push({id:'temperature',label:t('activity.detail_temperature', 'Temperatura'),unit:'celsius'})
         return definitions
     }
     const metricValue = (sample, metric) => {
@@ -388,17 +400,17 @@
     }
     const splitTable = data => {
         const rows=Array.isArray(data?.data)?data.data:[]
-        if(!rows.length)return '<div class="activity-v3-empty">Sem splits para esta distância.</div>'
+        if(!rows.length)return `<div class="activity-v3-empty">${escapeHtml(t('activity.detail_no_splits','Sem trechos para esta distância.'))}</div>`
         const speedMode=String(data?.sport?.derived_metric||'')==='velocidade_kmh'
-        const performanceLabel=speedMode?'Velocidade':'Pace'
+        const performanceLabel=speedMode ? t('activity.speed','Velocidade') : t('activity.pace','Ritmo')
         const performance=row=>speedMode?(row.speed_kmh!==null?speed(row.speed_kmh):'—'):(row.pace_s_per_km!==null?pace(row.pace_s_per_km):'—')
-        return `<div class="activity-v3-table-wrap"><table class="activity-v3-table"><thead><tr><th>Split</th><th>Distância</th><th>Tempo</th><th>${performanceLabel}</th><th>FC méd.</th><th>FC máx.</th><th>Cadência</th></tr></thead><tbody>${rows.map(row=>`<tr><th>${escapeHtml(row.index)}${row.partial?'*':''}</th><td>${escapeHtml(distance(row.distance_m))}</td><td>${escapeHtml(duration(row.moving_duration_s ?? row.elapsed_duration_s))}</td><td>${escapeHtml(performance(row))}</td><td>${row.heart_rate_avg_bpm!==null?`${escapeHtml(number(row.heart_rate_avg_bpm,0))} bpm`:'—'}</td><td>${row.heart_rate_max_bpm!==null?`${escapeHtml(number(row.heart_rate_max_bpm,0))} bpm`:'—'}</td><td>${row.cadence_avg!==null?escapeHtml(number(row.cadence_avg,0)):'—'}</td></tr>`).join('')}</tbody></table></div>${rows.some(row=>row.partial)?'<small class="activity-v3-table-note">* Split parcial no final da atividade.</small>':''}`
+        return `<div class="activity-v3-table-wrap"><table class="activity-v3-table"><thead><tr><th>${escapeHtml(t('activity.segment','Trecho'))}</th><th>${escapeHtml(t('activity.summary.distance','Distância'))}</th><th>${escapeHtml(t('activity.summary.time','Tempo'))}</th><th>${performanceLabel}</th><th>${escapeHtml(t('activity.detail_avg_hr','FC méd.'))}</th><th>${escapeHtml(t('activity.detail_max_hr','FC máx.'))}</th><th>${escapeHtml(t('activity.detail_cadence','Cadência'))}</th></tr></thead><tbody>${rows.map(row=>`<tr><th>${escapeHtml(row.index)}${row.partial?'*':''}</th><td>${escapeHtml(distance(row.distance_m))}</td><td>${escapeHtml(duration(row.moving_duration_s ?? row.elapsed_duration_s))}</td><td>${escapeHtml(performance(row))}</td><td>${row.heart_rate_avg_bpm!==null?`${escapeHtml(number(row.heart_rate_avg_bpm,0))} bpm`:'—'}</td><td>${row.heart_rate_max_bpm!==null?`${escapeHtml(number(row.heart_rate_max_bpm,0))} bpm`:'—'}</td><td>${row.cadence_avg!==null?escapeHtml(number(row.cadence_avg,0)):'—'}</td></tr>`).join('')}</tbody></table></div>${rows.some(row=>row.partial)?`<small class="activity-v3-table-note">* ${escapeHtml(t('activity.detail_partial_split','Trecho parcial no final da atividade.'))}</small>`:''}`
     }
     const loadSplits = async (state,panel,distanceM=1000) => {
-        panel.innerHTML='<div class="activity-v3-lazy"><span></span><strong>Calculando splits…</strong></div>'
+        panel.innerHTML=`<div class="activity-v3-lazy"><span></span><strong>${escapeHtml(t('activity.detail_calculating_splits','Calculando trechos…'))}</strong></div>`
         try {
             const data=await requestData(state,'splits',`/api/atividade-splits.php?id=${encodeURIComponent(state.activity.id)}&distance_m=${encodeURIComponent(distanceM)}`)
-            panel.innerHTML=`<div class="activity-v3-split-tools"><label><span>${escapeHtml(t('activity.splits.distance','Distância do split'))}</span><span class="activity-v3-split-distance-field"><input type="number" min="100" max="100000" step="100" value="${escapeHtml(distanceM)}" data-split-distance-value><small>${escapeHtml(t('activity.splits.meters','m'))}</small></span></label><div class="activity-v3-split-presets" role="group" aria-label="${escapeHtml(t('activity.splits.quick','Distâncias rápidas'))}"><button type="button" data-split-preset="500">500 m</button><button type="button" data-split-preset="1000">1 km</button><button type="button" data-split-preset="5000">5 km</button></div><button type="button" class="activity-secondary-button" data-split-apply>${escapeHtml(t('common.apply','Aplicar'))}</button></div><div data-split-table>${splitTable(data)}</div>`
+            panel.innerHTML=`<div class="activity-v3-split-tools"><label><span>${escapeHtml(t('activity.splits.distance','Distância por trecho'))}</span><span class="activity-v3-split-distance-field"><input type="number" min="100" max="100000" step="100" value="${escapeHtml(distanceM)}" data-split-distance-value><small>${escapeHtml(t('activity.splits.meters','m'))}</small></span></label><div class="activity-v3-split-presets" role="group" aria-label="${escapeHtml(t('activity.splits.quick','Distâncias rápidas'))}"><button type="button" data-split-preset="500">500 m</button><button type="button" data-split-preset="1000">1 km</button><button type="button" data-split-preset="5000">5 km</button></div><button type="button" class="activity-secondary-button" data-split-apply>${escapeHtml(t('common.apply','Aplicar'))}</button></div><div data-split-table>${splitTable(data)}</div>`
             const input=panel.querySelector('[data-split-distance-value]')
             const apply=value=>{
                 const clean=Math.max(100,Math.min(100000,Math.round(Number(value))))
@@ -409,7 +421,7 @@
             input?.addEventListener('keydown',event=>{if(event.key==='Enter'){event.preventDefault();apply(input.value)}})
             return 'loaded'
         } catch(error) {
-            panel.innerHTML=`<div class="activity-v3-error"><strong>Não foi possível carregar os splits.</strong><span>${escapeHtml(error.message)}</span><button type="button" class="activity-secondary-button" data-retry-tab="splits">Tentar novamente</button></div>`
+            panel.innerHTML=`<div class="activity-v3-error"><strong>${escapeHtml(t('activity.detail_splits_error','Não foi possível carregar os trechos.'))}</strong><span>${escapeHtml(error.message)}</span><button type="button" class="activity-secondary-button" data-retry-tab="splits">Tentar novamente</button></div>`
             return 'error'
         }
     }
@@ -417,9 +429,9 @@
         const rows=Array.isArray(data?.data)?data.data:[]
         if(!rows.length)return '<div class="activity-v3-empty">Nenhuma volta manual registrada.</div>'
         const speedMode=String(data?.sport?.derived_metric||'')==='velocidade_kmh'
-        const performanceLabel=speedMode?'Velocidade':'Pace'
+        const performanceLabel=speedMode ? t('activity.speed','Velocidade') : t('activity.pace','Ritmo')
         const performance=row=>speedMode?(row.speed_kmh!==null?speed(row.speed_kmh):'—'):(row.pace_s_per_km!==null?pace(row.pace_s_per_km):'—')
-        return `<div class="activity-v3-table-wrap"><table class="activity-v3-table"><thead><tr><th>Volta</th><th>Distância</th><th>Tempo</th><th>${performanceLabel}</th><th>FC méd.</th><th>Origem</th></tr></thead><tbody>${rows.map(row=>`<tr><th>${escapeHtml(row.order)}</th><td>${escapeHtml(distance(row.distance_m))}</td><td>${escapeHtml(duration(row.moving_duration_s ?? row.elapsed_duration_s))}</td><td>${escapeHtml(performance(row))}</td><td>${row.heart_rate_avg_bpm!==null?`${escapeHtml(number(row.heart_rate_avg_bpm,0))} bpm`:'—'}</td><td>${escapeHtml(row.origin==='manual'?'Manual':row.origin==='import'?'Importada':row.origin)}</td></tr>`).join('')}</tbody></table></div>`
+        return `<div class="activity-v3-table-wrap"><table class="activity-v3-table"><thead><tr><th>${escapeHtml(t('activity.detail_lap','Volta'))}</th><th>${escapeHtml(t('activity.summary.distance','Distância'))}</th><th>${escapeHtml(t('activity.summary.time','Tempo'))}</th><th>${performanceLabel}</th><th>${escapeHtml(t('activity.detail_avg_hr','FC méd.'))}</th><th>${escapeHtml(t('activity.filter.source','Origem'))}</th></tr></thead><tbody>${rows.map(row=>`<tr><th>${escapeHtml(row.order)}</th><td>${escapeHtml(distance(row.distance_m))}</td><td>${escapeHtml(duration(row.moving_duration_s ?? row.elapsed_duration_s))}</td><td>${escapeHtml(performance(row))}</td><td>${row.heart_rate_avg_bpm!==null?`${escapeHtml(number(row.heart_rate_avg_bpm,0))} bpm`:'—'}</td><td>${escapeHtml(row.origin==='manual'?'Manual':row.origin==='import'?'Importada':row.origin)}</td></tr>`).join('')}</tbody></table></div>`
     }
     const loadLaps = async (state,panel) => {
         try {
@@ -483,8 +495,8 @@
         if(cadence){metrics.push(['Cadência média',`${number(cadence.average,0)} ${cadence.unit}`])}
         const findings=(analysis.findings||[]).map(item=>{const text=findingText(item);const detail=findingDetail(item);return text?`<article><strong>${escapeHtml(text)}</strong>${detail?`<small>${escapeHtml(detail)}</small>`:''}</article>`:''}).join('')
         const efforts=(analysis.best_efforts||[]).map(item=>`<div><span>${escapeHtml(item.label)}</span><strong>${escapeHtml(duration(item.duration_s))}</strong><small>${escapeHtml(pace(item.pace_s_per_km))}</small></div>`).join('')
-        const drift=hr?.decoupling ? `<section class="activity-v3-section"><div class="activity-v3-section-head"><div><span>Cardiac drift</span><strong>${escapeHtml(percent(hr.decoupling.decoupling_percent))}</strong></div></div><p class="activity-v3-notes">Mede a mudança da relação entre velocidade e frequência cardíaca entre as duas metades. É uma métrica esportiva, não médica.</p></section>` : ''
-        return `${p ? `<section class="activity-v3-analysis-hero"><span>Padrão de ritmo</span><strong>${escapeHtml(({negative_split:'Negative split',positive_split:'Positive split',even:'Ritmo estável',insufficient_data:'Dados insuficientes'}[p.pattern]||p.pattern))}</strong>${Number.isFinite(Number(p.difference_percent))?`<small>${escapeHtml(percent(p.difference_percent))} entre as metades</small>`:''}</section>`:''}<section class="activity-v3-section"><div class="activity-v3-analysis-grid">${metrics.map(([label,value])=>analysisMetric(label,value)).join('')}</div></section>${findings?`<section class="activity-v3-section"><div class="activity-v3-section-head"><div><span>Leituras da atividade</span></div></div><div class="activity-v3-findings">${findings}</div></section>`:''}${efforts?`<section class="activity-v3-section"><div class="activity-v3-section-head"><div><span>Melhores trechos desta atividade</span></div></div><div class="activity-v3-best-efforts">${efforts}</div></section>`:''}${drift}`
+        const drift=hr?.decoupling ? `<section class="activity-v3-section"><div class="activity-v3-section-head"><div><span>${escapeHtml(t('activity.detail_heart_drift', 'Deriva cardíaca'))}</span><strong>${escapeHtml(percent(hr.decoupling.decoupling_percent))}</strong></div></div><p class="activity-v3-notes">Mede a mudança da relação entre velocidade e frequência cardíaca entre as duas metades. É uma métrica esportiva, não médica.</p></section>` : ''
+        return `${p ? `<section class="activity-v3-analysis-hero"><span>Padrão de ritmo</span><strong>${escapeHtml(({negative_split:t('home.pacer_strategy_negative_split','Segunda metade mais rápida'),positive_split:t('home.pacer_strategy_positive_split','Primeira metade mais rápida'),even:t('home.pacer_strategy_even','Ritmo constante'),insufficient_data:t('activity.detail_insufficient_data','Dados insuficientes')}[p.pattern]||p.pattern))}</strong>${Number.isFinite(Number(p.difference_percent))?`<small>${escapeHtml(percent(p.difference_percent))} entre as metades</small>`:''}</section>`:''}<section class="activity-v3-section"><div class="activity-v3-analysis-grid">${metrics.map(([label,value])=>analysisMetric(label,value)).join('')}</div></section>${findings?`<section class="activity-v3-section"><div class="activity-v3-section-head"><div><span>Leituras da atividade</span></div></div><div class="activity-v3-findings">${findings}</div></section>`:''}${efforts?`<section class="activity-v3-section"><div class="activity-v3-section-head"><div><span>Melhores trechos desta atividade</span></div></div><div class="activity-v3-best-efforts">${efforts}</div></section>`:''}${drift}`
     }
     const targetLabel = target => {
         if(!target)return '—'

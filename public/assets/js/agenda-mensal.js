@@ -102,6 +102,9 @@ const agendaT = (key, values = {}, fallback = key) => window.StrideBRI18n?.t?.(k
         }
     };
 
+    const saved = [...document.querySelectorAll('.is-recently-saved')].find(item => item.getClientRects().length);
+    if (saved) requestAnimationFrame(() => saved.scrollIntoView({block:'nearest', inline:'nearest'}));
+
     document.addEventListener('click', event => {
         const nav = event.target.closest('[data-month-nav]');
         if (nav) {

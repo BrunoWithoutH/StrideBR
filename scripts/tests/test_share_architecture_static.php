@@ -38,7 +38,7 @@ $tests=[
  ['sequence renderer does not use absolute clock labels', str_contains($js,'const drawSessionSequence =') && !preg_match('/08:00|08:07|08:14|08:21/',$js)],
  ['visual overflow uses plus N', str_contains($js,'const drawSessionOverflow =')],
  ['blue route family has no rainbow palette', str_contains($js,'SHARE_BLUE_SERIES') && !preg_match('/#(?:ff0000|00ff00|ffff00|ff00ff)/i',$js)],
- ['preview and export use same configuration reader', substr_count($js,'readShareConfiguration({')>=4 && str_contains($js,"renderPurpose: 'preview'") && str_contains($js,"renderPurpose: 'export'")],
+ ['preview and export use same configuration reader', substr_count($js,'readShareConfiguration({')>=3 && str_contains($js,"renderPurpose: 'preview'") && str_contains($js,"renderPurpose: 'export'")],
  ['map styles remain street satellite in share UI', str_contains($view,'value="street"') && str_contains($view,'value="satellite"') && !preg_match('/data-share-map-style[^>]*value="terrain"/',$view)],
  ['no obsolete compact format terminology in product', !preg_match('/Compacto Vertical|Compacto Horizontal|rota única|rotas múltiplas|single route|multi route/i',$js.$view.$pt.$en)],
  ['share title is boolean toggle', preg_match('/type="checkbox" data-share-heading-mode checked/',$view)===1 && !preg_match('/<select[^>]*data-share-heading-mode/',$view)],

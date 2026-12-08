@@ -37,7 +37,7 @@ $pacerMigration = $read('src/database/migrations/20260915_activity_streams_analy
 
 $assert(str_contains($home, 'dashboard-tomorrow-context') && str_contains($home, "stridebr_t('common.tomorrow')"), 'Home precisa incorporar amanhã ao card principal com copy localizada.');
 $assert(!str_contains($home, '>Próximo treino<') && !str_contains($home, 'data-dashboard-module="upcoming"'), 'Home não pode reintroduzir card redundante de próximo treino.');
-$assert(str_contains($home, 'dashboard-home-rail') && str_contains($home, 'Próximas competições') && str_contains($home, 'count($nextCompetitions) >= 3'), 'Home precisa limitar competições no right rail.');
+$assert(str_contains($home, 'dashboard-home-rail') && str_contains($home, 'home.competitions_upcoming') && str_contains($home, 'count($nextCompetitions) >= 3'), 'Home precisa limitar competições no right rail.');
 $assert(str_contains($home, 'dashboard-period-strip') && str_contains($home, 'data-dashboard-module="recent"') && !str_contains($home, 'data-home-last-map'), 'Home precisa ter faixa 28 dias e lista recente sem mapa da última atividade.');
 $assert(str_contains($homeCss, 'grid-template-columns:minmax(0,1fr) minmax(280px,320px)') && str_contains($homeCss, '@media(max-width:900px){.dashboard-home-layout{grid-template-columns:1fr}'), 'Home precisa usar main + rail no desktop e fluxo único em telas menores.');
 $assert(!str_contains($home, "\$resumo['elevacao_m']"), 'Resumo semanal da Home não deve expor elevação.');
@@ -50,10 +50,10 @@ $assert(str_contains($activitiesCss, '@media(max-width:760px)') && str_contains(
 $previewStart = strpos($detailJs, "if (mode === 'preview')");
 $detailStart = strpos($detailJs, 'const tabs = tabsFor(activity)', $previewStart ?: 0);
 $previewBlock = $previewStart !== false && $detailStart !== false ? substr($detailJs, $previewStart, $detailStart - $previewStart) : '';
-$assert($previewBlock !== '' && str_contains($detailJs, 'visibleMetrics(activity.metricas || []).slice(0, 4)') && !str_contains($previewBlock, 'data-open-full-activity-details') && str_contains($activitiesPage, 'data-detail-open-full'), 'Preview precisa limitar métricas e manter Abrir detalhes no header da superfície.');
+$assert($previewBlock !== '' && str_contains($activitiesJs, 'cleanDetailValues(activity.metricas || []).slice(0, 4)') && !str_contains($previewBlock, 'metricCards(') && !str_contains($previewBlock, 'data-open-full-activity-details') && str_contains($activitiesPage, 'data-detail-open-full'), 'Preview precisa limitar métricas e manter Abrir detalhes no header da superfície.');
 $assert(!str_contains($previewBlock, 'activity-v3-tabs') && !str_contains($previewBlock, 'data-activity-v3-lazy'), 'Preview lateral não pode conter tabs ou painéis analíticos.');
 $assert(str_contains($activitiesJs, "mode: detailExpanded ? 'detail' : 'preview'") && str_contains($activitiesJs, "event.target.closest('[data-open-full-activity-details]')"), 'Abrir detalhes precisa rerenderizar a atividade em modo completo.');
-$assert(str_contains($detailJs, "{id:'summary',label:'Resumo'}") && str_contains($detailJs, "id:'charts',label:'Gráficos'") && str_contains($detailJs, "id:'analysis',label:'Análise'"), 'Detalhe completo precisa preservar tabs condicionais.');
+$assert(str_contains($detailJs, "{id:'summary',label:t('activity.summary'") && str_contains($detailJs, "id:'charts',label:t('activity.detail_charts'") && str_contains($detailJs, "id:'analysis',label:t('activity.filter.analysis'"), 'Detalhe completo precisa preservar tabs condicionais.');
 
 $assert(str_contains($activitiesJs, "event.target.closest('[data-share-activity]')") && str_contains($activitiesJs, 'if (!shareData && activeDetailActivity)') && str_contains($activitiesJs, 'shareModal.hidden = false'), 'Share do preview precisa abrir mesmo após rerender V3.');
 $assert(str_contains($activitiesJs, "shareModal.querySelector('.activity-share-panel > header [data-close-share]')?.focus()"), 'Share composer precisa receber foco ao abrir.');
@@ -63,7 +63,7 @@ $assert(str_contains($mapJs, 'const mountMany = async') && str_contains($mapJs, 
 $assert(str_contains($mapJs, 'state.resizeObserver = new ResizeObserver(scheduleFit)') && str_contains($mapJs, 'map.invalidateSize') && str_contains($mapJs, 'destroy(element)'), 'Leaflet precisa reagir a resize e destruir a instância anterior.');
 $assert(str_contains($detailJs, 'const unitRoutes = collect') && str_contains($detailJs, 'return unitRoutes.length ? unitRoutes : collect([activity?.rota])'), 'Rotas por trecho devem vencer a geometria top-level para não duplicar desenho.');
 
-$assert(str_contains($detailJs, "label:'Elevação'") && str_contains($detailJs, 'Ganho +'), 'Activity Detail precisa permitir elevação quando houver stream ou rota válida.');
+$assert(str_contains($detailJs, "label:t('activity.elevation'") && str_contains($detailJs, 'Ganho +'), 'Activity Detail precisa permitir elevação quando houver stream ou rota válida.');
 $assert(!str_contains($routeEditor, 'data-route-elevation') && str_contains($unitHelpers, 'data-web-hidden-elevation-field'), 'Editor de rota deve esconder elevação sem apagar o campo persistido.');
 $assert(str_contains($exchangeJs, 'exchange-preview-metrics'), 'Importação deve manter preview de métricas sem inventar elevação ausente.');
 $assert(!str_contains($signupPage, "'elevacao' => [stridebr_t('onboarding.tracking.elevation')") && !str_contains($onboardingPage, "'elevacao' => [stridebr_t('onboarding.tracking.elevation')") && !str_contains($settingsPage, "'elevacao' => [stridebr_t('settings.track_elevation')"), 'Cadastro, onboarding e configurações não devem oferecer elevação como preferência visível.');

@@ -127,7 +127,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         $preferences = [
             'units' => $values['units'],
             'week_start' => $values['week_start'],
-            'locale' => 'auto',
+            'locale' => stridebr_locale_preference(),
             'theme' => 'system',
             'goals' => $values['goals'],
             'experience' => $values['experience'],
@@ -222,6 +222,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 <body class="onboarding-body signup-onboarding-body">
 <div class="onboarding-shell signup-onboarding-shell">
         <a class="onboarding-brand" href="/"><img src="<?php echo stridebr_e(stridebr_asset('/assets/img/logos/stridebr-logo.svg')); ?>" alt="StrideBR" width="110" height="43"></a>
+    <?php require dirname(__DIR__) . '/src/layout/locale_picker.php'; ?>
     <main class="onboarding-card signup-onboarding-card" data-onboarding data-initial-step="<?php echo $errors !== [] ? '4' : '0'; ?>">
         <div class="onboarding-topline signup-onboarding-topline">
             <div class="signup-step-status">

@@ -147,8 +147,10 @@ with sync_playwright() as p:
             input_el = field.locator('input,textarea,select').first
             input_el.fill('7')
             field.locator('[data-hide-optional-field]').click()
-            check(field.is_hidden() and chip.is_visible(), f'{mode}: remover {slug} restaura chip')
-            check(input_el.input_value() == '', f'{mode}: remover {slug} limpa valor conforme regra atual')
+            check(field.is_hidden() and chip.is_visible(), f'{mode}: recolher {slug} restaura chip')
+            chip.click()
+            check(input_el.input_value() == '7', f'{mode}: reabrir {slug} mantém o valor')
+            field.locator('[data-hide-optional-field]').click()
 
         page.locator('[data-enable-segments]').click()
         page.wait_for_timeout(40)

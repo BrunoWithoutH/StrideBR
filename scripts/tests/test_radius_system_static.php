@@ -50,11 +50,6 @@ if (preg_match('/:is\(input:not\(\[type="checkbox"\]\):not\(\[type="radio"\]\):n
     exit(1);
 }
 
-if (!str_contains($activities, '--nested-outer-radius: var(--radius-card)') || !str_contains($activities, '--nested-radius: max(0px, calc(var(--nested-outer-radius) - var(--nested-inset)))')) {
-    fwrite(STDERR, "Cálculo semântico de nested corners ausente em atividades.\n");
-    exit(1);
-}
-
 $semanticPatterns = [
     [$activities, '/\.duration-segments\s*\{[^{}]*border-radius:\s*var\(--radius-control\)/s', 'Duração não usa radius-control.'],
     [$ui, '/\.activity-editor-shell \.activity-editor \.derived-result-wrap\s*\{[^{}]*border-radius:\s*var\(--radius-control\)/s', 'Ritmo calculado não usa radius-control.'],

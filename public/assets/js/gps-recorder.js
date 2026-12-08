@@ -296,10 +296,13 @@
         const enabled = type !== 'none'
         if (goalValueWrap) goalValueWrap.hidden = !enabled
         if (autoStopWrap) autoStopWrap.hidden = !enabled
+        if (autoStopInput) autoStopInput.disabled = !enabled
         if (goalUnit) {
+            goalUnit.disabled = !enabled
             goalUnit.innerHTML = type === 'time' ? '<option value="min">min</option>' : '<option value="km">km</option>'
         }
         if (goalNumber) {
+            goalNumber.disabled = !enabled
             goalNumber.placeholder = type === 'time' ? '30' : '5,0'
             goalNumber.step = type === 'time' ? '1' : '0.1'
             goalNumber.min = type === 'time' ? '1' : '0.1'
@@ -1158,8 +1161,15 @@
         }
     }
 
+    const isRecoverableRecording = saved => Boolean(saved && typeof saved.id === 'string' && saved.id.trim() &&
+        typeof saved.idmodalidade === 'string' && saved.idmodalidade &&
+        Number.isFinite(saved.startedAtMs) && saved.startedAtMs > 0 &&
+        Array.isArray(saved.points) && saved.points.length >= (saved.status === 'review' ? 2 : 1) &&
+        saved.points.every(point => Number.isFinite(point?.lat) && Number.isFinite(point.lon) && Number.isFinite(point.t)) &&
+        ['recording', 'paused', 'review'].includes(saved.status))
+
     const resumeSaved = async saved => {
-        if (!saved || !['recording', 'paused', 'review'].includes(saved.status)) return
+        if (!isRecoverableRecording(saved)) return
         state = {...freshState(), ...saved, points: Array.isArray(saved.points) ? saved.points : [], segments: Array.isArray(saved.segments) ? saved.segments : []}
         pendingAutoSave = Boolean(state.pendingUpload)
         const option = [...sport.options].find(item => item.value === state.idmodalidade)
@@ -1334,7 +1344,7 @@
     updateGoalControls()
     updateNetwork()
     idbGet().then(saved => {
-        if (saved && ['recording', 'paused', 'review'].includes(saved.status)) {
+        if (isRecoverableRecording(saved)) {
             const elapsed = saved.status === 'review'
                 ? Math.max(0, ((saved.endedAtMs || Date.now()) - saved.startedAtMs - (saved.pausedTotalMs || 0)) / 1000)
                 : Math.max(0, (Date.now() - saved.startedAtMs - (saved.pausedTotalMs || 0)) / 1000)

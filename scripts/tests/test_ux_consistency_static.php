@@ -73,7 +73,7 @@ $assert(str_contains($library, "stridebr_t('library.review_names')") && str_cont
 foreach (['activity.import_activity', 'activity.export', 'activity.stats_include', 'activity.splits.distance', 'activity.analysis.negative_split', 'activity.analysis.drift_context', 'zones.help_title', 'zones.configure', 'library.review_names', 'library.keep_as_is', 'tools.quick_title', 'tools.pacer_help'] as $key) {
     $assert(str_contains($pt, "'{$key}'") && str_contains($en, "'{$key}'"), "key i18n nova ausente em PT-BR ou EN: {$key}");
 }
-$assert(str_contains($landing, 'Cronogramas, atividades, progresso, rotas e privacidade no mesmo lugar.'), 'landing deve listar capacidades concretas.');
+$assert(str_contains($landing, "stridebr_t('landing.principles_help')"), 'landing deve listar capacidades concretas.');
 $assert(!is_file($root . '/docs/design/UX_WRITING_GUIDE.md'), 'guia interno do assistente não deve ficar no projeto.');
 $assert(!is_file($root . '/docs/design/UX_CONSISTENCY_AUDIT_20260830.md'), 'auditoria interna do assistente não deve ficar no projeto.');
 

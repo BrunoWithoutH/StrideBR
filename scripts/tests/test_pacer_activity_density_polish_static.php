@@ -36,7 +36,7 @@ foreach ([null => 'active', 'active' => 'active', 'archived' => 'archived', 'ban
 }
 
 $assert(!str_contains($page, 'data-detail-visibility'), 'Privacidade não pode ser duplicada no kicker e nos badges.');
-$assert(str_contains($activitiesJs, "gps:'GPS do app'") && str_contains($activitiesJs, "manual:'Registro manual'") && str_contains($detailJs, "gps:'GPS do app'") && str_contains($detailJs, "manual:'Registro manual'"), 'Origem precisa usar labels de produto no header e no resumo.');
+$assert(str_contains($activitiesJs, "tr('activity.gps.source_app')") && str_contains($activitiesJs, "tr('activity.source_manual')") && str_contains($detailJs, "t('activity.gps.source_app'") && str_contains($detailJs, "t('activity.source_manual'"), 'Origem precisa usar labels de produto no header e no resumo.');
 $assert(str_contains($detailJs, "tabs.length > 1 ? `<nav class=\"activity-v3-tabs\""), 'Tab bar deve existir somente quando houver mais de uma capability/tab.');
 $assert(str_contains($detailJs, "tabs.length === 1 ? ' has-single-tab' : ''"), 'Detail precisa marcar o estado sem navegação quando só existe Resumo.');
 $assert(str_contains($detailJs, "contextRail = infoRows(activity).length >= 2") && str_contains($detailJs, "is-rail-worthy") && str_contains($detailJs, "is-compact"), 'Mapa/contexto precisa escolher layout conforme quantidade real de contexto.');
@@ -46,7 +46,7 @@ $assert(str_contains($activitiesCss, 'repeat(auto-fit,minmax(min(130px,100%),180
 $assert(str_contains($activitiesJs, '<span><strong>${escapeHtml(item.valor)}</strong><b>${escapeHtml(item.rotulo)}</b></span>'), 'Faixa principal deve priorizar valor e usar label secundário.');
 $assert(str_contains($detailCss, '.activity-detail-page .activity-v3-section{border:0;border-top:1px solid var(--ui-border-soft)'), 'Sections do full detail devem evitar card dentro de card.');
 $assert(str_contains($detailCss, 'grid-template-columns:minmax(160px,1.4fr) minmax(0,2.6fr)'), 'Trechos precisam usar colunas fluidas e compactas.');
-$assert(str_contains($detailJs, "label:'Elevação'") && str_contains($detailJs, 'const routeProfileHtml'), 'Detail precisa mostrar elevação quando a rota ou stream fornecer dados válidos.');
+$assert(str_contains($detailJs, "label:t('activity.elevation'") && str_contains($detailJs, 'const routeProfileHtml'), 'Detail precisa mostrar elevação quando a rota ou stream fornecer dados válidos.');
 $assert(str_contains($activitiesJs, "activitiesHistoryView.hidden = detailExpanded") && str_contains($activitiesJs, "activityDetailView.hidden = !detailExpanded"), 'Main Takeover precisa permanecer intacto.');
 $assert(str_contains($activitiesCss, 'var(--ui-border)') && str_contains($detailCss, 'var(--ui-border-soft)'), 'Polish precisa continuar baseado em tokens para light/dark.');
 

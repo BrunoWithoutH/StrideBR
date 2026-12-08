@@ -49,7 +49,7 @@ $assert(combatTechniqueStates() === ['learning','practicing','consolidated','arc
 $assert(in_array('striking', combatTechniqueCategories(), true) && in_array('guard', combatTechniqueCategories(), true) && in_array('kata_form', combatTechniqueCategories(), true), 'Categorias devem atender modalidades combat diferentes.');
 $assert(str_contains($domain, 'COUNT(p.idpratica)') && str_contains($domain, 'MIN(p.data_pratica)') && str_contains($domain, 'MAX(p.data_pratica)'), 'Lista deve derivar contagem/primeira/última prática em consulta agregada.');
 $assert(str_contains($domain, 'combatPracticeValidateActivity') && str_contains($domain, "idusuario=:usuario") && str_contains($domain, "idmodalidade") , 'Vínculo de atividade precisa validar ownership e modalidade.');
-$assert(!preg_match('/mastery|skill score|skill_score|next.?rank|next.?belt|xp|badge/i', $domain . $progress), 'B5 não pode inferir domínio, próxima graduação ou gamificação.');
+$assert(!preg_match('/mastery|skill score|skill_score|next.?rank|next.?belt|\bxp\b|badge/i', $domain . $progress), 'B5 não pode inferir domínio, próxima graduação ou gamificação.');
 
 $assert(str_contains($api, 'stridebr_verify_csrf()'), 'Endpoint B5 deve preservar CSRF.');
 foreach (['rank_create','rank_update','rank_delete','technique_create','technique_update','technique_archive','technique_reactivate','practice_create'] as $action) $assert(str_contains($api, "'{$action}'"), "Endpoint deve suportar {$action}.");

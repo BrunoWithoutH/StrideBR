@@ -79,7 +79,7 @@ $registros = $recordsStmt->fetchAll();
 
         <section class="exchange-card exchange-import-card" id="importar">
             <div class="exchange-card-heading">
-                <div><h2><?php echo stridebr_e(stridebr_t('exchange.import_activities')); ?></h2></div>
+                <div><h2><?php echo stridebr_e(stridebr_t('exchange.import_activities')); ?></h2><p><?php echo stridebr_e(stridebr_t('exchange.import_recorded_help')); ?></p></div>
                 <div class="exchange-format-badges"><span>FIT</span><span>TCX</span><span>GPX</span></div>
             </div>
 
@@ -87,10 +87,10 @@ $registros = $recordsStmt->fetchAll();
                 <div class="exchange-system-warning"><?php echo stridebr_e(stridebr_t('exchange.schema_unavailable')); ?></div>
             <?php endif; ?>
             <label class="exchange-dropzone<?php echo !$exchangeSchemaReady ? ' is-disabled' : ''; ?>" data-import-dropzone>
-                <input type="file" accept=".fit,.tcx,.gpx,application/gpx+xml,application/vnd.garmin.tcx+xml" multiple data-import-files<?php echo !$exchangeSchemaReady ? ' disabled' : ''; ?>>
+                <input type="file" aria-describedby="activity-import-limits" accept=".fit,.tcx,.gpx,application/gpx+xml,application/vnd.garmin.tcx+xml" multiple data-import-files<?php echo !$exchangeSchemaReady ? ' disabled' : ''; ?>>
                 <span class="exchange-drop-icon" aria-hidden="true">↑</span>
                 <strong><?php echo stridebr_e(stridebr_t('exchange.choose_files')); ?></strong>
-                <small><?php echo stridebr_e(stridebr_t('exchange.file_limits')); ?></small>
+                <small id="activity-import-limits"><?php echo stridebr_e(stridebr_t('exchange.file_limits')); ?></small>
             </label>
             <div class="exchange-bulk-toolbar" data-import-bulk hidden>
                 <div><strong data-import-selected-count><?php echo stridebr_e(stridebr_t('exchange.none_selected')); ?></strong><span><?php echo stridebr_e(stridebr_t('exchange.bulk_help')); ?></span></div>

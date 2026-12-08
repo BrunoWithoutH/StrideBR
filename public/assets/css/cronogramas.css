@@ -2894,3 +2894,22 @@ html.calendar-quick-open .floating-utility-dock{display:none!important}
         transition: none;
     }
 }
+
+.calendar-view[data-calendar-view="week"]{
+    max-height:clamp(270px,65dvh,780px);
+    overflow-y:auto;
+    scrollbar-gutter:stable;
+}
+[data-occurrence-workout].is-recently-saved{
+    outline:2px solid var(--ui-accent);
+    outline-offset:-2px;
+}
+
+.schedule-month-context{margin:0 0 6px;color:var(--ui-text-secondary);font-size:.85rem}
+.schedule-month-toolbar,.schedule-month-toolbar .schedule-month-actions{flex-wrap:wrap}
+@media(max-width:760px){
+    .schedule-month-toolbar{display:grid;grid-template-columns:minmax(0,1fr)}
+    .schedule-month-toolbar .schedule-month-actions{justify-content:flex-start;min-width:0}
+}
+.workout-card.is-recently-saved{z-index:5}
+.workout-card:focus-visible{z-index:6}

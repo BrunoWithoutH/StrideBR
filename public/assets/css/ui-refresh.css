@@ -2456,6 +2456,7 @@ input[type="submit"].is-submitting {
 .monthly-add-toolbar>summary{display:inline-flex;align-items:center;justify-content:center;gap:6px;min-height:34px;margin:0!important;padding:7px 10px;list-style:none;white-space:nowrap}
 .monthly-add-toolbar>summary::-webkit-details-marker{display:none}
 .monthly-add-toolbar>summary>span{color:var(--ui-accent);font-size:1rem;line-height:1}
+.monthly-add-toolbar[open]{overflow:visible;z-index:var(--z-popover)}
 .monthly-add-toolbar[open]>summary{background:var(--ui-accent-soft)}
 .monthly-add-toolbar .monthly-add-form{position:absolute;top:calc(100% + 8px);right:0;z-index:30;width:min(640px,calc(100vw - 48px));grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin:0;padding:14px;border:1px solid var(--ui-border);border-radius:var(--radius-card);background:var(--ui-panel);box-shadow:var(--ui-shadow)}
 .monthly-add-toolbar .monthly-add-wide{grid-column:1/-1}
@@ -4563,8 +4564,7 @@ html.trainer-prescription-open .floating-utility-dock{
 .settings-sport-family-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}.settings-sport-family-card{display:grid;grid-template-columns:minmax(0,1fr) auto auto;gap:10px;align-items:center;padding:13px;border:1px solid var(--ui-border);border-radius:var(--radius-card);background:var(--ui-panel);color:var(--ui-text-strong);text-align:left;cursor:pointer}.settings-sport-family-card:hover{background:var(--ui-panel-soft);border-color:var(--ui-border-strong)}.settings-sport-family-card>span{display:grid;gap:3px;min-width:0}.settings-sport-family-card strong{font-size:.9rem}.settings-sport-family-card small{overflow:hidden;color:var(--ui-muted);font-size:.72rem;line-height:1.35;text-overflow:ellipsis;white-space:nowrap}.settings-sport-family-card b{min-width:26px;padding:3px 7px;border-radius:var(--radius-full);corner-shape:round;background:var(--ui-panel-soft);color:var(--ui-muted);font-size:.68rem;text-align:center}.settings-sport-family-card i{color:var(--ui-faint);font-size:1.2rem;font-style:normal}.settings-sport-family-panel[hidden],.settings-sport-more-list[hidden],.settings-sport-empty[hidden]{display:none!important}.settings-sport-family-head{display:grid;grid-template-columns:auto minmax(0,1fr);gap:12px;align-items:center;margin-bottom:10px;padding-bottom:10px;border-bottom:1px solid var(--ui-border)}.settings-sport-family-head>button{justify-self:start;font-size:.76rem}.settings-sport-family-head>div{display:grid;gap:2px}.settings-sport-family-head strong{font-size:1rem}.settings-sport-family-head small{color:var(--ui-muted);font-size:.74rem}.settings-sport-section-title{margin:2px 0 8px;color:var(--ui-muted);font-size:.7rem;font-weight:850;letter-spacing:.05em;text-transform:uppercase}.settings-sport-more{display:flex;align-items:center;justify-content:space-between;width:100%;margin-top:10px;padding:10px 2px;border:0;border-top:1px solid var(--ui-border);background:transparent;color:var(--ui-text-secondary);font:inherit;font-size:.78rem;font-weight:800;cursor:pointer}.settings-sport-more[aria-expanded="true"] span{transform:rotate(180deg)}.settings-sport-more-list{padding-top:10px}.settings-sport-empty{padding:24px 8px;color:var(--ui-muted);text-align:center}.settings-sports-catalog.is-searching .settings-sport-family-head{grid-template-columns:1fr;margin:0;padding:6px 0;border:0}.settings-sports-catalog.is-searching .settings-sport-family-head>button,.settings-sports-catalog.is-searching .settings-sport-family-head small,.settings-sports-catalog.is-searching .settings-sport-section-title,.settings-sports-catalog.is-searching .settings-sport-more{display:none}@media(max-width:940px){.settings-sport-family-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}@media(max-width:620px){.settings-sport-family-grid{grid-template-columns:1fr}.settings-sport-family-card small{white-space:normal}.settings-sport-family-head{align-items:start}}
 .activity-effort-section .effort-scale{position:relative;margin-right:48px}.activity-effort-section .effort-scale span:nth-child(2){position:absolute;left:44.444%;transform:translateX(-50%)}.activity-effort-section:not(.has-value) [data-effort-range]{opacity:.48;accent-color:var(--ui-faint)}.activity-effort-section.has-value [data-effort-range]{opacity:1;accent-color:var(--ui-accent)}.activity-effort-section:not(.has-value) .effort-range-row output{opacity:.58;color:var(--ui-muted)}
 
-.activity-post-save-delete{margin-right:auto}
-@media(max-width:640px){.activity-post-save-delete{margin-right:0}}
+
 .activity-strength-editor[hidden]{display:none!important}
 .ui-undo-toast{display:none!important}
 form.is-submitting button[type="submit"],form.is-submitting input[type="submit"]{cursor:wait}
@@ -4582,7 +4582,7 @@ body.activity-edit-embedded{min-height:100dvh;background:var(--ui-bg)}body.activ
 
 @media(prefers-reduced-motion:reduce){.activity-edit-modal,.activity-edit-modal-panel,.activity-edit-modal-body iframe{transition:none!important}.activity-edit-modal-loading span{animation-duration:1.4s}}
 
-:is(.activity-editor-shell .activity-editor, .activity-edit-modal-panel, .activity-tool-panel, .activity-post-save-panel, .workout-save-scope-dialog, .trainer-prescription-dialog, .planned-date-dialog, .schedule-create-dialog, .library-editor-dialog, .library-exercise-dialog, .occurrence-history-dialog, .workout-preview-dialog, dialog) {
+:is(.activity-editor-shell .activity-editor, .activity-edit-modal-panel, .activity-tool-panel, .workout-save-scope-dialog, .trainer-prescription-dialog, .planned-date-dialog, .schedule-create-dialog, .library-editor-dialog, .library-exercise-dialog, .occurrence-history-dialog, .workout-preview-dialog, dialog) {
     border: var(--border-width) solid var(--ui-border-strong);
     background: var(--ui-panel);
     box-shadow: var(--shadow-md);
@@ -4598,7 +4598,6 @@ body.activity-edit-embedded{min-height:100dvh;background:var(--ui-bg)}body.activ
 .activity-edit-modal-panel,
 .workout-editor,
 .activity-tool-panel,
-.activity-post-save-panel,
 .workout-save-scope-dialog,
 .trainer-prescription-dialog,
 .planned-date-dialog,
@@ -4650,7 +4649,6 @@ body.activity-edit-embedded{min-height:100dvh;background:var(--ui-bg)}body.activ
 }
 
 @media (max-width: 800px) {
-    .activity-post-save-panel,
 .mobile-more-panel,
 .quick-tools-panel,
 .workout-session-panel,
@@ -6411,3 +6409,17 @@ html.is-standalone .pwa-install-hint-shell,html.ui-modal-scroll-locked .pwa-inst
 .exercise-entry-options>span{color:var(--ui-muted)}
 .exercise-entry-options>button{padding:var(--space-2);border:0;border-radius:var(--radius-control);background:var(--ui-panel-soft);color:var(--ui-text);font:inherit;text-align:left;cursor:pointer}
 .exercise-entry-options>button:hover,.exercise-entry-options>button:focus-visible{background:var(--ui-surface-hover);outline:2px solid var(--ui-accent);outline-offset:-2px}
+
+:root[data-theme="dark"]{--ui-muted:#aab8ca;--ui-faint:#98a9bf}
+:root[data-theme="dark"] img[src="/assets/img/ui/userdefault.svg"]{filter:invert(1)}
+:root[data-theme="dark"] :is(.site-header,.activity-editor,[data-activities-page],.schedule-view-shell,.gps-recorder-page,.progress-page,.onboarding-body) :focus-visible{outline:2px solid #8ecbff;outline-offset:2px}
+.desktop-account-menu .user-menu-content{max-height:calc(100dvh - var(--header-height,64px) - 14px);overflow-y:auto;overscroll-behavior:contain;scroll-padding-block:6px}
+@media (max-height:650px){
+    .desktop-account-menu .user-menu-content{padding:5px}
+    .desktop-account-menu .user-menu-section{padding-block:2px}
+    .desktop-account-menu .user-menu-label{margin:0;padding-block:1px}
+    .desktop-account-menu .user-menu-content :is(a,button){min-height:29px;padding-block:4px}
+    .desktop-account-menu .user-menu-identity{padding-block:4px}
+}
+
+.schedule-file-drop:has(input:focus-visible){outline:2px solid var(--focus-color,var(--ui-accent));outline-offset:2px}

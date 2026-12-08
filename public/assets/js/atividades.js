@@ -1594,7 +1594,12 @@ document.addEventListener('DOMContentLoaded', () => {
         activityTitleEditButton.setAttribute('aria-expanded', opening ? 'true' : 'false')
         if (opening) requestAnimationFrame(() => activityTitleInput?.focus())
     })
-    activityDateInput?.addEventListener('change', () => { syncAutomaticActivityTitle(); syncCompetitionDateWarning() })
+    const syncReadableActivityDate = () => {
+        const output = form?.querySelector('[data-activity-date-readable]')
+        if (output) output.textContent = i18n.date?.(activityDateInput?.value, {day:'numeric', month:'long', year:'numeric'}) || ''
+    }
+    activityDateInput?.addEventListener('change', () => { syncAutomaticActivityTitle(); syncCompetitionDateWarning(); syncReadableActivityDate() })
+    syncReadableActivityDate()
     activityCompetitionSelect?.addEventListener('change', syncCompetitionDateWarning)
     syncCompetitionDateWarning()
     activityClockField?.addEventListener('change', () => syncAutomaticActivityTitle())
@@ -1712,11 +1717,6 @@ document.addEventListener('DOMContentLoaded', () => {
             const field = hide.closest('[data-dynamic-field]')
             const panel = hide.closest('[data-model-panel]')
             if (field) {
-                field.querySelectorAll('input, select, textarea').forEach((input) => {
-                    if (input.matches('[data-duration-hours], [data-duration-minutes], [data-duration-seconds], [data-duration-value]')) input.value = ''
-                    else if (input.type === 'checkbox' || input.type === 'radio') input.checked = false
-                    else input.value = ''
-                })
                 field.hidden = true
                 field.classList.add('is-optional-hidden')
                 updateOptionalChips(panel)
@@ -1797,20 +1797,29 @@ document.addEventListener('DOMContentLoaded', () => {
     })
 
     form?.addEventListener('stridebr:draft-before-restore', (event) => {
-        const values = event.detail?.values || {}
-        const maxByModel = new Map()
-        Object.keys(values).forEach((name) => {
-            const match = name.match(/^models\[([^\]]+)\]\[unidades\]\[(\d+)\]/)
-            if (!match) return
-            const index = Number(match[2])
-            if (index < 1) return
-            maxByModel.set(match[1], Math.max(maxByModel.get(match[1]) || 0, index))
-        })
-        maxByModel.forEach((maxIndex, model) => {
-            const button = document.querySelector(`[data-add-unit="${CSS.escape(model)}"]`)
-            const container = document.querySelector(`[data-units][data-model="${CSS.escape(model)}"]`)
+        const {values} = event.detail
+        event.detail.ready = (async () => {
+            if (modalitySelect && Array.from(modalitySelect.options).some(option => option.value === values.idmodalidade)) {
+                modalitySelect.value = values.idmodalidade
+                updateModelsForModality()
+            }
+            if (modelSelect && Array.from(modelSelect.options).some(option => option.value === values.idmodelo && !option.disabled)) {
+                modelSelect.value = values.idmodelo
+            }
+            openEditor()
+            if (!await loadEditorDetails(modelSelect?.value || '')) return false
+            updateModelPanels()
+            const panel = document.querySelector('[data-model-panel]:not([hidden])')
+            const model = modelSelect?.value || ''
+            if (values[`models[${model}][usa_trechos]`] === '1') setSegmentMode(panel, true)
+            const indexes = Object.keys(values).map(name => name.match(/^models\[([^\]]+)\]\[unidades\]\[(\d+)\]/))
+                .filter(match => match && match[1] === model).map(match => Number(match[2]))
+            const maxIndex = Math.max(0, ...indexes)
+            const button = panel?.querySelector('[data-add-unit]')
+            const container = panel?.querySelector('[data-units]')
             while (button && container && nextUnitIndex(container) <= maxIndex) button.click()
-        })
+            return true
+        })()
     })
 
     const findPrimaryField = (panel, slug) => Array.from(panel?.querySelectorAll(`[data-dynamic-field][data-field-slug="${CSS.escape(slug)}"]`) || []).find((field) => field.closest('[data-unit-index]') === null)
@@ -2738,9 +2747,9 @@ document.addEventListener('DOMContentLoaded', () => {
                 const type = Array.from(derivedTypes)[0]
                 const km = distanceM / 1000
                 if (type === 'velocidade_kmh' && km > 0 && duration > 0) parts.push(`${i18n.number(km / (duration / 3600), 1, true)} km/h`)
-                if (type === 'pace_km' && km > 0) parts.push(`${formatPace(duration / km)} /km`)
-                if (type === 'pace_100m' && distanceM > 0) parts.push(`${formatPace(duration / (distanceM / 100))} /100 m`)
-                if (type === 'split_500m' && distanceM > 0) parts.push(`${formatPace(duration / (distanceM / 500))} /500 m`)
+                if (type === 'pace_km' && km > 0) parts.push(`${formatPace(duration / km)}/km`)
+                if (type === 'pace_100m' && distanceM > 0) parts.push(`${formatPace(duration / (distanceM / 100))}/100 m`)
+                if (type === 'split_500m' && distanceM > 0) parts.push(`${formatPace(duration / (distanceM / 500))}/500 m`)
             }
             const effort = document.querySelector('[data-effort-value]')?.value
             if (effort) parts.push(tr('activity.effort_inline', {value: effort}))
@@ -2758,10 +2767,9 @@ document.addEventListener('DOMContentLoaded', () => {
         const config = derivedConfig(panel)
         if (distanceData.meters) parts.push(sportContextEngine?.formatDistance?.(distanceData.meters, mainSportContext(panel, {registered_m:distanceData.meters}), sportContextLocale(), distanceFieldInput(distanceData.field)?.closest('[data-dynamic-field]')?.dataset.distanceUnitManual === '1' ? distanceUnit : '') || `${i18n.number(Number(distance.toFixed(3)), 3, true)} ${distanceUnit}`.trim())
         if (duration !== null) parts.push(formatDurationCompact(duration))
-        if (derived?.value) parts.push(`${derived.value} ${config.unit}`)
-        if (distance && duration && config.type === 'pace_km') {
-            const distanceKm = distanceUnit === 'm' ? distance / 1000 : distance
-            const speed = distanceKm / (duration / 3600)
+        if (derived?.value) parts.push(`${derived.value}${config.unit.startsWith('/') ? '' : ' '}${config.unit}`)
+        if (distanceData.meters && duration > 0 && config.type === 'pace_km') {
+            const speed = distanceData.meters / duration * 3.6
             if (Number.isFinite(speed) && speed > 0) parts.push(`${i18n.number(speed, 1, true)} km/h`)
         }
         const effort = document.querySelector('[data-effort-value]')?.value
@@ -3441,7 +3449,17 @@ document.addEventListener('DOMContentLoaded', () => {
         updateSummary(panel)
     })
 
-    form?.addEventListener('stridebr:draft-restored', () => {
+    form?.addEventListener('stridebr:draft-restored', (event) => {
+        const values = event.detail.values
+        form.querySelectorAll('[data-distance-unit-select], [data-segment-distance-unit-select]').forEach(select => {
+            const field = select.closest('[data-dynamic-field], [data-segment-distance-field]')
+            const input = field?.querySelector('input[type="number"]')
+            const savedUnit = values[`distance_unit:${input?.name}`] ?? field?.querySelector('[data-segment-distance-unit-value]')?.value
+            if (savedUnit !== 'km' && savedUnit !== 'm') return
+            select.value = savedUnit
+            field.dataset.distanceDisplayUnit = savedUnit
+            field.dataset.distanceUnitManual = '1'
+        })
         durationPrecisionWasManuallyChanged = false
         if (Array.from(form.querySelectorAll('[data-duration-milliseconds]')).some(input => Number.parseInt(String(input.value || '0'), 10) > 0)) setDurationPrecision(true, {ignoreManual:true})
         syncEffortUI()
@@ -3454,6 +3472,8 @@ document.addEventListener('DOMContentLoaded', () => {
         updateSummary(activePanel)
         syncActivityTitlePresentation()
         syncLogDetailButtons()
+        syncCompetitionDateWarning()
+        syncReadableActivityDate()
     })
 
     form?.addEventListener('change', (event) => {
@@ -3511,13 +3531,10 @@ document.addEventListener('DOMContentLoaded', () => {
             const data = await response.json().catch(() => null)
             if (!response.ok || !data?.ok || !data?.id) throw new Error(data?.error || tr('activity.save_error'))
             const savedId = String(data.id)
-            form.dispatchEvent(new CustomEvent('stridebr:draft-clear'))
             closeEditor()
             clearHistoryCache()
-            showActivityToast(tr('activity.saved_success'), 'success')
-            const historyRefresh = loadHistory({background: true, preserveDetail: true}).then(() => highlightImportedActivities([savedId]))
-            const postSavePreview = openPostSaveShare(savedId)
-            await Promise.allSettled([historyRefresh, postSavePreview])
+            showSavedActivity(savedId, data.visibility)
+            loadHistory({background: true, preserveDetail: true}).then(() => highlightImportedActivities([savedId]))
             form.reset()
             if (effortValue) effortValue.value = ''
             if (effortRange) effortRange.value = '5'
@@ -3541,6 +3558,8 @@ document.addEventListener('DOMContentLoaded', () => {
             if (clockValue) clockValue.value = timeValue
             modalitySelect?.dispatchEvent(new Event('change', {bubbles: true}))
             syncAutomaticActivityTitle()
+            syncReadableActivityDate()
+            form.dispatchEvent(new CustomEvent('stridebr:draft-clear'))
         } catch (error) {
             showActivityToast(error?.message || tr('activity.save_error'), 'error')
         } finally {
@@ -3641,17 +3660,7 @@ document.addEventListener('DOMContentLoaded', () => {
         }
     }
 
-    const postSaveModal = document.querySelector('[data-post-save-share]')
-    const postSaveCanvas = postSaveModal?.querySelector('[data-post-save-canvas]')
-    const postSaveTitle = postSaveModal?.querySelector('[data-post-save-title]')
-    const postSaveSummary = postSaveModal?.querySelector('[data-post-save-summary]')
-    const postSaveStatus = postSaveModal?.querySelector('[data-post-save-status]')
-    const postSaveNative = postSaveModal?.querySelector('[data-post-save-native]')
-    const postSaveEdit = postSaveModal?.querySelector('[data-post-save-edit]')
-    const postSaveDelete = postSaveModal?.querySelector('[data-post-save-delete]')
-    let postSaveActivityId = ''
-    let postSaveShareData = null
-    let postSaveSharePreference = null
+
 
     const shareModal = document.querySelector('[data-share-modal]')
     const shareCanvas = shareModal?.querySelector('[data-share-canvas]')
@@ -8227,6 +8236,11 @@ document.addEventListener('DOMContentLoaded', () => {
     const historySport = historyRoot?.querySelector('[data-history-sport]')
     const historyFilters = Array.from(historyRoot?.querySelectorAll('[data-history-filter]') || [])
     const historyClearFilters = historyRoot?.querySelector('[data-history-clear-filters]')
+    historyRoot?.querySelector('[data-history-close-filters]')?.addEventListener('click', event => {
+        const details = event.currentTarget.closest('details')
+        details.open = false
+        details.querySelector('summary')?.focus()
+    })
     const historyFilterMenu = historyRoot?.querySelector('[data-history-filter-menu]')
     const historyFilterPanel = historyFilterMenu?.querySelector('.activity-history-filter-panel')
     const historyStatus = document.querySelector('[data-activity-history-status]')
@@ -8240,7 +8254,6 @@ document.addEventListener('DOMContentLoaded', () => {
     const detailContent = detailDrawer?.querySelector('[data-detail-content]')
     const detailLoading = detailDrawer?.querySelector('[data-detail-loading]')
     const detailExpandButton = detailDrawer?.querySelector('[data-expand-activity-detail]')
-    const detailCloseButton = detailDrawer?.querySelector('.activity-detail-header-actions [data-close-activity-detail]')
     const detailBackButton = detailDrawer?.querySelector('[data-back-activity-workspace]')
     const detailPlaceholder = document.querySelector('[data-detail-desktop-placeholder]')
     const bulkToggle = historyRoot?.querySelector('[data-bulk-toggle]')
@@ -8321,7 +8334,6 @@ document.addEventListener('DOMContentLoaded', () => {
         if (activityDetailView) activityDetailView.hidden = !detailExpanded
         document.documentElement.classList.remove('activity-detail-open','activity-detail-expanded')
         if (detailBackButton) detailBackButton.hidden = !detailExpanded
-        if (detailCloseButton) detailCloseButton.hidden = detailExpanded
     }
     window.addEventListener('resize', syncDetailScrollOwnership)
     const updateHistorySummary = (summary) => {
@@ -8840,7 +8852,9 @@ document.addEventListener('DOMContentLoaded', () => {
         if (topbar) topbar.hidden = !detailExpanded
         if (fullActions) fullActions.hidden = false
         if (editLink) {
-            editLink.hidden = !detailExpanded
+            editLink.hidden = false
+            editLink.classList.toggle('activity-primary-action', detailExpanded)
+            editLink.classList.toggle('activity-secondary-button', !detailExpanded)
             editLink.href = `/user/editatividade.php?id=${encodeURIComponent(activity.id)}`
         }
         const exportBase = `/user/exportar-atividade.php?id=${encodeURIComponent(activity.id)}`
@@ -8865,12 +8879,17 @@ document.addEventListener('DOMContentLoaded', () => {
             const items = []
             const visibilityLabel = {privado: tr('activity.only_me'), amigos: tr('common.friends'), publico: tr('common.public')}[String(activity.visibilidade || '')]
             if (visibilityLabel) items.push(visibilityLabel)
-            if (activity.rota?.geojson?.coordinates?.length >= 2 || (activity.unidades || []).some(unit => unit?.rota?.geojson?.coordinates?.length >= 2)) items.push('Rota')
+            if (activity.rota?.geojson?.coordinates?.length >= 2 || (activity.unidades || []).some(unit => unit?.rota?.geojson?.coordinates?.length >= 2)) items.push(tr('activity.route_title'))
             const sourceKey = String(activity.origem || '').toLowerCase()
-            const sourceLabel = {gps:'GPS do app',stridebr_android:'GPS do app',gps_web:'GPS Web',strava:'Importação',import:'Importação',importacao:'Importação',manual:'Registro manual',web:'Web',quick_register:'Registro manual',workout_session:'Treino'}[sourceKey]
+            const sourceLabel = {
+                gps: tr('activity.gps.source_app'), stridebr_android: tr('activity.gps.source_app'), gps_web: tr('activity.gps.source_web'),
+                strava: tr('activity.source_import'), import: tr('activity.source_import'), importacao: tr('activity.source_import'),
+                manual: tr('activity.source_manual'), web: 'Web', quick_register: tr('activity.source_quick'),
+                workout_session: tr('activity.filter.workout')
+            }[sourceKey]
             if (sourceLabel) items.push(sourceLabel)
-            if (activity.competicao) items.push('Competição')
-            else if (activity.treino) items.push('Treino')
+            if (activity.competicao) items.push(tr('activity.filter.competition'))
+            else if (activity.treino) items.push(tr('activity.filter.workout'))
             badges.innerHTML = [...new Set(items)].map(item => `<span>${escapeHtml(item)}</span>`).join('')
             badges.hidden = items.length === 0
         }
@@ -8893,7 +8912,7 @@ document.addEventListener('DOMContentLoaded', () => {
             if (strength && Array.from(strengthDetail.labels).some(term => label.includes(term))) return false
             return true
         })
-        const metrics = strength ? strengthDetail.html : detailStats(metricValues)
+        const metrics = strength ? strengthDetail.html : detailStats(metricValues.slice(4))
         const effort = !strength && activity.esforco ? `<div class="activity-detail-line"><span>${escapeHtml(tr('activity.effort_perceived'))}</span><strong>${escapeHtml(activity.esforco)}/10</strong></div>` : ''
         const energy = (() => {
             const item = activity?.energia
@@ -9176,95 +9195,24 @@ document.addEventListener('DOMContentLoaded', () => {
         }
     }
 
-    const postSaveMetricItems = activity => {
-        const values = Array.isArray(activity?.metricas_compartilhamento) ? [...activity.metricas_compartilhamento] : (Array.isArray(activity?.metricas) ? [...activity.metricas] : [])
-        const strength = activity?.forca
-        if (strength) {
-            values.unshift(
-                {rotulo: tr('activity.strength.exercises'), valor: String(strength.total_exercicios || 0)},
-                {rotulo: tr('activity.strength.sets'), valor: String(strength.total_series || 0)}
-            )
-            if (Number(strength.volume_kg) > 0) values.push({rotulo: 'Volume', valor: `${Number(strength.volume_kg).toLocaleString(shareLocaleTag(), {maximumFractionDigits: 0})} kg`})
-        }
-        const seen = new Set()
-        return values.filter(item => {
-            if (!item || String(item.valor ?? '').trim() === '') return false
-            const key = normalizedDetailLabel(item.rotulo)
-            if (seen.has(key)) return false
-            seen.add(key)
-            return true
-        }).slice(0, 4)
+    const savedNotice = document.querySelector('[data-activity-save-notice]')
+    const savedLink = savedNotice?.querySelector('[data-view-saved-activity]')
+    const showSavedActivity = (id, visibility) => {
+        if (!savedNotice || !savedLink) return
+        const label = {privado: tr('common.private'), amigos: tr('common.friends'), publico: tr('common.public')}[visibility] || ''
+        savedNotice.querySelector('[data-saved-visibility]').textContent = label
+        savedLink.href = `/user/atividades.php?view=detail&activity=${encodeURIComponent(id)}`
+        savedNotice.hidden = false
     }
-    const closePostSaveShare = () => {
-        if (postSaveModal) postSaveModal.hidden = true
-        document.documentElement.classList.remove('activity-post-save-open')
-        const url = new URL(window.location.href)
-        if (url.searchParams.has('saved')) {
-            url.searchParams.delete('saved')
-            history.replaceState(history.state, '', `${url.pathname}${url.search}${url.hash}`)
-        }
-    }
-    const drawPostSaveShare = async activity => {
-        if (!postSaveCanvas) return false
-        const data = activityDetailToShareData(activity)
-        const preference = loadLastSharePreference(data)
-        const format = getShareFormat(preference.format)
-        const allMetrics = availableShareMetrics(data)
-        let selectedMetrics = preference.metricKeys.map(key => allMetrics.find(metric => String(metric.key || '') === key)).filter(Boolean).slice(0, 4)
-        if (!selectedMetrics.length) selectedMetrics = allMetrics.filter(metric => metric.defaultSelected !== false).slice(0, 4)
-        if (!selectedMetrics.length) selectedMetrics = allMetrics.slice(0, 4)
-        postSaveCanvas.width = format.width
-        postSaveCanvas.height = format.height
-        postSaveCanvas.style.aspectRatio = `${format.width} / ${format.height}`
-        const context = postSaveCanvas.getContext('2d', {alpha: true})
-        const preset = getSharePreset(preference.preset)
-        const config = readShareConfiguration({
-            data,
-            preset,
-            format: format.id,
-            width: format.width,
-            height: format.height,
-            color: preference.color,
-            content: preference.content,
-            headingMode: preference.headingMode,
-            showRoute: preference.showRoute,
-            showDate: preference.showDate,
-            showLogo: preference.showLogo,
-            routeScale: preference.routeScale,
-            selectedMetrics,
-            caption: ''
-        })
-        const token = ++shareRenderToken
-        const rendered = await drawShareCardSurface(context, config, token)
-        if (!rendered) return false
-        postSaveShareData = data
-        postSaveSharePreference = preference
-        return true
-    }
-    const openPostSaveShare = async id => {
-        if (!postSaveModal || !id) return
-        postSaveActivityId = String(id)
-        postSaveShareData = null
-        postSaveSharePreference = null
-        if (postSaveStatus) postSaveStatus.textContent = ''
-        try {
-            const activity = await fetchActivityDetail(postSaveActivityId)
-            await drawPostSaveShare(activity)
-            if (postSaveTitle) postSaveTitle.textContent = activity?.titulo || activity?.modalidade || tr('common.activity')
-            if (postSaveSummary) {
-                const summary = postSaveMetricItems(activity).slice(0, 3).map(item => String(item.valor || '')).filter(Boolean).join(' · ')
-                postSaveSummary.textContent = summary
-                postSaveSummary.hidden = summary === ''
-            }
-            postSaveModal.hidden = false
-            document.documentElement.classList.add('activity-post-save-open')
-            postSaveNative?.focus()
-        } catch (error) {
-            if (postSaveStatus) postSaveStatus.textContent = error?.message || tr('activity.preview_prepare_error')
-            postSaveModal.hidden = false
-            document.documentElement.classList.add('activity-post-save-open')
-        }
-    }
+    savedLink?.addEventListener('click', event => {
+        if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return
+        const id = new URL(savedLink.href).searchParams.get('activity')
+        if (!id) return
+        event.preventDefault()
+        openActivityDetail(id)
+        detailDrawer?.querySelector('[data-close-activity-detail]')?.focus({preventScroll: true})
+    })
+    savedNotice?.querySelector('[data-dismiss-activity-save]')?.addEventListener('click', () => { savedNotice.hidden = true })
 
     const fetchActivityDetail = async (id, signal = undefined) => {
         const response = await fetchWithRetry(`/api/atividade-detalhe.php?id=${encodeURIComponent(id)}`, {
@@ -9343,56 +9291,6 @@ document.addEventListener('DOMContentLoaded', () => {
         }
     }
 
-    postSaveModal?.querySelectorAll('[data-post-save-close]').forEach(button => button.addEventListener('click', closePostSaveShare))
-    postSaveNative?.addEventListener('click', async () => {
-        if (!postSaveCanvas) return
-        const blob = await new Promise(resolve => postSaveCanvas.toBlob(resolve, 'image/png'))
-        if (!blob) return
-        const file = new File([blob], `atividade-stridebr-${postSaveActivityId || 'story'}.png`, {type: 'image/png'})
-        if (navigator.share && navigator.canShare?.({files: [file]})) {
-            try {
-                await navigator.share({files: [file], title: tr('activity.post_share_title')})
-                if (postSaveShareData && postSaveSharePreference) storeSharePreference(postSaveShareData, postSaveSharePreference)
-                if (postSaveStatus) postSaveStatus.textContent = tr('activity.share_opened')
-            } catch (_) {}
-            return
-        }
-        const link = document.createElement('a')
-        link.href = URL.createObjectURL(blob)
-        link.download = file.name
-        document.body.append(link)
-        link.click()
-        link.remove()
-        window.setTimeout(() => URL.revokeObjectURL(link.href), 1200)
-        if (postSaveShareData && postSaveSharePreference) storeSharePreference(postSaveShareData, postSaveSharePreference)
-        if (postSaveStatus) postSaveStatus.textContent = tr('activity.downloaded_image')
-    })
-    postSaveEdit?.addEventListener('click', async () => {
-        const id = postSaveActivityId
-        closePostSaveShare()
-        if (!id) return
-        await openActivityDetail(id)
-        const shareButton = detailContent?.querySelector('[data-share-activity]')
-        if (!shareButton) return
-        shareButton.click()
-        closeActivityDetails()
-    })
-    postSaveDelete?.addEventListener('click', async () => {
-        const id = postSaveActivityId
-        if (!id) return
-        const title = String(postSaveTitle?.textContent || tr('common.activity'))
-        const confirmed = window.StrideBRUI?.confirm
-            ? await window.StrideBRUI.confirm(tr('activity.post_delete_confirm', {title}), {title: tr('activity.post_delete_title'), confirmLabel: tr('activity.delete_label'), danger: true})
-            : window.confirm(tr('activity.post_delete_confirm_short', {title}))
-        if (!confirmed) return
-        postSaveDelete.disabled = true
-        const removed = await deleteActivity(id, title, {confirmed: true})
-        postSaveDelete.disabled = false
-        if (!removed) return
-        closePostSaveShare()
-        postSaveActivityId = ''
-    })
-
     document.addEventListener('click', async (event) => {
         const headerStats = event.target.closest('[data-detail-stats]')
         if (headerStats) {
@@ -9407,7 +9305,7 @@ document.addEventListener('DOMContentLoaded', () => {
                 if (!response.ok || !payload?.ok) throw new Error(payload?.error || 'Não foi possível atualizar as estatísticas.')
                 if (activeDetailActivity) activeDetailActivity.excluded_from_stats = excluded
                 headerStats.setAttribute('aria-pressed', excluded ? 'true' : 'false')
-                headerStats.textContent = excluded ? 'Incluir nas estatísticas' : 'Excluir das estatísticas'
+                headerStats.textContent = excluded ? tr('activity.stats_include') : tr('activity.stats_exclude')
             } catch (error) {
                 window.StrideBRUI?.notify?.(error?.message || 'Não foi possível atualizar as estatísticas.', 'error')
             } finally { headerStats.disabled = false }
@@ -9514,7 +9412,6 @@ document.addEventListener('DOMContentLoaded', () => {
     document.addEventListener('keydown', (event) => {
         if (event.key === 'Escape') {
             document.querySelectorAll('[data-detail-actions-menu][open]').forEach(menu => menu.removeAttribute('open'))
-            closePostSaveShare()
             closeShareModal()
             if (!detailExpanded) closeActivityDetails()
             closeActivityContextMenu()
@@ -9569,7 +9466,13 @@ document.addEventListener('DOMContentLoaded', () => {
     if (initialSavedActivityId) {
         clearHistoryCache()
         loadHistory({background: true, preserveDetail: true}).then(() => highlightImportedActivities([String(initialSavedActivityId)]))
-        openPostSaveShare(initialSavedActivityId)
+        if (savedNotice?.dataset.manualSavedId === initialSavedActivityId) {
+            form?.dispatchEvent(new CustomEvent('stridebr:draft-clear'))
+        } else {
+            fetchActivityDetail(initialSavedActivityId).then(activity => showSavedActivity(initialSavedActivityId, activity.visibilidade)).catch(() => {})
+        }
+        activityPageUrl.searchParams.delete('saved')
+        history.replaceState(history.state, '', `${activityPageUrl.pathname}${activityPageUrl.search}${activityPageUrl.hash}`)
     } else {
         consumePendingImportRefresh({notify: true})
     }

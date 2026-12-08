@@ -239,7 +239,7 @@ foreach ($unitFields as $field) {
             <div class="activity-editor-heading">
                 <div>
                     <h2><?php echo stridebr_e(stridebr_t('activity.edit_page_title')); ?></h2>
-                    <p class="activity-editor-kind"><span class="activity-editor-kind-icon"><?php echo stridebr_sport_icon_html((string) $registro['modalidade_slug']); ?></span><span><?php echo stridebr_e(stridebr_sport_name((string) $registro['modalidade_slug'], (string) $registro['modalidade_nome'])); ?></span><span aria-hidden="true">·</span><span><?php echo stridebr_e($registro['modelo_nome']); ?></span></p>
+                    <p class="activity-editor-kind"><span class="activity-editor-kind-icon"><?php echo stridebr_sport_icon_html((string) $registro['modalidade_slug']); ?></span><span><?php echo stridebr_e(stridebr_sport_name((string) $registro['modalidade_slug'], (string) $registro['modalidade_nome'])); ?></span><span aria-hidden="true">·</span><span><?php echo stridebr_e(atividadeRotuloFormatoRegistro(['slug' => $registro['modelo_slug'], 'nome' => $registro['modelo_nome']])); ?></span></p>
                 </div>
             </div>
             <?php endif; ?>
@@ -275,7 +275,8 @@ foreach ($unitFields as $field) {
                 </div>
                 <div class="input-field activity-edit-date-field">
                     <label for="data"><?php echo stridebr_e(stridebr_t('common.date')); ?></label>
-                    <input type="date" id="data" name="data" value="<?php echo $inicio->format('Y-m-d'); ?>" required>
+                    <input type="date" id="data" name="data" lang="<?php echo stridebr_e(stridebr_html_lang()); ?>" value="<?php echo $inicio->format('Y-m-d'); ?>" aria-describedby="activity-date-readable" required>
+                    <small id="activity-date-readable" data-activity-date-readable></small>
                 </div>
                 <div class="input-field activity-edit-time-field">
                     <label for="hora_h"><?php echo stridebr_e(stridebr_t('common.time')); ?></label>
@@ -292,7 +293,7 @@ foreach ($unitFields as $field) {
                 <div class="input-field activity-edit-end-field">
                     <label><?php echo stridebr_e(stridebr_t('activity.end')); ?></label>
                     <div class="activity-end-control">
-                        <input type="date" value="<?php echo $fim ? stridebr_e($fim->format('Y-m-d')) : ''; ?>" data-end-date aria-label="<?php echo stridebr_e(stridebr_t('activity.end_date')); ?>">
+                        <input type="date" lang="<?php echo stridebr_e(stridebr_html_lang()); ?>" value="<?php echo $fim ? stridebr_e($fim->format('Y-m-d')) : ''; ?>" data-end-date aria-label="<?php echo stridebr_e(stridebr_t('activity.end_date')); ?>">
                         <div class="time24-control" data-time24><div class="time24-input-row"><input type="text" inputmode="numeric" maxlength="2" data-time24-hours aria-label="<?php echo stridebr_e(stridebr_t('activity.end_hour')); ?>"><span class="time24-separator">:</span><input type="text" inputmode="numeric" maxlength="2" data-time24-minutes aria-label="<?php echo stridebr_e(stridebr_t('activity.end_minutes')); ?>"><button type="button" class="time24-toggle" data-time24-toggle aria-label="<?php echo stridebr_e(stridebr_t('agenda.choose_time')); ?>">⌄</button></div><div class="time24-menu" data-time24-menu hidden><div class="time24-menu-head"><span><?php echo stridebr_e(stridebr_t('schedule.time_24h')); ?></span><button type="button" data-time24-now><?php echo stridebr_e(stridebr_t('common.now')); ?></button></div><div class="time24-hours-grid" data-time24-hours-grid></div><div class="time24-minutes-grid" data-time24-minutes-grid></div></div><input type="hidden" value="<?php echo $fim ? stridebr_e($fim->format('H:i')) : ''; ?>" data-time24-value data-end-time></div>
                         <input type="hidden" id="data_fim" name="data_fim" value="<?php echo $fim ? stridebr_e($fim->format('Y-m-d\TH:i')) : ''; ?>" data-end-datetime>
                     </div>

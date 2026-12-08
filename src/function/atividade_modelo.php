@@ -1026,6 +1026,13 @@ function atividadeFiltrarCamposPorModalidade(array $campos, string $familia, str
 }
 
 
+function atividadeRotuloFormatoRegistro(array $modelo): string
+{
+    return (string) ($modelo['slug'] ?? '') === 'basico'
+        ? stridebr_t('activity.format_basic')
+        : (string) ($modelo['nome'] ?? '');
+}
+
 function atividadeRotuloCampoEditor(array $campo): string
 {
     $slug = stridebr_lower(trim((string) ($campo['slug'] ?? '')));
@@ -1112,7 +1119,7 @@ function atividadeRenderizarCampo(array $campo, string $name, string $id, mixed 
     }
 
     if (empty($campo['obrigatorio']) && !$defaultVisible) {
-        $html .= '<button type="button" class="field-remove-button" data-hide-optional-field aria-label="' . stridebr_e(stridebr_t('activity.remove_field')) . '">×</button>';
+        $html .= '<button type="button" class="field-remove-button" data-hide-optional-field aria-label="' . stridebr_e(stridebr_t('activity.collapse_field')) . '">×</button>';
     }
     $html .= '</div>';
     return $html;

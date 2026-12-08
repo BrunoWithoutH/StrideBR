@@ -525,7 +525,7 @@ $initialView = in_array($requestedInitialView, $allowedInitialViews, true)
 
             <nav class="planning-subnav monthly-planning-subnav" aria-label="<?php echo stridebr_e(stridebr_t('schedule.planning_navigation')); ?>">
                 <a class="is-active" href="/user/cronogramatreinos.php"><?php echo stridebr_e(stridebr_t('schedule.page_title')); ?></a>
-                <?php if ($monthlyOverlayEnabled): ?><a href="/user/agenda-mensal.php<?php echo $idSelecionado !== '' ? '?cronograma=' . rawurlencode($idSelecionado) . '&month=' . rawurlencode($monthKey) : ''; ?>"><?php echo stridebr_e(stridebr_t('schedule.monthly_agenda')); ?></a><?php endif; ?>
+                <?php if ($monthlyOverlayEnabled): ?><a data-schedule-all-agenda href="/user/agenda-mensal.php?month=<?php echo rawurlencode($monthKey); ?>"><?php echo stridebr_e(stridebr_t('schedule.monthly_agenda')); ?></a><?php endif; ?>
                 <?php if (stridebr_feature_enabled($pdo, 'trainer.enabled', false)): ?><a href="/user/treinador.php"><?php echo stridebr_e(stridebr_t('schedule.trainer_athletes')); ?></a><?php endif; ?>
             </nav>
 
@@ -596,9 +596,9 @@ $initialView = in_array($requestedInitialView, $allowedInitialViews, true)
                         <?php echo stridebr_csrf_field(); ?>
                         <input type="hidden" name="action" value="import_schedule">
                         <label class="schedule-file-picker schedule-file-drop">
-                            <input type="file" name="schedule_file" accept="application/json,.json,.stridebr.json" required data-schedule-import-file>
+                            <input type="file" aria-describedby="schedule-file-help" name="schedule_file" accept="application/json,.json,.stridebr.json" required data-schedule-import-file>
                             <span class="schedule-file-icon" aria-hidden="true">⇧</span>
-                            <span class="schedule-file-copy"><strong><?php echo stridebr_e(stridebr_t('schedule.choose_file')); ?></strong><span data-schedule-file-name><?php echo stridebr_e(stridebr_t('schedule.no_file')); ?></span><small><?php echo stridebr_e(stridebr_t('schedule.file_help')); ?></small></span>
+                            <span class="schedule-file-copy"><strong><?php echo stridebr_e(stridebr_t('schedule.choose_file')); ?></strong><span data-schedule-file-name><?php echo stridebr_e(stridebr_t('schedule.no_file')); ?></span><small id="schedule-file-help"><?php echo stridebr_e(stridebr_t('schedule.file_help')); ?></small></span>
                         </label>
                         <div class="schedule-import-preview" data-schedule-import-preview hidden>
                             <div>
@@ -630,7 +630,7 @@ $initialView = in_array($requestedInitialView, $allowedInitialViews, true)
                     <p><?php echo stridebr_e(stridebr_t('schedule.first_schedule_help')); ?></p>
                     <div class="form-actions">
                         <button type="button" class="primary-button" data-open-schedule-create><?php echo stridebr_e(stridebr_t('schedule.create_schedule')); ?></button>
-                        <button type="button" class="secondary-button" data-open-schedule-import><?php echo stridebr_e(stridebr_t('schedule.import_file')); ?></button>
+                        <button type="button" class="secondary-button" data-open-schedule-import><?php echo stridebr_e(stridebr_t('schedule.import_schedule')); ?></button>
                     </div>
                 </section>
             <?php else: ?>
@@ -644,7 +644,7 @@ $initialView = in_array($requestedInitialView, $allowedInitialViews, true)
                     </label>
                     <div class="view-switch" role="group" aria-label="<?php echo stridebr_e(stridebr_t('schedule.view')); ?>">
                         <button type="button" class="view-button<?php echo $initialView === 'week' ? ' is-active' : ''; ?>" data-view="week" aria-pressed="<?php echo $initialView === 'week' ? 'true' : 'false'; ?>"><?php echo stridebr_e(stridebr_t('common.week')); ?></button>
-                        <button type="button" class="view-button<?php echo $initialView === 'month' ? ' is-active' : ''; ?>" data-view="month" aria-pressed="<?php echo $initialView === 'month' ? 'true' : 'false'; ?>"><?php echo stridebr_e(stridebr_t('common.month')); ?></button>
+                        <button type="button" class="view-button<?php echo $initialView === 'month' ? ' is-active' : ''; ?>" data-view="month" aria-label="<?php echo stridebr_e(stridebr_t('schedule.schedule_month')); ?>" aria-pressed="<?php echo $initialView === 'month' ? 'true' : 'false'; ?>"><?php echo stridebr_e(stridebr_t('common.month')); ?></button>
                         <button type="button" class="view-button<?php echo $initialView === 'agenda' ? ' is-active' : ''; ?>" data-view="agenda" aria-pressed="<?php echo $initialView === 'agenda' ? 'true' : 'false'; ?>"><?php echo stridebr_e(stridebr_t('common.list')); ?></button>
                     </div>
                     <button type="button" class="primary-button schedule-new-workout" data-new-workout><?php echo stridebr_e(stridebr_t('schedule.add_workout')); ?></button>
@@ -743,7 +743,7 @@ $initialView = in_array($requestedInitialView, $allowedInitialViews, true)
                         <div class="editor-sport-field"><span class="form-field-label"><?php echo stridebr_e(stridebr_t('schedule.sport_activity')); ?></span>
                             <?php echo sportPickerRenderSelect($modalidadesTreino, ['name' => 'idmodalidade', 'selected' => (string) ($treinoEdicao['idmodalidade'] ?? ''), 'empty_label' => 'Detectar automaticamente', 'native_attributes' => ['data-editor-sport' => true]]); ?>
                         </div>
-                        <label class="editor-pacer-field" data-pacer-plan-field><span>Estratégia de pace</span><select name="pacer_plan_id" data-editor-pacer><option value="">Sem Pacer</option><?php foreach ($pacerPlans as $plan): ?><option value="<?php echo stridebr_e((string) $plan['id']); ?>" data-sport="<?php echo stridebr_e((string) $plan['sport']['id']); ?>"<?php echo (string) ($treinoEdicao['idpacerplan'] ?? '') === (string) $plan['id'] ? ' selected' : ''; ?>><?php echo stridebr_e((string) $plan['name']); ?> · <?php echo stridebr_e(number_format((float) $plan['target_distance_m'] / 1000, 2, ',', '.')); ?> km</option><?php endforeach; ?></select><small><a href="/user/pacer.php" target="_blank" rel="noopener">Gerenciar Pacer</a></small></label>
+                        <label class="editor-pacer-field" data-pacer-plan-field><span><?php echo stridebr_e(stridebr_t('schedule.pace_strategy')); ?></span><select name="pacer_plan_id" data-editor-pacer><option value="">Sem Pacer</option><?php foreach ($pacerPlans as $plan): ?><option value="<?php echo stridebr_e((string) $plan['id']); ?>" data-sport="<?php echo stridebr_e((string) $plan['sport']['id']); ?>"<?php echo (string) ($treinoEdicao['idpacerplan'] ?? '') === (string) $plan['id'] ? ' selected' : ''; ?>><?php echo stridebr_e((string) $plan['name']); ?> · <?php echo stridebr_e(number_format((float) $plan['target_distance_m'] / 1000, 2, ',', '.')); ?> km</option><?php endforeach; ?></select><small><a href="/user/pacer.php" target="_blank" rel="noopener">Gerenciar Pacer</a></small></label>
                         <label class="editor-route-field" data-route-field><span>Rota</span><select name="route_id" data-editor-route><option value="">Sem rota</option><?php foreach ($savedRoutes as $route): ?><option value="<?php echo stridebr_e((string) $route['idrota_salva']); ?>" data-sport="<?php echo stridebr_e((string) ($route['idmodalidade'] ?? '')); ?>"<?php echo (string) ($treinoEdicao['idrota_salva'] ?? '') === (string) $route['idrota_salva'] ? ' selected' : ''; ?>><?php echo stridebr_e((string) $route['nome']); ?><?php echo is_numeric($route['distancia_m'] ?? null) ? ' · ' . stridebr_e(number_format((float) $route['distancia_m'] / 1000, 2, ',', '.')) . ' km' : ''; ?></option><?php endforeach; ?></select><small><a href="/user/rotas.php" target="_blank" rel="noopener">Minhas Rotas</a></small></label>
                         <datalist id="workout-code-suggestions"><option value="A"><option value="B"><option value="C"><option value="D"><option value="Push"><option value="Pull"><option value="Legs"></datalist>
                         <datalist id="workout-focus-suggestions"><option value="<?php echo stridebr_e(stridebr_t('schedule.focus_legs')); ?>"><option value="<?php echo stridebr_e(stridebr_t('schedule.focus_upper')); ?>"><option value="<?php echo stridebr_e(stridebr_t('schedule.focus_full_body')); ?>"><option value="<?php echo stridebr_e(stridebr_t('schedule.focus_chest')); ?>"><option value="<?php echo stridebr_e(stridebr_t('schedule.focus_back')); ?>"><option value="<?php echo stridebr_e(stridebr_t('schedule.focus_shoulders')); ?>"><option value="<?php echo stridebr_e(stridebr_t('schedule.focus_arms')); ?>"><option value="<?php echo stridebr_e(stridebr_t('schedule.focus_push')); ?>"><option value="<?php echo stridebr_e(stridebr_t('schedule.focus_pull')); ?>"><option value="<?php echo stridebr_e(stridebr_t('schedule.focus_legs')); ?>"><option value="<?php echo stridebr_e(stridebr_t('schedule.focus_core')); ?>"><option value="<?php echo stridebr_e(stridebr_t('schedule.focus_cardio')); ?>"><option value="<?php echo stridebr_e(stridebr_t('schedule.focus_mobility')); ?>"></datalist>
@@ -911,7 +911,7 @@ $initialView = in_array($requestedInitialView, $allowedInitialViews, true)
                     </div>
                 </section>
 
-                <section class="calendar-view" data-calendar-view="week" data-calendar-scroll<?php echo $initialView === 'week' ? '' : ' hidden'; ?>>
+                <section class="calendar-view" tabindex="0" aria-label="<?php echo stridebr_e(stridebr_t('common.week')); ?>" data-calendar-view="week" data-calendar-scroll<?php echo $initialView === 'week' ? '' : ' hidden'; ?>>
                     <div class="week-calendar" data-week-calendar>
                         <div class="time-column">
                             <div class="calendar-corner"></div>
@@ -965,6 +965,7 @@ $initialView = in_array($requestedInitialView, $allowedInitialViews, true)
                 </section>
 
                 <section class="schedule-month-view" data-calendar-view="month" data-month-calendar-shell data-schedule-id="<?php echo stridebr_e($idSelecionado); ?>" data-current-month="<?php echo stridebr_e($monthKey); ?>"<?php echo $initialView === 'month' ? '' : ' hidden'; ?>>
+                    <h2 class="schedule-month-context"><?php echo stridebr_e(stridebr_t('schedule.schedule_month')); ?></h2>
                     <div class="schedule-month-toolbar schedule-period-toolbar">
                         <div class="schedule-month-nav schedule-period-nav" aria-label="<?php echo stridebr_e(stridebr_t('schedule.month_navigation')); ?>">
                             <a class="schedule-period-arrow" href="/user/cronogramatreinos.php?id=<?php echo rawurlencode($idSelecionado); ?>&view=month&month=<?php echo rawurlencode($prevMonth); ?>" data-month-nav="<?php echo stridebr_e($prevMonth); ?>" data-no-page-loading aria-label="<?php echo stridebr_e(stridebr_t('schedule.previous_month')); ?>">←</a>
@@ -973,7 +974,7 @@ $initialView = in_array($requestedInitialView, $allowedInitialViews, true)
                         </div>
                         <div class="schedule-month-actions">
                             <a class="secondary-button" href="/user/cronogramatreinos.php?id=<?php echo rawurlencode($idSelecionado); ?>&view=month&month=<?php echo rawurlencode((new DateTimeImmutable('first day of this month'))->format('Y-m')); ?>#schedule-today" data-month-nav="<?php echo stridebr_e((new DateTimeImmutable('first day of this month'))->format('Y-m')); ?>" data-no-page-loading><?php echo stridebr_e(stridebr_t('common.today')); ?></a>
-                            <?php if ($monthlyOverlayEnabled): ?><a class="secondary-button" href="/user/agenda-mensal.php?cronograma=<?php echo rawurlencode($idSelecionado); ?>&month=<?php echo rawurlencode($monthKey); ?>"><?php echo stridebr_e(stridebr_t('schedule.full_agenda')); ?></a><?php endif; ?>
+                            <?php if ($monthlyOverlayEnabled): ?><a class="secondary-button" data-schedule-all-agenda href="/user/agenda-mensal.php?month=<?php echo rawurlencode($monthKey); ?>"><?php echo stridebr_e(stridebr_t('schedule.monthly_agenda')); ?></a><?php endif; ?>
                         </div>
                     </div>
                     <div class="schedule-month-calendar-wrap">

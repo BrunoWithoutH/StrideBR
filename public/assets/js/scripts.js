@@ -668,7 +668,7 @@ document.addEventListener('DOMContentLoaded', () => {
 document.addEventListener('DOMContentLoaded', () => {
     const localDateTime = (value, options) => window.StrideBRI18n?.date?.(value, options) || new Intl.DateTimeFormat(window.StrideBRI18n?.locale === 'en' ? 'en-US' : 'pt-BR', options).format(value)
     const prefix = 'stridebr:draft:';
-    const ignoredNames = new Set(['csrf_token', 'feedback_form_token']);
+    const ignoredNames = new Set(['csrf_token', 'feedback_form_token', '_idempotency_key']);
     const serialize = (form) => {
         const values = {};
         form.querySelectorAll('[name]').forEach((field) => {
@@ -680,11 +680,16 @@ document.addEventListener('DOMContentLoaded', () => {
                 return;
             }
             values[field.name] = field.value;
+            const unit = field.closest('[data-dynamic-field]')?.querySelector('[data-distance-unit-select]');
+            if (unit && field.matches('input[type="number"]')) values[`distance_unit:${field.name}`] = unit.value;
         });
         return values;
     };
-    const apply = (form, values) => {
-        form.dispatchEvent(new CustomEvent('stridebr:draft-before-restore', {detail: {values}}));
+    const apply = async (form, values) => {
+        const detail = {values, ready: Promise.resolve(true)};
+        form.dispatchEvent(new CustomEvent('stridebr:draft-before-restore', {detail}));
+        if (!await detail.ready) return false;
+        const activity = form.dataset.draftKey === 'activity-new';
         Object.entries(values).forEach(([name, value]) => {
             const fields = Array.from(form.querySelectorAll('[name]')).filter((field) => field.name === name);
             fields.forEach((field) => {
@@ -694,8 +699,10 @@ document.addEventListener('DOMContentLoaded', () => {
                 } else if (!Array.isArray(value)) {
                     field.value = String(value ?? '');
                 }
-                field.dispatchEvent(new Event('change', {bubbles: true}));
-                field.dispatchEvent(new Event('input', {bubbles: true}));
+                if (!activity) {
+                    field.dispatchEvent(new Event('change', {bubbles: true}));
+                    field.dispatchEvent(new Event('input', {bubbles: true}));
+                }
             });
         });
         form.querySelectorAll('[data-duration-field]').forEach((field) => {
@@ -720,6 +727,7 @@ document.addEventListener('DOMContentLoaded', () => {
             if (minutes) minutes.value = clockMatch[2];
         }
         form.dispatchEvent(new CustomEvent('stridebr:draft-restored', {detail: {values}}));
+        return true;
     };
     document.querySelectorAll('form[data-draft-key]').forEach((form) => {
         const key = prefix + String(form.dataset.draftKey || '');
@@ -748,10 +756,13 @@ document.addEventListener('DOMContentLoaded', () => {
         const scheduleSave = () => {
             changed = true;
             window.clearTimeout(timer);
-            timer = window.setTimeout(save, 450);
+            timer = window.setTimeout(() => { timer = 0; save(); }, 450);
         };
         form.addEventListener('input', scheduleSave);
         form.addEventListener('change', scheduleSave);
+        if (isActivityDraft) window.addEventListener('pagehide', () => {
+            if (timer) { window.clearTimeout(timer); timer = 0; save(); }
+        });
         form.addEventListener('submit', () => {
             if (isActivityDraft) return;
             window.clearTimeout(timer);
@@ -760,6 +771,7 @@ document.addEventListener('DOMContentLoaded', () => {
         form.addEventListener('stridebr:draft-clear', () => {
             window.clearTimeout(timer);
             changed = false;
+            timer = 0;
             try { localStorage.removeItem(key); } catch (_) {}
             recoveryNotice?.remove();
             recoveryNotice = null;
@@ -782,9 +794,14 @@ document.addEventListener('DOMContentLoaded', () => {
             if (shell) shell.before(recovery);
             else form.prepend(recovery);
         } else form.prepend(recovery);
-        recovery.querySelector('[data-draft-restore]')?.addEventListener('click', () => {
-            if (isActivityDraft) document.querySelector('[data-toggle-activity-form]')?.click();
-            apply(form, draft.values);
+        recovery.querySelector('[data-draft-restore]')?.addEventListener('click', async (event) => {
+            const button = event.currentTarget;
+            button.disabled = true;
+            try {
+                if (!await apply(form, draft.values)) return;
+            } finally {
+                button.disabled = false;
+            }
             changed = true;
             recovery.remove();
             if (!isActivityDraft) {
