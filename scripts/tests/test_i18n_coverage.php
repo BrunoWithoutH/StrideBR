@@ -104,6 +104,16 @@ $ok(str_contains($globalJs, 'const stridebrCommonT =') && str_contains($globalJs
 $ok(!str_contains($globalJs, "'Fechar aviso'") && !str_contains($globalJs, "'Link copiado'"), 'scripts.js não mantém hardcodes globais conhecidos');
 $ok(str_contains($libraryJs, 'const t = (key, values = {}, fallback = key) => window.StrideBRI18n') && str_contains($libraryJs, "t('library.edit_workout'"), 'Biblioteca possui helper local e títulos semânticos');
 $ok(str_contains($exchangeJs, "t('exchange.loading_activities'") && str_contains($exchangeJs, "tn('exchange.imported_notice.one'"), 'Importação usa chaves semânticas nos estados dinâmicos');
+foreach (['pt-BR', 'en'] as $locale) {
+    $dictionary = stridebr_js_i18n_dictionary($locale);
+    foreach (['recorded_points', 'selected', 'imported_notice'] as $message) {
+        foreach (['one', 'other'] as $form) {
+            $key = "exchange.{$message}.{$form}";
+            $ok(isset($dictionary[$key]) && $dictionary[$key] !== $key, "{$locale} envia {$key} ao navegador");
+        }
+    }
+    $ok(isset($dictionary['exercise.tracking.load_reps']), "{$locale} envia o rótulo do registro de carga e repetições");
+}
 $ok(!str_contains($exchangeJs, "'Carregando atividades…'") && !str_contains($exchangeJs, "'Adicionar rota'") && !str_contains($exchangeJs, "'Atividade importada'"), 'Importação não mantém hardcodes PT-BR conhecidos');
 $ok(str_contains($activitiesJs, "tr('activity.share.loading_photo'") && str_contains($activitiesJs, "trn('activity.history.deleted.one'"), 'Atividades localiza share e ações em lote dinâmicas');
 $ok(str_contains($progressJs, "t('progress.incomplete_response'"), 'Progresso localiza resposta parcial inválida');

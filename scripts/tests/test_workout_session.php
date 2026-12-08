@@ -1,4 +1,7 @@
 <?php
+require_once dirname(__DIR__, 2) . '/src/function/workout_session_service.php';
+require_once dirname(__DIR__, 2) . '/src/function/progress_service.php';
+
 return function (PDO $pdo): void {
     $user = alphaTestUser($pdo, 'session_a');
     $other = alphaTestUser($pdo, 'session_b');
@@ -53,4 +56,41 @@ return function (PDO $pdo): void {
     $stmt = $pdo->prepare('SELECT 1 FROM registros_atividade WHERE idregistro = :id');
     $stmt->execute([':id' => $id]);
     AlphaTest::assert(!$stmt->fetchColumn(), 'Rollback da conclusão deixou atividade órfã');
+
+    $runner = alphaTestUser($pdo, 'session_edited_occurrence');
+    $schedule = cronogramaCriar($pdo, $runner, 'Corridas');
+    $model = cronogramaSalvarTreinoModelo($pdo, $runner, ['titulo' => 'Corrida leve', 'idmodalidade' => 'm_corrida']);
+    $day = new DateTimeImmutable('yesterday', progressTimezone());
+    $date = $day->format('Y-m-d');
+    $weekday = (int) $day->format('w');
+    $workout = cronogramaAdicionarTreinoModeloAoCronograma($pdo, $runner, $model, $schedule, $weekday, '08:00', '08:15', false, $date, $date);
+    $nextDate = $day->modify('+7 days')->format('Y-m-d');
+    $otherWorkout = cronogramaAdicionarTreinoModeloAoCronograma($pdo, $runner, $model, $schedule, $weekday, '08:00', '08:15', false, $nextDate, $nextDate);
+    cronogramaEditarTreinoEscopo($pdo, $runner, $workout, $date, 'this', [
+        'titulo' => 'Corrida revisada', 'dia_semana' => $weekday,
+        'hora_inicio' => '08:30', 'hora_fim' => '08:45', 'idmodalidade' => 'm_corrida',
+    ]);
+    $run = sessaoIniciarCronograma($pdo, $runner, $workout, [
+        'data_ocorrencia_origem' => $date, 'data_ocorrencia_planejada' => $date, 'hora_ocorrencia_planejada' => '08:00',
+    ]);
+    AlphaTest::same('Corrida revisada', $run['titulo_snapshot'], 'Sessão deve usar o título efetivo da ocorrência');
+    AlphaTest::same('08:30', substr((string) $run['hora_ocorrencia_planejada'], 0, 5), 'Sessão deve usar o horário efetivo da ocorrência');
+    $times = ['inicio_real' => "{$date}T08:30", 'fim_real' => "{$date}T08:45"];
+    $finished = sessaoFinalizar($pdo, $runner, $run['idsessao'], $times);
+    AlphaTest::same('Corrida revisada', $finished['summary']['titulo'], 'Resumo deve usar o título salvo na sessão');
+    AlphaTest::same(900, $finished['summary']['duracao_segundos'], 'Resumo deve manter os 15 minutos');
+    $retried = sessaoFinalizar($pdo, $runner, $run['idsessao'], $times);
+    AlphaTest::same($finished['activity_id'], $retried['activity_id'], 'Repetir a conclusão não deve duplicar a atividade');
+
+    $range = progressResolveRange(['from' => $date, 'to' => $date]);
+    $rows = progressLoadActivities($pdo, $runner, $range, progressResolveSport($pdo, $runner, 'corrida'));
+    AlphaTest::same(['Corrida revisada'], array_column($rows['current'], 'titulo'), 'Histórico de corrida deve conter uma atividade com o nome revisado');
+    $summary = progressActivitySummary($rows['current'], $range);
+    AlphaTest::same(900, (int) $summary['total_duration_s'], 'Progresso deve somar os 15 minutos uma única vez');
+
+    $agenda = cronogramaListarOcorrenciasConciliadas($pdo, $runner, $date, $nextDate, $schedule);
+    AlphaTest::same($finished['activity_id'], $agenda[0]['idregistro'] ?? null, 'Agenda deve vincular a conclusão à ocorrência editada');
+    AlphaTest::assert(empty($agenda[1]['concluido']), 'Outra ocorrência deve continuar pendente');
+    AlphaTest::same('Corrida leve', cronogramaBuscarTreino($pdo, $otherWorkout, $runner)['titulo'], 'Outro treino deve manter o título original');
+    AlphaTest::same('Corrida leve', cronogramaBuscarTreinoModelo($pdo, $runner, $model)['titulo'], 'Modelo deve manter o título original');
 };

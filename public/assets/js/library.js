@@ -241,9 +241,10 @@
         const trigger = event.target.closest('[data-exercise-detail]');
         if (trigger && detailDialog) {
             detailText('[data-exercise-detail-name]', trigger.dataset.name || '');
-            detailText('[data-exercise-detail-primary]', trigger.dataset.primary || '—');
-            detailText('[data-exercise-detail-equipment]', trigger.dataset.equipment || '—');
-            detailText('[data-exercise-detail-tracking]', trigger.dataset.tracking || '—');
+            const {primary, equipment, tracking} = trigger.dataset;
+            detailText('[data-exercise-detail-primary]', primary ? t(`exercise.muscle.${primary}`, {}, primary) : '—');
+            detailText('[data-exercise-detail-equipment]', equipment ? t(`exercise.equipment.${equipment}`, {}, equipment) : '—');
+            detailText('[data-exercise-detail-tracking]', tracking ? t(`exercise.tracking.${tracking}`, {}, '—') : '—');
             detailText('[data-exercise-detail-aliases]', trigger.dataset.aliases || '—');
             detailText('[data-exercise-detail-origin]', trigger.dataset.origin === 'personal' ? t('library.personal_exercise', {}, 'Personal exercise') : t('library.stridebr_catalog', {}, 'StrideBR catalog'));
             const aliasRow = detailDialog.querySelector('[data-exercise-detail-alias-row]');

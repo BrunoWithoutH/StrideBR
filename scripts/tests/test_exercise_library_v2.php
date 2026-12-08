@@ -9,6 +9,9 @@ return function(PDO $pdo):void{
  AlphaTest::assert((int)$pdo->query("SELECT COUNT(*) FROM exercicios_aliases")->fetchColumn()>20,'aliases seeded');
  $user=alphaTestUser($pdo,'exercise_library_v2');
  $catalog=stridebr_exercise_catalog_for_user($pdo,$user);
+ $goblet = stridebr_exercise_search_catalog($catalog, 'Goblet Squat', ['source'=>'global', 'equipment'=>'halteres', 'tracking'=>'load_reps']);
+ AlphaTest::same(['eg_26978d3c277458a9c2'], array_column($goblet, 'idexercicio'), 'Goblet Squat deve aparecer no filtro de halteres e de carga e repetições');
+ AlphaTest::same([], stridebr_exercise_search_catalog($catalog, 'Goblet Squat', ['equipment'=>'peso-corporal']), 'Goblet Squat não deve aparecer no filtro de peso corporal');
  $result=stridebr_exercise_resolve_entry($catalog,['nome'=>'leg extension']);
  AlphaTest::same('matched',$result['status'],'English safe alias resolves');
  AlphaTest::same('Cadeira extensora',$result['match']['nome'],'English alias canonical');

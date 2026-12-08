@@ -44,17 +44,20 @@ function stridebr_pacer_web_payload(array $source): array
         'clock_mode' => trim((string) ($source['clock_mode'] ?? 'auto')),
         'strategy' => $strategy,
         'tolerance_s_per_km' => (float) ($source['tolerance_s_per_km'] ?? 10),
-        'constraints' => [
-            'progression_percent' => (float) ($source['progression_percent'] ?? 8),
-            'segment_distance_m' => (float) ($source['segment_distance_m'] ?? 2000),
-        ],
+        'constraints' => [],
         'guidance_rules' => pacerDefaultRules(),
         'status' => 'active',
     ];
-    $floor = trim((string) ($source['heart_rate_floor_bpm'] ?? ''));
-    $ceiling = trim((string) ($source['heart_rate_ceiling_bpm'] ?? ''));
-    if ($floor !== '') $payload['constraints']['heart_rate_floor_bpm'] = (int) $floor;
-    if ($ceiling !== '') $payload['constraints']['heart_rate_ceiling_bpm'] = (int) $ceiling;
+    if (in_array($strategy, ['negative_split', 'positive_split'], true)) {
+        $payload['constraints']['progression_percent'] = pacerValidateProgression($source['progression_percent'] ?? 8);
+        $payload['constraints']['segment_distance_m'] = (float) ($source['segment_distance_m'] ?? 2000);
+    }
+    if ($strategy !== 'custom') {
+        $floor = trim((string) ($source['heart_rate_floor_bpm'] ?? ''));
+        $ceiling = trim((string) ($source['heart_rate_ceiling_bpm'] ?? ''));
+        if ($floor !== '') $payload['constraints']['heart_rate_floor_bpm'] = (int) $floor;
+        if ($ceiling !== '') $payload['constraints']['heart_rate_ceiling_bpm'] = (int) $ceiling;
+    }
     if ($strategy === 'custom') {
         $payload['segments'] = [];
         foreach ((array) ($source['segments'] ?? []) as $segment) {
@@ -197,8 +200,8 @@ $editingClockMode = (string) ($editing['clock_mode'] ?? ($editing['guidance_rule
                 </div>
                 <details class="pacer-advanced"><summary>Opções avançadas</summary><div class="pacer-generation-fields" data-generated-options>
                     <label><span>Tolerância</span><div class="pacer-input-unit field-with-unit"><input type="number" name="tolerance_s_per_km" min="0" max="600" step="1" value="<?php echo stridebr_e((string) ($editing['default_tolerance_s_per_km'] ?? 10)); ?>"><span class="pacer-input-unit-label">s/km</span></div><small>Ex.: ±10 s/km.</small></label>
-                    <label data-progressive-option><span>Progressão</span><div class="pacer-input-unit field-with-unit"><input type="number" name="progression_percent" min="0.1" max="30" step="0.5" value="<?php echo stridebr_e((string) $editingProgression); ?>"><span class="pacer-input-unit-label">%</span></div></label>
-                    <label data-progressive-option><span>Tamanho do segmento</span><div class="pacer-input-unit field-with-unit"><input type="number" name="segment_distance_m" min="200" step="100" value="<?php echo stridebr_e((string) $editingSegmentDistance); ?>"><span class="pacer-input-unit-label">m</span></div></label>
+                    <label data-progressive-option><span>Progressão</span><div class="pacer-input-unit field-with-unit"><input type="number" name="progression_percent" min="0.1" max="30" step="any" required value="<?php echo stridebr_e((string) $editingProgression); ?>"><span class="pacer-input-unit-label">%</span></div></label>
+                    <label data-progressive-option><span>Tamanho do segmento</span><div class="pacer-input-unit field-with-unit"><input type="number" name="segment_distance_m" min="200" step="any" value="<?php echo stridebr_e((string) $editingSegmentDistance); ?>"><span class="pacer-input-unit-label">m</span></div></label>
                     <label data-global-hr><span>FC mínima opcional</span><div class="pacer-input-unit field-with-unit"><input type="number" name="heart_rate_floor_bpm" min="20" max="260" value="<?php echo stridebr_e((string) $editingHrFloor); ?>"><span class="pacer-input-unit-label">bpm</span></div></label>
                     <label data-global-hr><span>FC máxima opcional</span><div class="pacer-input-unit field-with-unit"><input type="number" name="heart_rate_ceiling_bpm" min="20" max="260" value="<?php echo stridebr_e((string) $editingHrCeiling); ?>"><span class="pacer-input-unit-label">bpm</span></div></label>
                     <label><span>Relógio</span><select name="clock_mode"><option value="auto"<?php echo $editingClockMode === 'auto' ? ' selected' : ''; ?>>Automático</option><option value="elapsed"<?php echo $editingClockMode === 'elapsed' ? ' selected' : ''; ?>>Tempo decorrido</option><option value="moving"<?php echo $editingClockMode === 'moving' ? ' selected' : ''; ?>>Tempo em movimento</option></select></label>

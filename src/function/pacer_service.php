@@ -89,6 +89,15 @@ function pacerValidateTarget(mixed $distanceRaw, mixed $timeRaw): array
     return ['distance_m' => $distance, 'time_s' => $time, 'average_pace_s_per_km' => $pace];
 }
 
+function pacerValidateProgression(mixed $value): float
+{
+    $progression = activityStreamFinite($value);
+    if ($progression === null || $progression < 0.1 || $progression > 30) {
+        throw new InvalidArgumentException('Informe uma progressão entre 0,1% e 30%.');
+    }
+    return $progression;
+}
+
 function pacerGeneratedSegments(float $distanceM, float $timeS, string $strategy, float $tolerance, array $constraints = []): array
 {
     if (!in_array($strategy, ['even','negative_split','positive_split'], true)) throw new InvalidArgumentException('strategy de geração precisa ser even, negative_split ou positive_split.');
@@ -101,8 +110,7 @@ function pacerGeneratedSegments(float $distanceM, float $timeS, string $strategy
             'instruction_metadata' => [],
         ]];
     }
-    $progression = activityStreamFinite($constraints['progression_percent'] ?? 8.0);
-    if ($progression === null || $progression <= 0 || $progression > 30) throw new InvalidArgumentException('progression_percent precisa ficar entre 0 e 30.');
+    $progression = pacerValidateProgression($constraints['progression_percent'] ?? 8.0);
     $segmentLength = activityStreamFinite($constraints['segment_distance_m'] ?? null);
     if ($segmentLength === null) $segmentLength = $distanceM <= 5000 ? 1000.0 : ($distanceM <= 15000 ? 2000.0 : 5000.0);
     if ($segmentLength < 200 || $segmentLength > $distanceM) $segmentLength = min($distanceM, max(200.0, $segmentLength));

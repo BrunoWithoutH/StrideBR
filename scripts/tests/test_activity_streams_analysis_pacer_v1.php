@@ -9,6 +9,15 @@ return function (PDO $pdo): void {
     $other = alphaTestUser($pdo, 'streams-pacer-other');
     $today = new DateTimeImmutable('today', new DateTimeZone('America/Sao_Paulo'));
 
+    $pacerUser = alphaTestUser($pdo, 'pacer-progression-defaults');
+    $pacerTarget = ['sport' => 'corrida', 'target_distance_m' => 10000, 'target_time_s' => 3000];
+    $even = pacerPlanSave($pdo, $pacerUser, $pacerTarget + ['name' => 'Ritmo constante 50:00', 'strategy' => 'even', 'constraints' => ['progression_percent' => 'invalid']]);
+    AlphaTest::same(3000.0, $even['target_time_s'], 'Ritmo constante deve persistir 50:00');
+    AlphaTest::same(300.0, $even['target_average_pace_s_per_km'], 'Ritmo constante deve persistir 5:00/km sem validar progressão');
+    $progressive = pacerPlanSave($pdo, $pacerUser, $pacerTarget + ['name' => 'Progressivo padrão', 'strategy' => 'negative_split']);
+    AlphaTest::same(8.0, (float) $progressive['segments'][0]['instruction_metadata']['generated_progression_percent'], 'Progressivo deve persistir a progressão padrão de 8%');
+    AlphaTest::throws(fn() => pacerGeneratedSegments(10000, 3000, 'negative_split', 10, ['progression_percent' => 0.09]), 'Servidor deve rejeitar progressão menor que 0,1%');
+
     $create = static function (PDO $pdo, string $userId, string $slug, string $title, array $extra = []): array {
         $started = new DateTimeImmutable('2026-09-10T07:00:00-03:00');
         $payload = [

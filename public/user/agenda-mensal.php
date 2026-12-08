@@ -81,6 +81,9 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                 if ($source === []) {
                     throw new RuntimeException(stridebr_t('agenda.error.source_not_found'));
                 }
+                if ($source['vigencia_inicio'] === $source['vigencia_fim']) {
+                    $source = cronogramaBuscarOcorrenciaOriginal($pdo, $idUsuario, $sourceWorkout, (string) $source['vigencia_inicio']);
+                }
                 $originCronograma = $source['idcronograma'];
                 $originWorkout = $source['idtreino'];
                 if ($title === '') {
@@ -171,7 +174,11 @@ if ($scheduleFilter !== '' && !in_array($scheduleFilter, $validScheduleIds, true
     $scheduleFilter = '';
 }
 
-$workoutSql = "SELECT tc.idtreino, tc.idcronograma, tc.titulo, tc.descricao, tc.dia_semana, tc.hora_inicio, tc.hora_fim, tc.termina_dia_seguinte, c.nome AS cronograma_nome FROM treinos_cronograma tc JOIN cronogramas c ON c.idcronograma = tc.idcronograma WHERE c.idusuario = :usuario AND c.ativo = TRUE";
+$workoutSql = "SELECT tc.idtreino, COALESCE(te.titulo, tc.titulo) AS titulo, c.nome AS cronograma_nome
+    FROM treinos_cronograma tc
+    JOIN cronogramas c ON c.idcronograma = tc.idcronograma
+    LEFT JOIN treinos_cronograma_excecoes te ON te.idtreino = tc.idtreino AND te.data_original = tc.vigencia_inicio AND tc.vigencia_inicio = tc.vigencia_fim
+    WHERE c.idusuario = :usuario AND c.ativo = TRUE AND te.tipo IS DISTINCT FROM 'cancelar'";
 $params = [':usuario' => $targetId];
 if ($scheduleFilter !== '') {
     $workoutSql .= ' AND c.idcronograma = :cronograma';

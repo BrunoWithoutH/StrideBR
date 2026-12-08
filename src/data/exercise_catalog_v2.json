@@ -3097,7 +3097,7 @@
     {
       "name": "Agachamento goblet",
       "slug": "agachamento-goblet",
-      "equipment": "peso-corporal",
+      "equipment": "halteres",
       "tracking_mode": "load_reps",
       "primary_muscles": [
         "quadriceps"
@@ -3106,7 +3106,9 @@
         "gluteos",
         "core"
       ],
-      "aliases": [],
+      "aliases": [
+        "Goblet Squat"
+      ],
       "id": "eg_26978d3c277458a9c2"
     },
     {

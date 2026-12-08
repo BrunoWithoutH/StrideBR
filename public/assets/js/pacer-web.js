@@ -76,7 +76,6 @@
     const form=root?.querySelector('[data-pacer-form]')
     if(!root||!form)return
     const strategy=form.querySelector('[data-pacer-strategy]')
-    const generated=form.querySelector('[data-generated-options]')
     const custom=form.querySelector('[data-custom-segments]')
     const rows=form.querySelector('[data-pacer-segments]')
     const preview=form.querySelector('[data-pacer-preview]')
@@ -138,11 +137,15 @@
     const syncMode=()=>{
         const current=String(strategy?.value||'even')
         const isCustom=current==='custom'
-        if(custom)custom.hidden=!isCustom
-        if(generated)generated.hidden=isCustom
-        form.querySelectorAll('[data-progressive-option]').forEach(field=>{field.hidden=!(current==='negative_split'||current==='positive_split')})
-        form.querySelectorAll('[data-global-hr]').forEach(field=>{field.hidden=isCustom})
-        if(isCustom&&!rows?.children.length)addRow()
+        const isProgressive = current === 'negative_split' || current === 'positive_split'
+        const setApplicable = (field, applicable) => {
+            field.hidden = !applicable
+            field.querySelectorAll('input').forEach(input => { input.disabled = !applicable })
+        }
+        if (custom) setApplicable(custom, isCustom)
+        form.querySelectorAll('[data-progressive-option]').forEach(field => setApplicable(field, isProgressive))
+        form.querySelectorAll('[data-global-hr]').forEach(field => setApplicable(field, !isCustom))
+        if (isCustom && !rows?.children.length) addRow()
     }
     const addRow=(values={})=>{
         if(!rows)return
@@ -155,7 +158,10 @@
     }
     const reindex=()=>rows?.querySelectorAll('[data-pacer-segment]').forEach((row,index)=>row.querySelectorAll('[name]').forEach(input=>{input.name=input.name.replace(/segments\[\d+\]/,`segments[${index}]`)}))
     const payload=()=>{
-        const value=name=>form.elements.namedItem(name)?.value??''
+        const value = name => {
+            const field = form.elements.namedItem(name)
+            return field?.disabled ? '' : field?.value ?? ''
+        }
         const data={
             sport:value('sport'),
             target_distance_m:Number(String(value('target_distance_km')).replace(',','.'))*1000,
@@ -207,6 +213,10 @@
         }catch(error){if(current===request)preview.innerHTML=`<div class="pacer-preview-error"><strong>Revise a estratégia.</strong><span>${escape(error.message)}</span></div>`}
     }
     const schedule=()=>{clearTimeout(timer);timer=setTimeout(updatePreview,220)}
+    form.addEventListener('invalid', event => {
+        const advanced = event.target.closest('.pacer-advanced')
+        if (advanced) advanced.open = true
+    }, true)
     form.addEventListener('input',event=>{
         validateInputs()
         if(event.target.matches('[name="progression_percent"],[name="segment_distance_m"],[name="heart_rate_floor_bpm"],[name="heart_rate_ceiling_bpm"]')){form.dataset.generatedOptionsChanged='1';const marker=form.querySelector('[data-generated-options-changed]');if(marker)marker.value='1'}

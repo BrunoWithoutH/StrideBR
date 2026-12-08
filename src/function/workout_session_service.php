@@ -713,13 +713,19 @@ function sessaoCopiarExercicios(PDO $pdo, string $idSessao, array $exercicios): 
 function sessaoIniciarCronograma(PDO $pdo, string $idUsuario, string $idTreino, array $occurrence = []): array
 {
     sessaoGarantirSemAtiva($pdo, $idUsuario);
-    $treino = cronogramaBuscarTreino($pdo, $idTreino, $idUsuario);
-    if ($treino === []) throw new RuntimeException('Treino não encontrado.');
     $dataOcorrenciaOrigem = trim((string) ($occurrence['data_ocorrencia_origem'] ?? '')) ?: null;
     $dataOcorrenciaPlanejada = trim((string) ($occurrence['data_ocorrencia_planejada'] ?? '')) ?: null;
     foreach ([$dataOcorrenciaOrigem, $dataOcorrenciaPlanejada] as $date) if ($date !== null) cronogramaValidarDataIso($date);
     $horaOcorrenciaPlanejada = trim((string) ($occurrence['hora_ocorrencia_planejada'] ?? '')) ?: null;
     if ($horaOcorrenciaPlanejada !== null && !preg_match('/^(?:[01]\d|2[0-3]):[0-5]\d$/', $horaOcorrenciaPlanejada)) throw new InvalidArgumentException('Hora planejada inválida.');
+    $treino = $dataOcorrenciaOrigem !== null
+        ? cronogramaBuscarOcorrenciaOriginal($pdo, $idUsuario, $idTreino, $dataOcorrenciaOrigem)
+        : cronogramaBuscarTreino($pdo, $idTreino, $idUsuario);
+    if ($treino === []) throw new RuntimeException('Treino não encontrado.');
+    if ($dataOcorrenciaOrigem !== null) {
+        $dataOcorrenciaPlanejada = $treino['data_treino'];
+        $horaOcorrenciaPlanejada = substr((string) $treino['hora_inicio'], 0, 5);
+    }
     $exercicios = cronogramaListarTreinoExercicios($pdo, $idTreino, $idUsuario);
     $idSessao = atividadeGerarId();
     $pdo->beginTransaction();
@@ -1034,12 +1040,10 @@ function sessaoRegistroRapidoCronograma(PDO $pdo, string $idUsuario, string $idT
     $tz = new DateTimeZone('America/Sao_Paulo');
     $today = new DateTimeImmutable('now', $tz);
     $data = trim((string) ($payload['data'] ?? $today->format('Y-m-d')));
-    $hora = trim((string) ($payload['hora'] ?? substr((string) $treino['hora_inicio'], 0, 5)));
     $duracaoRaw = trim((string) ($payload['duracao_minutos'] ?? ''));
     $duracao = $duracaoRaw !== '' && $duracaoRaw !== '0' ? filter_var($duracaoRaw, FILTER_VALIDATE_INT) : null;
     $parsedDate = DateTimeImmutable::createFromFormat('!Y-m-d', $data, $tz);
     if (!$parsedDate || $parsedDate->format('Y-m-d') !== $data) throw new InvalidArgumentException('Data inválida.');
-    if (!preg_match('/^([01]\d|2[0-3]):[0-5]\d$/', $hora)) throw new InvalidArgumentException('Hora inválida.');
     if ($duracao !== null && ($duracao === false || $duracao < 1 || $duracao > 1440)) throw new InvalidArgumentException('Duração inválida.');
     [$intensidade, $feeling, $feedback] = sessaoFeedbackPayload($payload);
     $dataOcorrenciaOrigem = trim((string) ($payload['data_ocorrencia_origem'] ?? '')) ?: null;
@@ -1053,6 +1057,13 @@ function sessaoRegistroRapidoCronograma(PDO $pdo, string $idUsuario, string $idT
         $dataOcorrenciaPlanejada ??= $inferred['data_ocorrencia_planejada'] ?? null;
         $horaOcorrenciaPlanejada ??= $inferred['hora_ocorrencia_planejada'] ?? null;
     }
+    if ($dataOcorrenciaOrigem !== null) {
+        $treino = cronogramaBuscarOcorrenciaOriginal($pdo, $idUsuario, $idTreino, $dataOcorrenciaOrigem);
+        $dataOcorrenciaPlanejada = $treino['data_treino'];
+        $horaOcorrenciaPlanejada = substr((string) $treino['hora_inicio'], 0, 5);
+    }
+    $hora = trim((string) ($payload['hora'] ?? substr((string) $treino['hora_inicio'], 0, 5)));
+    if (!preg_match('/^([01]\d|2[0-3]):[0-5]\d$/', $hora)) throw new InvalidArgumentException('Hora inválida.');
     $inicio = new DateTimeImmutable($data . ' ' . $hora, $tz);
     $fim = $duracao !== null ? $inicio->modify('+' . $duracao . ' minutes') : null;
     $countStmt = $pdo->prepare('SELECT COUNT(*) AS total_exercises, COALESCE(SUM(CASE WHEN series IS NULL OR series < 1 THEN 1 WHEN series > 99 THEN 99 ELSE series END), 0) AS total_sets FROM treinos_exercicios WHERE idtreino = :treino');

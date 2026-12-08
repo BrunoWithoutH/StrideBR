@@ -6,6 +6,7 @@ require_once dirname(__DIR__, 2) . '/src/function/api_v1.php';
 require_once dirname(__DIR__, 2) . '/src/function/api_training_platform.php';
 require_once dirname(__DIR__, 2) . '/src/function/competitions.php';
 require_once dirname(__DIR__, 2) . '/src/function/routes.php';
+require_once dirname(__DIR__, 2) . '/src/function/activity_file_exchange.php';
 require_once dirname(__DIR__, 2) . '/src/function/sport_hub.php';
 
 return function (PDO $pdo): void {
@@ -26,7 +27,20 @@ return function (PDO $pdo): void {
     ], 'web-product-activity-1');
     $activityId = (string) $activity['id'];
 
+    AlphaTest::same([], routeSavedList($pdo, $owner), 'Coleção de rotas começa vazia');
+    $export = atividadeArquivoExportTcx(atividadeArquivoExportData($pdo, $owner, $activityId));
+    $roundTrip = atividadeArquivoAnalisar('round-trip.tcx', $export);
+    AlphaTest::same('corrida', $roundTrip['modality_slug'], 'TCX preserva o esporte');
+    AlphaTest::same(5000, (int) $roundTrip['summary']['distance_m'], 'TCX preserva a distância');
+    AlphaTest::same(1800, (int) $roundTrip['summary']['duration_s'], 'TCX preserva a duração');
+    AlphaTest::same(2, count($roundTrip['series']), 'TCX preserva os pontos da rota');
+    $duplicate = atividadeArquivoEncontrarDuplicata($pdo, $owner, $roundTrip['summary'], hash('sha256', $export));
+    AlphaTest::same($activityId, $duplicate['activity']['idregistro'] ?? null, 'A prévia deve identificar o TCX exportado como semelhante à atividade de origem');
+
     $route = routeSavedCreateFromActivity($pdo, $owner, $activityId, 'Rota Alpha');
+    AlphaTest::same('privado', $route['privacidade'], 'Rota criada a partir de atividade fica privada');
+    AlphaTest::same([$route['idrota_salva']], array_column(routeSavedList($pdo, $owner), 'idrota_salva'), 'Rota privada aparece na coleção do dono');
+    AlphaTest::same([], routeSavedList($pdo, $other), 'Rota privada não aparece para outra conta');
     AlphaTest::same('Rota Alpha', (string) $route['nome'], 'Salvar rota deve criar Route reutilizável a partir da Activity');
     AlphaTest::same($activityId, (string) $route['idatividade_origem'], 'Route precisa preservar somente referência da Activity de origem');
     AlphaTest::same(null, routeSavedGet($pdo, $other, (string) $route['idrota_salva']), 'Route deve ser owner-scoped');

@@ -625,9 +625,9 @@ function atividadeArquivoEncontrarDuplicata(PDO $pdo, string $idUsuario, array $
     $exact = $pdo->prepare("SELECT ai.idregistro, ra.titulo, ra.data_inicio FROM stridebr.atividade_importacoes ai LEFT JOIN registros_atividade ra ON ra.idregistro = ai.idregistro AND ra.excluido_em IS NULL WHERE ai.idusuario = :usuario AND ai.sha256 = :hash AND ai.status = 'importado' ORDER BY ai.data_criacao DESC LIMIT 1");
     $exact->execute([':usuario' => $idUsuario, ':hash' => $sha256]);
     if ($row = $exact->fetch()) return ['type' => 'arquivo', 'activity' => $row];
-    $start = $summary['start_ts'] ?? null;
-    if (!is_int($start)) return null;
-    $startAt = (new DateTimeImmutable('@' . $start))->format('Y-m-d H:i:sP');
+    $start = activityStreamFinite($summary['start_ts'] ?? null);
+    if ($start === null) return null;
+    $startAt = atividadeArquivoIso($start);
     $distance = is_numeric($summary['distance_m'] ?? null) ? (float) $summary['distance_m'] : null;
     $duration = is_numeric($summary['duration_s'] ?? null) ? (float) $summary['duration_s'] : null;
     $stmt = $pdo->prepare("SELECT ra.idregistro, ra.titulo, ra.data_inicio, r.distancia_metros,

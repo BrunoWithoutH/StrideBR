@@ -67,7 +67,8 @@ $assert(str_contains($presenter, "'metrica_derivada'") && (str_contains($detailJ
 $assert(str_contains($streamService, "'gap_before_ms'") && str_contains($streamService, "'route_point_index'"), 'read model de Streams precisa fornecer metadata suficiente para gaps sincronizados.');
 
 $assert(str_contains($zonesPage, 'zoneProfileList(') && str_contains($zonesPage, 'zoneProfileSave(') && str_contains($zonesPage, 'zoneProfileDelete('), 'página de Zonas precisa operar sobre o service canônico.');
-$assert(str_contains($zonesPage, 'O StrideBR não calcula zonas por idade.'), 'UI de zonas precisa deixar explícito que não inventa zonas por idade.');
+$zonesPt = require $root . '/src/i18n/pt-BR.php';
+$assert(str_contains($zonesPage, "stridebr_t('zones.intro')") && str_contains($zonesPt['zones.intro'], 'O StrideBR não calcula zonas por idade.'), 'UI de zonas precisa deixar explícito que não inventa zonas por idade.');
 $assert(str_contains($zonesPage, 'heart_rate') && str_contains($zonesPage, 'pace'), 'UI precisa suportar perfis manuais de FC e pace.');
 $assert(str_contains($zonesJs, 'data-zone-add') && str_contains($zonesJs, 'data-zone-remove'), 'editor de zonas precisa permitir faixas variáveis sem JS inline extenso.');
 $assert(str_contains($zonesPage, 'data-zones-page-help') && str_contains($zonesPage, 'data-zones-help-dialog') && str_contains($zonesJs, "showModal"), 'página de Zonas precisa expor ajuda contextual reutilizando o mesmo conteúdo da Activity.');

@@ -19,7 +19,7 @@ function stridebr_zone_pace_seconds(string $value): ?float
     $value = trim($value);
     if ($value === '') return null;
     if (is_numeric($value)) return (float) $value;
-    if (preg_match('/^(\d{1,3}):([0-5]\d)$/', $value, $match) !== 1) throw new InvalidArgumentException('Use pace no formato mm:ss.');
+    if (preg_match('/^(\d{1,3}):([0-5]\d)$/', $value, $match) !== 1) throw new InvalidArgumentException(stridebr_t('zones.pace_format'));
     return ((int) $match[1]) * 60 + (int) $match[2];
 }
 
@@ -98,7 +98,7 @@ if ($zones === []) {
     <?php require dirname(__DIR__, 2) . '/src/layout/header.php'; ?>
     <main class="main-content zones-page" data-zone-page>
         <header class="zones-page-head">
-            <div><span>Configuração esportiva</span><h1>Zonas</h1><p>Defina seus próprios limites de frequência cardíaca e pace. O StrideBR não calcula zonas por idade.</p></div>
+            <div><span>Configuração esportiva</span><h1>Zonas</h1><p><?php echo stridebr_e(stridebr_t('zones.intro')); ?></p></div>
             <div class="zones-page-actions"><button type="button" class="activity-secondary-button" data-zones-page-help>ⓘ <?php echo stridebr_e(stridebr_t('zones.help_title')); ?></button><a class="activity-secondary-button" href="/user/atividades.php">Atividades</a></div>
         </header>
         <dialog class="zones-help-dialog" data-zones-help-dialog aria-labelledby="zones-help-title">
@@ -115,12 +115,12 @@ if ($zones === []) {
             <section class="zones-list">
                 <div class="zones-section-head"><div><span>Perfis</span><strong><?php echo count($profiles); ?> configurado<?php echo count($profiles) === 1 ? '' : 's'; ?></strong></div><a href="/user/zonas.php?return_to=<?php echo rawurlencode($returnTo); ?>" class="activity-primary-action">Novo perfil</a></div>
                 <?php if ($profiles === []): ?>
-                    <div class="zones-empty"><strong>Nenhum perfil ainda.</strong><span>Crie um perfil manual para habilitar distribuição por zonas nas Activities.</span></div>
+                    <div class="zones-empty"><strong>Nenhum perfil ainda.</strong><span><?php echo stridebr_e(stridebr_t('zones.empty_help')); ?></span></div>
                 <?php else: ?>
                     <div class="zones-profile-list">
                         <?php foreach ($profiles as $profile): ?>
                             <article class="zones-profile-card<?php echo $editId === (string) $profile['id'] ? ' is-active' : ''; ?>">
-                                <div><span><?php echo stridebr_e($profile['profile_type'] === 'heart_rate' ? 'Frequência cardíaca' : 'Pace'); ?></span><strong><?php echo stridebr_e((string) $profile['name']); ?></strong><small><?php echo stridebr_e((string) ($profile['sport']['name'] ?? 'Todas as modalidades compatíveis')); ?><?php echo !empty($profile['is_default']) ? ' · Padrão' : ''; ?></small></div>
+                                <div><span><?php echo stridebr_e($profile['profile_type'] === 'heart_rate' ? stridebr_t('activity.filter.heart_rate') : stridebr_t('activity.pace')); ?></span><strong><?php echo stridebr_e((string) $profile['name']); ?></strong><small><?php echo stridebr_e((string) ($profile['sport']['name'] ?? 'Todas as modalidades compatíveis')); ?><?php echo !empty($profile['is_default']) ? ' · Padrão' : ''; ?></small></div>
                                 <div class="zones-profile-actions"><a href="/user/zonas.php?edit=<?php echo rawurlencode((string) $profile['id']); ?><?php echo $returnQuery; ?>">Editar</a><form method="post" onsubmit="return confirm('Excluir este perfil de zonas?')"><?php echo stridebr_csrf_field(); ?><input type="hidden" name="action" value="delete"><input type="hidden" name="return_to" value="<?php echo stridebr_e($returnTo); ?>"><input type="hidden" name="idprofile" value="<?php echo stridebr_e((string) $profile['id']); ?>"><button type="submit">Excluir</button></form></div>
                             </article>
                         <?php endforeach; ?>
@@ -135,7 +135,7 @@ if ($zones === []) {
                     <input type="hidden" name="idprofile" value="<?php echo stridebr_e((string) ($editing['id'] ?? '')); ?>">
                     <input type="hidden" name="return_to" value="<?php echo stridebr_e($returnTo); ?>">
                     <div class="zones-fields">
-                        <label><span>Tipo</span><select name="profile_type" data-zone-type><option value="heart_rate"<?php echo $type === 'heart_rate' ? ' selected' : ''; ?>>Frequência cardíaca</option><option value="pace"<?php echo $type === 'pace' ? ' selected' : ''; ?>>Pace</option></select></label>
+                        <label><span>Tipo</span><select name="profile_type" data-zone-type><option value="heart_rate"<?php echo $type === 'heart_rate' ? ' selected' : ''; ?>>Frequência cardíaca</option><option value="pace"<?php echo $type === 'pace' ? ' selected' : ''; ?>><?php echo stridebr_e(stridebr_t('activity.pace')); ?></option></select></label>
                         <label><span>Nome</span><input type="text" name="name" maxlength="80" required value="<?php echo stridebr_e($name); ?>" placeholder="Ex.: Zonas corrida"></label>
                         <label><span>Modalidade</span><select name="sport"><option value="">Todas as compatíveis</option><?php foreach ($catalog as $item): ?><option value="<?php echo stridebr_e((string) $item['idmodalidade']); ?>"<?php echo $sport === (string) $item['idmodalidade'] ? ' selected' : ''; ?>><?php echo stridebr_e(stridebr_sport_name((string) $item['slug'], (string) $item['nome'])); ?></option><?php endforeach; ?></select></label>
                         <label class="zones-default"><input type="checkbox" name="is_default" value="1"<?php echo $isDefault ? ' checked' : ''; ?>><span>Usar como padrão neste escopo</span></label>
