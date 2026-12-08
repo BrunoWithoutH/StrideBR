@@ -49,6 +49,8 @@ document.addEventListener('DOMContentLoaded', () => {
     const strengthExerciseList = strengthEditor?.querySelector('[data-strength-exercise-list]')
     const strengthLibrary = new Map()
     let strengthCatalog = []
+    let pendingStrengthLibrary = []
+    let strengthLibraryReady = false
     const strengthReferenceCache = new Map()
     const normalizeStrengthName = value => String(value || '').normalize('NFKD').replace(/[\u0300-\u036f]/g, '').toLocaleLowerCase('pt-BR').replace(/[‐‑‒–—―_\/\\-]+/g, ' ').replace(/[^\p{L}\p{N}\s]/gu, ' ').replace(/\s+/g, ' ').trim()
     const strengthSimilarity = (left, right) => {
@@ -65,7 +67,10 @@ document.addEventListener('DOMContentLoaded', () => {
         return 1 - previous[b.length] / Math.max(a.length, b.length)
     }
     const strengthEscape = value => String(value ?? '').replace(/[&<>"']/g, char => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#039;'}[char]))
-    const setStrengthLibrary = (items = []) => {
+    const ensureStrengthLibrary = () => {
+        if (strengthLibraryReady) return
+        strengthLibraryReady = true
+        const items = pendingStrengthLibrary
         strengthLibrary.clear()
         strengthCatalog = []
         if (strengthExerciseList) strengthExerciseList.replaceChildren()
@@ -82,6 +87,11 @@ document.addEventListener('DOMContentLoaded', () => {
             option.dataset.exerciseId = id
             strengthExerciseList.appendChild(option)
         })
+    }
+    const setStrengthLibrary = (items = []) => {
+        pendingStrengthLibrary = items
+        strengthLibraryReady = false
+        if (strengthEditor && !strengthEditor.hidden) ensureStrengthLibrary()
     }
     const readStrengthLibrary = () => {
         const source = strengthEditor?.querySelector('[data-strength-library-json]')
@@ -139,6 +149,7 @@ document.addEventListener('DOMContentLoaded', () => {
         requestAnimationFrame(() => strengthExercisesHost.lastElementChild?.querySelector('[data-strength-exercise-name]')?.focus())
     }
     const syncStrengthExerciseId = input => {
+        ensureStrengthLibrary()
         const exercise = input?.closest('[data-strength-exercise]')
         const hidden = exercise?.querySelector('[data-strength-exercise-id]')
         const suggestions = exercise?.querySelector('[data-strength-suggestions]')
@@ -263,7 +274,7 @@ document.addEventListener('DOMContentLoaded', () => {
             if (element.matches('[data-strength-add-exercise]')) return
             element.disabled = !visible
         })
-        if (visible) reindexStrengthEditor()
+        if (visible) { ensureStrengthLibrary(); reindexStrengthEditor() }
     }
     setStrengthLibrary(readStrengthLibrary())
     reindexStrengthEditor()
@@ -1286,11 +1297,6 @@ document.addEventListener('DOMContentLoaded', () => {
         button.addEventListener('touchstart', prewarm, {once: true, passive: true})
     })
     closeButtons.forEach((button) => button.addEventListener('click', closeEditor))
-    if (modelPanelsHost && modelSelect?.value && !shell?.classList.contains('is-open') && !navigator.connection?.saveData) {
-        const warmEditor = () => loadEditorDetails(modelSelect.value)
-        if ('requestIdleCallback' in window) window.requestIdleCallback(warmEditor, {timeout: 1600})
-        else window.setTimeout(warmEditor, 900)
-    }
     if (shell?.classList.contains('is-open')) document.documentElement.classList.add('activity-editor-open')
     const activityPageUrl = new URL(window.location.href)
     if (shell?.classList.contains('is-open') && (activityPageUrl.searchParams.has('new') || activityPageUrl.searchParams.has('registrar'))) {
@@ -7608,6 +7614,7 @@ document.addEventListener('DOMContentLoaded', () => {
         colors: SHARE_CARD_PRESETS.map(preset => [preset.id, getSharePresetColor(preset.id)]),
     })
     const renderSharePresetPreviews = async () => {
+        if (!shareModal || shareModal.hidden) return
         if ((!shareStyleGrid && !shareContentGrid) || sharePreviewRenderQueued) return
         const fingerprint = sharePresetPreviewFingerprint()
         if (fingerprint === sharePreviewFingerprint) return
@@ -7639,6 +7646,7 @@ document.addEventListener('DOMContentLoaded', () => {
         else sharePreviewIdleHandle = window.setTimeout(run, 32)
     }
     function scheduleShareDraw() {
+        if (!shareModal || shareModal.hidden) return shareRenderPromise
         const token = ++shareRenderToken
         syncSharePresetCards()
         syncShareContentCards()
@@ -7772,6 +7780,12 @@ document.addEventListener('DOMContentLoaded', () => {
         scheduleSharePreviewFit()
     }
     const closeShareModal = () => {
+        shareRenderToken += 1
+        if (sharePreviewIdleHandle) {
+            if (typeof window.cancelIdleCallback === 'function') window.cancelIdleCallback(sharePreviewIdleHandle)
+            else window.clearTimeout(sharePreviewIdleHandle)
+            sharePreviewIdleHandle = 0
+        }
         closeShareCamera()
         if (shareRouteExportSheet) shareRouteExportSheet.hidden = true
         shareRouteExportSets = []
@@ -7780,11 +7794,16 @@ document.addEventListener('DOMContentLoaded', () => {
         document.documentElement.classList.remove('activity-share-open')
         document.documentElement.style.removeProperty('--stridebr-share-vh')
     }
-    buildShareContentCards()
-    buildSharePresetCards()
-    buildShareSessionLayoutCards()
-    syncShareColorSwatches()
-    enableShareStyleScroller()
+    let shareControlsBuilt = false
+    const ensureShareControls = () => {
+        if (shareControlsBuilt) return
+        buildShareContentCards()
+        buildSharePresetCards()
+        buildShareSessionLayoutCards()
+        syncShareColorSwatches()
+        enableShareStyleScroller()
+        shareControlsBuilt = true
+    }
     shareScopeButtons.forEach(button => button.addEventListener('click', () => {
         if (!shareMasterSwitch) return
         const scope = normalizeShareScope(button.dataset.shareScope)
@@ -7819,6 +7838,7 @@ document.addEventListener('DOMContentLoaded', () => {
         try { shareData = JSON.parse(shareScript?.textContent || '') } catch (_) { shareData = null }
         if (!shareData && activeDetailActivity) shareData = activityDetailToShareData(activeDetailActivity)
         if (!shareData || !shareModal) return
+        ensureShareControls()
         populateShareSegments()
         const segmented = shareSegments().length > 1
         const scope = segmented ? SHARE_SCOPES.session : SHARE_SCOPES.activity

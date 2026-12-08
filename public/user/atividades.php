@@ -57,7 +57,9 @@ if ($_SERVER['REQUEST_METHOD'] !== 'POST' && $repeatId !== '') {
     }
 }
 
-$editorDetailsLoaded = $_SERVER['REQUEST_METHOD'] === 'POST' || $repeatId !== '';
+$formModalidade = (string) ($_POST['idmodalidade'] ?? ($repeatRecord['idmodalidade'] ?? ($catalogo[0]['idmodalidade'] ?? '')));
+$formModelo = (string) ($_POST['idmodelo'] ?? ($repeatRecord['idmodelo'] ?? ($catalogo[0]['modelos'][0]['idmodelo'] ?? '')));
+$editorDetailsLoaded = $_SERVER['REQUEST_METHOD'] === 'POST' || $repeatId !== '' || isset($_GET['new']) || isset($_GET['registrar']);
 $modelosDetalhados = [];
 $equipamentos = [];
 $treinosUsuario = [];
@@ -65,7 +67,7 @@ $exerciciosBiblioteca = [];
 
 if ($editorDetailsLoaded) {
     $detailsStartedAt = microtime(true);
-    $editorModelId = trim((string) ($_POST['idmodelo'] ?? ($repeatRecord['idmodelo'] ?? '')));
+    $editorModelId = trim($formModelo);
     $catalogoModelo = [];
     foreach ($catalogo as $modalidadeCatalogo) {
         $modelos = array_values(array_filter((array) ($modalidadeCatalogo['modelos'] ?? []), static fn(array $modelo): bool => (string) ($modelo['idmodelo'] ?? '') === $editorModelId));
@@ -242,8 +244,6 @@ $initialHistoryTotal = count($initialHistoryItems);
 
 $repeatRoute = $repeatRecord['rota']['coordenadas'] ?? '';
 if (is_array($repeatRoute)) $repeatRoute = json_encode($repeatRoute, JSON_UNESCAPED_SLASHES);
-$formModalidade = (string) ($_POST['idmodalidade'] ?? ($repeatRecord['idmodalidade'] ?? ($catalogo[0]['idmodalidade'] ?? '')));
-$formModelo = (string) ($_POST['idmodelo'] ?? ($repeatRecord['idmodelo'] ?? ($catalogo[0]['modelos'][0]['idmodelo'] ?? '')));
 $formWorkout = (string) ($_POST['idtreino_cronograma'] ?? ($repeatRecord['idtreino_cronograma'] ?? ''));
 $formDate = (string) ($_POST['data'] ?? date('Y-m-d'));
 $formHour = (string) ($_POST['hora'] ?? date('H:i'));

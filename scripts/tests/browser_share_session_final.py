@@ -1,5 +1,6 @@
 #!/usr/bin/env python3
 from pathlib import Path
+from browser_support import browser_executable
 import sys
 try:
     from playwright.sync_api import sync_playwright
@@ -91,7 +92,7 @@ def activity(segments):
     return {'id':'a','titulo':'Treino intervalado','modalidade':'Corrida','modalidade_slug':'corrida','usa_trechos':True,'trechos':segments,'metricas':[]}
 
 with sync_playwright() as p:
-    browser = p.chromium.launch(headless=True, executable_path='/usr/bin/chromium', args=['--no-sandbox'])
+    browser = p.chromium.launch(headless=True, executable_path=browser_executable(), args=['--no-sandbox'])
     page = browser.new_page(viewport={'width':1280,'height':900})
     errors = []
     page.on('pageerror', lambda e: errors.append(str(e)))

@@ -1,5 +1,6 @@
 #!/usr/bin/env python3
 from pathlib import Path
+from browser_support import browser_executable
 import re
 import sys
 
@@ -42,7 +43,7 @@ def contrast(a, b):
     return (max(la, lb) + 0.05) / (min(la, lb) + 0.05)
 
 with sync_playwright() as p:
-    browser = p.chromium.launch(headless=True, executable_path='/usr/bin/chromium', args=['--no-sandbox'])
+    browser = p.chromium.launch(headless=True, executable_path=browser_executable(), args=['--no-sandbox'])
     for theme in ('light', 'dark'):
         page = browser.new_page(viewport={'width': 1024, 'height': 700})
         page.set_content(HTML, wait_until='domcontentloaded')

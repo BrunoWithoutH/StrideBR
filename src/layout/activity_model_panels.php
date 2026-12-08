@@ -18,7 +18,7 @@ foreach ($modelosDetalhados as $idModelo => $modelo):
         'name_prefix' => "models[{$idModelo}]",
         'html_id_prefix' => "unit_{$idModelo}",
         'data_units_model' => $idModelo,
-        'hidden' => true,
+        'hidden' => (string) $idModelo !== $formModelo,
         'enforce_required' => false,
         'unit_fields' => $unitFields,
         'record_fields' => $recordFields,

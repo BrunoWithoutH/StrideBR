@@ -1,5 +1,6 @@
 #!/usr/bin/env python3
 from pathlib import Path
+from browser_support import browser_executable
 import sys
 try:
     from playwright.sync_api import sync_playwright
@@ -16,7 +17,7 @@ TR={
 }
 DATA={'id':'a','titulo':'Corrida à noite','modalidade':'Corrida','modalidade_slug':'corrida','metricas':[{'key':'distance','rotulo':'Distância','valor':'4,37 km'},{'key':'duration','rotulo':'Duração','valor':'32:04'},{'key':'pace','rotulo':'Ritmo','valor':'7:20/km'},{'key':'elevation','rotulo':'Elevação','valor':'26,2 m'}],'geojson':{'type':'LineString','coordinates':[[-53.4,-27.36],[-53.399,-27.359],[-53.397,-27.361]]}}
 with sync_playwright() as p:
-    browser=p.chromium.launch(headless=True,executable_path='/usr/bin/chromium',args=['--no-sandbox'])
+    browser=p.chromium.launch(headless=True,executable_path=browser_executable(),args=['--no-sandbox'])
     page=browser.new_page(viewport={'width':1280,'height':900}); errors=[]; page.on('pageerror',lambda e:errors.append(str(e)))
     page.set_content(HTML,wait_until='domcontentloaded')
     page.evaluate('(tr)=>{window.__STRIDEBR_SHARE_TEST_HOOKS__=true;window.StrideBRI18n={locale:"pt-BR",t:(k,v={},f=null)=>tr[k]||f||k,number:(v,d=0)=>Number(v).toLocaleString("pt-BR",{minimumFractionDigits:d,maximumFractionDigits:d}),sport:(_s,f)=>f};window.StrideBRBasemaps={share:{available:()=>false}}}',TR)

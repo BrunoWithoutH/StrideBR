@@ -6,7 +6,8 @@
         const encoded = String(script?.dataset.dictionary || '')
         if (encoded) {
             const binary = atob(encoded)
-            const bytes = Uint8Array.from(binary, char => char.charCodeAt(0))
+            const bytes = new Uint8Array(binary.length)
+            for (let index = 0; index < binary.length; index += 1) bytes[index] = binary.charCodeAt(index)
             dictionary = JSON.parse(new TextDecoder().decode(bytes)) || {}
         }
     } catch (_) { dictionary = {} }
@@ -27,11 +28,15 @@
 
     const replace = (text, values = {}) => Object.entries(values || {}).reduce((result, [key, value]) => result.split(`{${key}}`).join(String(value ?? '')), String(text ?? ''))
     const t = (key, values = {}, fallback = null) => replace(dictionary[key] ?? fallback ?? key, values)
+    const numberFormatters = new Map()
     const number = (value, decimals = 0, trimZeros = false) => {
         const numeric = Number(value)
         if (!Number.isFinite(numeric)) return ''
+        if (decimals === 0 && Number.isInteger(numeric) && numeric >= 0 && numeric < 1000 && !Object.is(numeric, -0)) return String(numeric)
         const options = {minimumFractionDigits: Math.max(0, decimals), maximumFractionDigits: Math.max(0, decimals)}
-        let formatted = new Intl.NumberFormat(locale === 'en' ? 'en-US' : 'pt-BR', options).format(numeric)
+        const key = options.minimumFractionDigits
+        if (!numberFormatters.has(key)) numberFormatters.set(key, new Intl.NumberFormat(localeTag, options))
+        let formatted = numberFormatters.get(key).format(numeric)
         if (trimZeros && decimals > 0) {
             const decimal = locale === 'en' ? '.' : ','
             formatted = formatted.replace(new RegExp(`${decimal}0+$`), '').replace(new RegExp(`(${decimal}\\d*?)0+$`), '$1')

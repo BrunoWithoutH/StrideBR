@@ -1122,9 +1122,16 @@ document.addEventListener('DOMContentLoaded', () => window.StrideBRSportPickerIn
 (() => {
     let locked = false;
     let scrollY = 0;
+    let dialogs = [];
+    let scheduled = false;
+    const candidates = '[aria-modal="true"], dialog';
+    const refresh = () => { dialogs = [...document.querySelectorAll(candidates)]; };
     const sync = () => {
-        const visible = [...document.querySelectorAll('[aria-modal="true"], dialog[open]')]
-            .some(dialog => dialog.getClientRects().length > 0 && getComputedStyle(dialog).visibility !== 'hidden' && !dialog.closest('details:not([open])'));
+        const visible = dialogs.some(dialog => dialog.isConnected
+            && dialog.matches('[aria-modal="true"], dialog[open]')
+            && !dialog.closest('[hidden], details:not([open])')
+            && getComputedStyle(dialog).visibility !== 'hidden'
+            && dialog.getClientRects().length > 0);
         if (visible === locked) return;
         locked = visible;
         if (locked) {
@@ -1138,7 +1145,28 @@ document.addEventListener('DOMContentLoaded', () => window.StrideBRSportPickerIn
         }
     };
     document.addEventListener('DOMContentLoaded', () => {
-        new MutationObserver(sync).observe(document.body, {subtree:true, childList:true, attributes:true, attributeFilter:['hidden','open','class','aria-modal']});
-        sync();
+        refresh();
+        const schedule = () => {
+            if (scheduled) return;
+            scheduled = true;
+            requestAnimationFrame(() => { scheduled = false; sync(); });
+        };
+        new MutationObserver(records => {
+            let changed = false;
+            let discover = false;
+            for (const record of records) {
+                if (record.type === 'attributes') {
+                    if (record.attributeName === 'aria-modal') discover = changed = true;
+                    else if (dialogs.some(dialog => record.target === dialog || record.target.contains(dialog))) changed = true;
+                } else {
+                    if (dialogs.some(dialog => record.target === dialog)) changed = true;
+                    const nodes = [...record.addedNodes, ...record.removedNodes];
+                    if (nodes.some(node => node instanceof Element && (node.matches(candidates) || node.querySelector(candidates)))) discover = changed = true;
+                }
+            }
+            if (discover) refresh();
+            if (changed) schedule();
+        }).observe(document.body, {subtree:true, childList:true, attributes:true, attributeFilter:['hidden','open','class','aria-modal']});
+        schedule();
     });
 })();
