@@ -12,12 +12,14 @@ const stridebrInitActivityExchange = () => {
     const selectAllButton = page.querySelector('[data-import-select-all]')
     const closeSelectedButton = page.querySelector('[data-import-close-selected]')
     const importSelectedButton = page.querySelector('[data-import-selected]')
+    const exportResults = page.querySelector('[data-exchange-export-results]')
     const csrf = page.dataset.csrfToken || ''
     let modalities = []
     let routeTargets = null
     let routeTargetsPromise = null
     const uploadQueue = []
     let activeUploads = 0
+    let exportRefresh = 0
     try { modalities = JSON.parse(document.getElementById('activity-import-modalities')?.textContent || '[]') } catch (_) {}
 
     const hasNumber = value => value !== null && value !== undefined && value !== '' && Number.isFinite(Number(value))
@@ -67,9 +69,28 @@ const stridebrInitActivityExchange = () => {
             }
         } catch (_) {}
     }
+    const refreshExportResults = async () => {
+        if (!exportResults?.isConnected) return
+        const refresh = ++exportRefresh
+        const url = new URL(page.dataset.exchangeUrl, window.location.origin)
+        url.searchParams.set('fragment', 'export-results')
+        try {
+            const response = await (window.StrideBRNet?.fetch || fetch)(url, {credentials: 'same-origin', cache: 'no-store', headers: {'Accept': 'text/html'}}, 10000)
+            if (!response.ok) throw new Error()
+            const html = new DOMParser().parseFromString(await response.text(), 'text/html')
+            const results = html.querySelector('[data-exchange-export-results]')
+            if (!results) throw new Error()
+            if (refresh === exportRefresh && exportResults.isConnected) exportResults.replaceChildren(...results.childNodes)
+        } catch (_) {
+            if (refresh === exportRefresh && exportResults.isConnected) {
+                window.StrideBRUI?.notify(t('exchange.export_refresh_error', {}, 'Could not update the export list.'), 'warning')
+            }
+        }
+    }
     const notifyActivityImports = results => {
         const items = (Array.isArray(results) ? results : [results]).filter(result => result?.idregistro)
         if (!items.length) return
+        refreshExportResults()
         invalidateActivityHistoryCache()
         try {
             const previous = JSON.parse(sessionStorage.getItem(pendingHistoryRefreshKey) || 'null')

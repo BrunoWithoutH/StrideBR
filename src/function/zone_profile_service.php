@@ -147,7 +147,7 @@ function zoneProfileResolve(PDO $pdo, string $userId, string $type, string $spor
     return is_string($id) && $id !== '' ? zoneProfileGet($pdo, $userId, $id) : null;
 }
 
-function zoneProfileDistribution(array $samples, array $profile, string $field, string $mode = 'time'): array
+function zoneProfileDistribution(array $intervals, array $profile, string $field): array
 {
     $zones = $profile['zones'] ?? [];
     if (!is_array($zones) || $zones === []) return [];
@@ -155,31 +155,31 @@ function zoneProfileDistribution(array $samples, array $profile, string $field, 
     foreach ($zones as $zone) $totals[$zone['code']] = ['code' => $zone['code'], 'label' => $zone['label'], 'time_s' => 0.0, 'distance_m' => 0.0, 'percentage' => 0.0];
     $observedTime = 0.0;
     $observedDistance = 0.0;
-    for ($i = 1; $i < count($samples); $i++) {
-        $previous = $samples[$i - 1];
-        $current = $samples[$i];
-        if (!is_numeric($previous[$field] ?? null) || !is_numeric($current[$field] ?? null)) continue;
-        $value = ((float) $previous[$field] + (float) $current[$field]) / 2.0;
-        $zoneCode = null;
-        foreach ($zones as $zone) {
+    $measuredTime = 0.0;
+    $lastZone = array_key_last($zones);
+    foreach ($intervals as $interval) {
+        $value = activityStreamFinite($interval[$field] ?? null);
+        $timeDelta = (float) $interval['moving_s'];
+        if ($value === null || $timeDelta <= 0) continue;
+        $value = round($value, 9);
+        $measuredTime += $timeDelta;
+        foreach ($zones as $index => $zone) {
             $min = $zone['min'];
             $max = $zone['max'];
-            if (($min === null || $value >= (float) $min) && ($max === null || $value < (float) $max)) { $zoneCode = $zone['code']; break; }
+            if ($min !== null && $value < (float) $min) continue;
+            if ($max !== null && ($value > (float) $max || ($index !== $lastZone && $value === (float) $max))) continue;
+            $distanceDelta = (float) ($interval['distance_m'] ?? 0);
+            $totals[$zone['code']]['time_s'] += $timeDelta;
+            $totals[$zone['code']]['distance_m'] += $distanceDelta;
+            $observedTime += $timeDelta;
+            $observedDistance += $distanceDelta;
+            break;
         }
-        if ($zoneCode === null) continue;
-        $timeDelta = max(0.0, ((float) ($current['moving_ms'] ?? $current['elapsed_ms']) - (float) ($previous['moving_ms'] ?? $previous['elapsed_ms'])) / 1000.0);
-        $distanceDelta = is_numeric($previous['distance_m'] ?? null) && is_numeric($current['distance_m'] ?? null) ? max(0.0, (float) $current['distance_m'] - (float) $previous['distance_m']) : 0.0;
-        if ($timeDelta > 30) continue;
-        $totals[$zoneCode]['time_s'] += $timeDelta;
-        $totals[$zoneCode]['distance_m'] += $distanceDelta;
-        $observedTime += $timeDelta;
-        $observedDistance += $distanceDelta;
     }
     foreach ($totals as &$zone) {
-        $denominator = $mode === 'distance' ? $observedDistance : $observedTime;
-        $numerator = $mode === 'distance' ? $zone['distance_m'] : $zone['time_s'];
-        $zone['percentage'] = $denominator > 0 ? $numerator / $denominator * 100.0 : 0.0;
+        $zone['percentage'] = $observedTime > 0 ? $zone['time_s'] / $observedTime * 100.0 : 0.0;
     }
     unset($zone);
-    return ['profile' => ['id' => $profile['id'], 'name' => $profile['name'], 'unit' => $profile['unit']], 'observed_time_s' => $observedTime, 'observed_distance_m' => $observedDistance, 'zones' => array_values($totals)];
+    $status = $observedTime > 0 ? 'available' : ($measuredTime > 0 ? 'outside_profile' : 'insufficient_data');
+    return ['profile' => ['id' => $profile['id'], 'name' => $profile['name'], 'unit' => $profile['unit']], 'status' => $status, 'observed_time_s' => $observedTime, 'observed_distance_m' => $observedDistance, 'zones' => array_values($totals)];
 }

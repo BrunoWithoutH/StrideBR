@@ -8676,6 +8676,9 @@ document.addEventListener('DOMContentLoaded', () => {
     window.addEventListener('stridebr:activity-imported', event => {
         const ids = Array.isArray(event?.detail?.ids) ? event.detail.ids : []
         ids.forEach(id => { if (id) pendingImportedActivityIds.add(String(id)) })
+        for (const key of activityToolCache.keys()) {
+            if (key.startsWith('exchange:')) activityToolCache.delete(key)
+        }
         try { sessionStorage.removeItem(PENDING_IMPORT_REFRESH_KEY) } catch (_) {}
         clearHistoryCache()
         window.clearTimeout(importedHistoryRefreshTimer)

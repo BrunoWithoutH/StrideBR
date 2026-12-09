@@ -1923,6 +1923,7 @@ return [
     'activity.camera_help' => 'Abra a câmera para usar a foto no cartão.',
     'exchange.no_export_activity' => 'Nenhuma atividade para exportar.',
     'exchange.no_export_activity_help' => 'Registre uma atividade ou importe um arquivo esportivo para ela aparecer aqui.',
+    'exchange.export_refresh_error' => 'Não foi possível atualizar a lista de exportação.',
 
     'schedule.imported_name' => 'Cronograma importado',
     'schedule.not_found' => 'Cronograma não encontrado.',
@@ -3927,6 +3928,8 @@ return [
     'zones.help_two' => 'Podem existir perfis de frequência cardíaca e ritmo conforme os dados disponíveis.',
     'zones.help_three' => 'O StrideBR usa os limites configurados por você. Alterar o perfil pode mudar a distribuição exibida.',
     'zones.setup_help' => 'Configure limites manuais para analisar a distribuição desta atividade.',
+    'zones.insufficient_data' => 'Amostras insuficientes para calcular o tempo nestas zonas.',
+    'zones.outside_profile' => 'As amostras ficaram fora das faixas do perfil.',
     'library.review_names' => 'Revisar nomes',
     'library.safe_correction' => 'Correção segura',
     'library.suggestion' => 'Sugestão',

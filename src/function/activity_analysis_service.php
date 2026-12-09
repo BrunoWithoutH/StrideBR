@@ -3,6 +3,7 @@
 declare(strict_types=1);
 
 const ACTIVITY_ANALYSIS_VERSION = 1;
+const ACTIVITY_ANALYSIS_ZONES_REVISION = 2;
 const ACTIVITY_ANALYSIS_EVEN_THRESHOLD_PERCENT = 2.0;
 const ACTIVITY_ANALYSIS_STRONG_FINISH_THRESHOLD_PERCENT = 3.0;
 const ACTIVITY_ANALYSIS_VARIABILITY_HIGH_PERCENT = 10.0;
@@ -234,7 +235,7 @@ function activityAnalysisBestEfforts(array $samples, array $owner): array
     return $efforts;
 }
 
-function activityAnalysisHeartRate(PDO $pdo, string $userId, array $owner, array $samples, array $intervals): ?array
+function activityAnalysisHeartRate(array $owner, array $samples, array $intervals, ?array $zones): ?array
 {
     $hrValues = array_values(array_filter(array_map(static fn(array $sample): mixed => $sample['heart_rate_bpm'] ?? null, $samples), 'is_numeric'));
     if ($hrValues === []) return null;
@@ -252,8 +253,6 @@ function activityAnalysisHeartRate(PDO $pdo, string $userId, array $owner, array
     $half = $distance !== null ? $distance / 2.0 : null;
     $firstHalfHr = $half !== null ? activityAnalysisWeightedAverage($intervals, 'heart_rate_bpm', static fn(array $interval): bool => is_numeric($interval['mid_distance_m'] ?? null) && (float) $interval['mid_distance_m'] <= $half) : null;
     $secondHalfHr = $half !== null ? activityAnalysisWeightedAverage($intervals, 'heart_rate_bpm', static fn(array $interval): bool => is_numeric($interval['mid_distance_m'] ?? null) && (float) $interval['mid_distance_m'] > $half) : null;
-    $profile = zoneProfileResolve($pdo, $userId, 'heart_rate', (string) $owner['idmodalidade']);
-    $zones = $profile !== null ? zoneProfileDistribution($samples, $profile, 'heart_rate_bpm', 'time') : null;
     $decoupling = null;
     $movingTotal = activityAnalysisMovingTotal($samples) ?? 0.0;
     if ($coverage >= ACTIVITY_ANALYSIS_HR_COVERAGE_MIN_PERCENT && $movingTotal >= ACTIVITY_ANALYSIS_DECOUPLING_MIN_DURATION_S && $distance !== null && $distance >= ACTIVITY_ANALYSIS_DECOUPLING_MIN_DISTANCE_M && activityAnalysisBehavior($owner) === 'pace' && $half !== null) {
@@ -270,20 +269,6 @@ function activityAnalysisHeartRate(PDO $pdo, string $userId, array $owner, array
         }
     }
     return ['average_bpm' => $average, 'max_bpm' => max(array_map('floatval', $hrValues)), 'min_bpm' => min(array_map('floatval', $hrValues)), 'coverage_percent' => $coverage, 'observed_time_s' => $covered, 'first_half_bpm' => $firstHalfHr, 'second_half_bpm' => $secondHalfHr, 'trend_bpm' => $firstHalfHr !== null && $secondHalfHr !== null ? $secondHalfHr - $firstHalfHr : null, 'zones' => $zones, 'decoupling' => $decoupling];
-}
-
-function activityAnalysisPaceZones(PDO $pdo, string $userId, array $owner, array $samples): ?array
-{
-    if (activityAnalysisBehavior($owner) !== 'pace') return null;
-    $profile = zoneProfileResolve($pdo, $userId, 'pace', (string) $owner['idmodalidade']);
-    if ($profile === null) return null;
-    $withPace = [];
-    foreach ($samples as $sample) {
-        $copy = $sample;
-        $copy['pace_s_per_km'] = is_numeric($sample['speed_mps'] ?? null) && (float) $sample['speed_mps'] > 0 ? 1000.0 / (float) $sample['speed_mps'] : null;
-        $withPace[] = $copy;
-    }
-    return zoneProfileDistribution($withPace, $profile, 'pace_s_per_km', 'time');
 }
 
 function activityAnalysisElevation(array $samples): ?array
@@ -385,7 +370,7 @@ function activityAnalysisFingerprint(PDO $pdo, string $userId, string $activityI
     $bundleRow = $bundle->fetch() ?: [];
     $zones = $pdo->prepare('SELECT idprofile,data_atualizacao FROM zone_profiles WHERE idusuario=:user AND is_default=TRUE AND (idmodalidade=:sport OR idmodalidade IS NULL) ORDER BY idprofile');
     $zones->execute([':user' => $userId, ':sport' => $owner['idmodalidade']]);
-    return hash('sha256', json_encode(['version' => ACTIVITY_ANALYSIS_VERSION, 'activity' => $activityId, 'status' => $owner['status'], 'bundle' => $bundleRow, 'zones' => $zones->fetchAll()], JSON_UNESCAPED_SLASHES | JSON_THROW_ON_ERROR));
+    return hash('sha256', json_encode(['version' => ACTIVITY_ANALYSIS_VERSION, 'zones_revision' => ACTIVITY_ANALYSIS_ZONES_REVISION, 'activity' => $activityId, 'status' => $owner['status'], 'bundle' => $bundleRow, 'zones' => $zones->fetchAll()], JSON_UNESCAPED_SLASHES | JSON_THROW_ON_ERROR));
 }
 
 function activityAnalysisCompute(PDO $pdo, string $userId, string $activityId, bool $force = false): array
@@ -405,13 +390,17 @@ function activityAnalysisCompute(PDO $pdo, string $userId, string $activityId, b
     }
     $samples = $stored['samples'];
     $intervals = activityAnalysisIntervals($samples);
+    $behavior = activityAnalysisBehavior($owner);
+    $sportId = (string) $owner['idmodalidade'];
+    $hrProfile = zoneProfileResolve($pdo, $userId, 'heart_rate', $sportId);
+    $paceProfile = $behavior === 'pace' ? zoneProfileResolve($pdo, $userId, 'pace', $sportId) : null;
+    $hrZones = $hrProfile !== null ? zoneProfileDistribution($intervals, $hrProfile, 'heart_rate_bpm') : null;
+    $paceZones = $paceProfile !== null ? zoneProfileDistribution($intervals, $paceProfile, 'pace_s_per_km') : null;
     $pacing = activityAnalysisPacing($owner, $samples, $intervals);
-    $heartRate = activityAnalysisHeartRate($pdo, $userId, $owner, $samples, $intervals);
-    $paceZones = activityAnalysisPaceZones($pdo, $userId, $owner, $samples);
+    $heartRate = activityAnalysisHeartRate($owner, $samples, $intervals, $hrZones);
     $elevation = activityAnalysisElevation($samples);
     $cadence = activityAnalysisCadence($owner, $samples, $intervals);
     $power = activityAnalysisPower($samples, $intervals);
-    $behavior = activityAnalysisBehavior($owner);
     $rolling = [];
     if (in_array($behavior, ['pace','speed','pace_100m'], true)) {
         foreach ([30,60] as $window) {
@@ -428,6 +417,7 @@ function activityAnalysisCompute(PDO $pdo, string $userId, string $activityId, b
         'rolling' => $rolling,
         'best_efforts' => activityAnalysisBestEfforts($samples, $owner),
         'heart_rate' => $heartRate,
+        'heart_rate_zones' => $hrZones,
         'pace_zones' => $paceZones,
         'elevation' => $elevation,
         'cadence' => $cadence,

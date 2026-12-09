@@ -5,6 +5,29 @@ declare(strict_types=1);
 require_once dirname(__DIR__, 2) . '/src/function/api_v1.php';
 
 return function (PDO $pdo): void {
+    $boundaryProfile = ['id' => 'test', 'name' => 'Ritmo', 'unit' => 's_per_km', 'zones' => [
+        ['code' => 'Z1', 'label' => null, 'min' => 240, 'max' => 360],
+        ['code' => 'Z2', 'label' => null, 'min' => 360, 'max' => 540],
+    ]];
+    $boundaries = activityAnalysisIntervals([
+        ['elapsed_ms' => 0, 'distance_m' => 0],
+        ['elapsed_ms' => 48000, 'distance_m' => 200],
+        ['elapsed_ms' => 138000, 'distance_m' => 450],
+        ['elapsed_ms' => 246000, 'distance_m' => 650],
+    ]);
+    $boundaryZones = zoneProfileDistribution($boundaries, $boundaryProfile, 'pace_s_per_km');
+    AlphaTest::same('available', $boundaryZones['status'], 'Intervalos válidos acima de 30 s devem ser classificados');
+    AlphaTest::same([48.0, 198.0], array_column($boundaryZones['zones'], 'time_s'), 'Limite compartilhado pertence à zona seguinte e o máximo final é inclusivo');
+    $outside = zoneProfileDistribution([['pace_s_per_km' => 541, 'moving_s' => 100]], $boundaryProfile, 'pace_s_per_km');
+    AlphaTest::same('outside_profile', $outside['status'], 'Amostra fora das faixas deve ter estado próprio');
+    $invalidIntervals = activityAnalysisIntervals([
+        ['elapsed_ms' => 0, 'moving_ms' => 0, 'distance_m' => 0],
+        ['elapsed_ms' => 100000, 'moving_ms' => 100000, 'distance_m' => 250, 'gap_before_ms' => 100000],
+        ['elapsed_ms' => 221000, 'moving_ms' => 221000, 'distance_m' => 500],
+        ['elapsed_ms' => 251000, 'moving_ms' => 221000, 'distance_m' => 500],
+    ]);
+    AlphaTest::same('insufficient_data', zoneProfileDistribution($invalidIntervals, $boundaryProfile, 'pace_s_per_km')['status'], 'Pausas e lacunas não devem gerar tempo em zona');
+
     $owner = alphaTestUser($pdo, 'streams-pacer-owner');
     $other = alphaTestUser($pdo, 'streams-pacer-other');
     $today = new DateTimeImmutable('today', new DateTimeZone('America/Sao_Paulo'));
@@ -144,6 +167,15 @@ return function (PDO $pdo): void {
     AlphaTest::assert(count($analysis['best_efforts']) >= 3, 'Best efforts locais devem existir sem virar PB global');
     $cached = activityAnalysisCompute($pdo, $owner, $activityId, false);
     AlphaTest::same(true, $cached['cache']['hit'], 'Analysis recompute idempotente deve usar cache quando fingerprint não muda');
+    $ownerData = activityStreamOwner($pdo, $owner, $activityId);
+    $bundleStmt = $pdo->prepare('SELECT payload_hash,data_atualizacao FROM activity_stream_bundles WHERE idregistro=:id');
+    $bundleStmt->execute([':id' => $activityId]);
+    $zonesStmt = $pdo->prepare('SELECT idprofile,data_atualizacao FROM zone_profiles WHERE idusuario=:user AND is_default=TRUE AND (idmodalidade=:sport OR idmodalidade IS NULL) ORDER BY idprofile');
+    $zonesStmt->execute([':user' => $owner, ':sport' => $ownerData['idmodalidade']]);
+    $oldInput = ['version' => 1, 'activity' => $activityId, 'status' => $ownerData['status'], 'bundle' => $bundleStmt->fetch(), 'zones' => $zonesStmt->fetchAll()];
+    $oldHash = hash('sha256', json_encode($oldInput, JSON_UNESCAPED_SLASHES | JSON_THROW_ON_ERROR));
+    $pdo->prepare('UPDATE activity_analysis_cache SET input_fingerprint=:hash WHERE idregistro=:id')->execute([':hash' => $oldHash, ':id' => $activityId]);
+    AlphaTest::same(false, activityAnalysisCompute($pdo, $owner, $activityId)['cache']['hit'], 'Cache anterior à correção de zonas deve ser recalculado');
 
     $shortActivity = $create($pdo, $owner, 'corrida', 'HR coverage baixa');
     activityStreamSaveBundle($pdo, $owner, (string) $shortActivity['id'], ['schema_version' => 1, 'samples' => [

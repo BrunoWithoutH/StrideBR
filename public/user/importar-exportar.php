@@ -8,16 +8,6 @@ $idUsuario = stridebr_require_login();
 require_once dirname(__DIR__, 2) . '/src/config/pg_config.php';
 require_once dirname(__DIR__, 2) . '/src/function/atividade_modelo.php';
 
-$catalogo = atividadeListarCatalogo($pdo, $idUsuario);
-$modalidades = [];
-foreach ($catalogo as $modalidade) {
-    if (empty($modalidade['modelos'])) continue;
-    $modalidades[] = [
-        'slug' => (string) $modalidade['slug'],
-        'name' => stridebr_sport_name((string) $modalidade['slug'], (string) $modalidade['nome']),
-        'category' => (string) ($modalidade['categoria'] ?? ''),
-    ];
-}
 $exchangeSchemaReady = (int) $pdo->query("SELECT CASE WHEN to_regclass('stridebr.atividade_importacoes') IS NULL THEN 0 ELSE 1 END")->fetchColumn() === 1;
 if ($exchangeSchemaReady) {
     $recordsStmt = $pdo->prepare("SELECT ra.idregistro, ra.titulo, ra.data_inicio, m.nome AS modalidade_nome, m.slug AS modalidade_slug,
@@ -52,6 +42,27 @@ if ($exchangeSchemaReady) {
     $recordsStmt->execute([':usuario' => $idUsuario]);
 }
 $registros = $recordsStmt->fetchAll();
+$exportResults = dirname(__DIR__, 2) . '/src/layout/activity_exchange_export_results.php';
+if (($_GET['fragment'] ?? '') === 'export-results') {
+    header('Cache-Control: private, no-store');
+    require $exportResults;
+    exit;
+}
+$exchangeUrl = '/user/importar-exportar.php';
+if ($_GET !== []) {
+    $exchangeUrl .= '?' . http_build_query($_GET, '', '&', PHP_QUERY_RFC3986);
+}
+
+$catalogo = atividadeListarCatalogo($pdo, $idUsuario);
+$modalidades = [];
+foreach ($catalogo as $modalidade) {
+    if (empty($modalidade['modelos'])) continue;
+    $modalidades[] = [
+        'slug' => (string) $modalidade['slug'],
+        'name' => stridebr_sport_name((string) $modalidade['slug'], (string) $modalidade['nome']),
+        'category' => (string) ($modalidade['categoria'] ?? ''),
+    ];
+}
 ?>
 <!DOCTYPE html>
 <html lang="<?php echo function_exists('stridebr_html_lang') ? stridebr_e(stridebr_html_lang()) : 'pt-BR'; ?>">
@@ -69,7 +80,7 @@ $registros = $recordsStmt->fetchAll();
 <body>
 <div class="container-fluid">
     <?php require dirname(__DIR__, 2) . '/src/layout/header.php'; ?>
-    <main class="main-content exchange-page" data-exchange-page data-csrf-token="<?php echo stridebr_e(stridebr_csrf_token()); ?>">
+    <main class="main-content exchange-page" data-exchange-page data-exchange-url="<?php echo stridebr_e($exchangeUrl); ?>" data-csrf-token="<?php echo stridebr_e(stridebr_csrf_token()); ?>">
         <header class="exchange-heading">
             <div>
                 <a href="/user/atividades.php" class="exchange-back context-back-button" data-safe-back><span aria-hidden="true">←</span><span><?php echo stridebr_e(stridebr_t('activity.summary.activities')); ?></span></a>
@@ -107,32 +118,7 @@ $registros = $recordsStmt->fetchAll();
             <div class="exchange-card-heading">
                 <div><h2><?php echo stridebr_e(stridebr_t('exchange.export_activities')); ?></h2></div>
             </div>
-            <?php if ($registros === []): ?>
-                <div class="exchange-empty"><strong><?php echo stridebr_e(stridebr_t('exchange.no_export_activity')); ?></strong><p><?php echo stridebr_e(stridebr_t('exchange.no_export_activity_help')); ?></p><div class="exchange-empty-actions"><a class="primary-button" href="/user/atividades.php?new=1"><?php echo stridebr_e(stridebr_t('progress.log_activity')); ?></a><a class="secondary-button" href="#importar"><?php echo stridebr_e(stridebr_t('schedule.import_file')); ?></a></div></div>
-            <?php else: ?>
-                <div class="exchange-export-list">
-                    <?php foreach ($registros as $registro):
-                        $id = (string) $registro['idregistro'];
-                        $hasRoute = stridebr_db_bool($registro['rota_disponivel'] ?? false) || stridebr_db_bool($registro['rota_importada_disponivel'] ?? false);
-                        $date = new DateTimeImmutable((string) $registro['data_inicio']);
-                    ?>
-                    <article class="exchange-export-row">
-                        <div class="exchange-export-main">
-                            <strong data-user-content><?php echo stridebr_e((string) ($registro['titulo'] ?: stridebr_sport_name((string) ($registro['modalidade_slug'] ?? ''), (string) $registro['modalidade_nome']))); ?></strong>
-                            <span><?php echo stridebr_e(stridebr_sport_name((string) ($registro['modalidade_slug'] ?? ''), (string) $registro['modalidade_nome'])); ?> · <?php echo stridebr_e(stridebr_format_datetime_short($date)); ?></span>
-                        </div>
-                        <div class="exchange-export-actions">
-                            <?php if ($hasRoute): ?><a href="/user/exportar-atividade.php?id=<?php echo rawurlencode($id); ?>&format=gpx">Exportar GPX</a><?php endif; ?>
-                            <a href="/user/exportar-atividade.php?id=<?php echo rawurlencode($id); ?>&format=tcx">Exportar TCX</a>
-                            <a href="/user/exportar-atividade.php?id=<?php echo rawurlencode($id); ?>&format=json">Exportar JSON</a>
-                            <?php if (stridebr_db_bool($registro['original_disponivel'] ?? false)): ?>
-                                <a class="is-source" href="/user/exportar-atividade.php?id=<?php echo rawurlencode($id); ?>&format=original"><?php echo stridebr_e(stridebr_t('exchange.original')); ?> <?php echo strtoupper(stridebr_e((string) ($registro['formato'] ?? ''))); ?></a>
-                            <?php endif; ?>
-                        </div>
-                    </article>
-                    <?php endforeach; ?>
-                </div>
-            <?php endif; ?>
+            <?php require $exportResults; ?>
         </section>
     </main>
 </div>

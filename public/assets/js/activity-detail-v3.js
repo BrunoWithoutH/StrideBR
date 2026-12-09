@@ -445,7 +445,14 @@
     }
     const zoneBlock = (title,distribution,unit) => {
         if(!distribution?.zones?.length)return ''
-        return `<section class="activity-v3-zone-block"><div class="activity-v3-section-head"><div><span>${escapeHtml(title)}</span><strong>${escapeHtml(distribution.profile?.name || 'Perfil configurado')}</strong></div></div><div class="activity-v3-zones">${distribution.zones.map(zone=>`<div><span><b>${escapeHtml(zone.code || zone.label || 'Zona')}</b><small>${escapeHtml(duration(zone.time_s || 0))}${zone.distance_m?` · ${escapeHtml(distance(zone.distance_m))}`:''}</small></span><i><em style="width:${Math.max(0,Math.min(100,Number(zone.percentage)||0))}%"></em></i><strong>${escapeHtml(number(zone.percentage,1))}%</strong></div>`).join('')}</div>${unit?`<small class="activity-v3-zone-unit">Unidade do perfil: ${escapeHtml(unit)}</small>`:''}</section>`
+        const heading=`<div class="activity-v3-section-head"><div><span>${escapeHtml(title)}</span><strong>${escapeHtml(distribution.profile?.name || 'Perfil configurado')}</strong></div></div>`
+        if(!(Number(distribution.observed_time_s)>0)) {
+            const message=distribution.status==='outside_profile'
+                ? t('zones.outside_profile','As amostras ficaram fora das faixas do perfil.')
+                : t('zones.insufficient_data','Amostras insuficientes para calcular o tempo nestas zonas.')
+            return `<section class="activity-v3-zone-block">${heading}<p class="activity-v3-notes">${escapeHtml(message)}</p></section>`
+        }
+        return `<section class="activity-v3-zone-block">${heading}<div class="activity-v3-zones">${distribution.zones.map(zone=>`<div><span><b>${escapeHtml(zone.code || zone.label || 'Zona')}</b><small>${escapeHtml(duration(zone.time_s || 0))}${zone.distance_m?` · ${escapeHtml(distance(zone.distance_m))}`:''}</small></span><i><em style="width:${Math.max(0,Math.min(100,Number(zone.percentage)||0))}%"></em></i><strong>${escapeHtml(number(zone.percentage,1))}%</strong></div>`).join('')}</div>${unit?`<small class="activity-v3-zone-unit">Unidade do perfil: ${escapeHtml(unit)}</small>`:''}</section>`
     }
     const getAnalysis = state => {
         if(!state.analysisPromise) state.analysisPromise=requestData(state,'analysis',`/api/atividade-analysis.php?id=${encodeURIComponent(state.activity.id)}`).catch(error=>{state.analysisPromise=null;throw error})
@@ -458,7 +465,7 @@
     const loadZones = async (state,panel) => {
         try {
             const analysis=await getAnalysis(state)
-            const hr=zoneBlock('Zonas de frequência cardíaca',analysis.heart_rate?.zones,'bpm')
+            const hr=zoneBlock('Zonas de frequência cardíaca',analysis.heart_rate_zones ?? analysis.heart_rate?.zones,'bpm')
             const paceZones=zoneBlock('Zonas de pace',analysis.pace_zones,'s/km')
             panel.innerHTML=hr+paceZones ? `<div class="activity-v3-zone-actions"><button type="button" class="activity-secondary-button" data-zones-help>ⓘ ${escapeHtml(t('zones.help_title','Como funcionam as zonas?'))}</button><a class="activity-secondary-button" href="/user/zonas.php?return_to=${encodeURIComponent(location.pathname + location.search)}">${escapeHtml(t('zones.configure','Configurar zonas'))}</a></div>${hr}${paceZones}` : `<div class="activity-v3-empty"><strong>${escapeHtml(t('zones.no_profile','Nenhum perfil de zonas configurado.'))}</strong><span>${escapeHtml(t('zones.setup_help','Configure limites manuais para analisar a distribuição desta atividade.'))}</span><a class="activity-primary-action" href="/user/zonas.php?return_to=${encodeURIComponent(location.pathname + location.search)}">${escapeHtml(t('zones.configure','Configurar zonas'))}</a></div>`
             panel.querySelector('[data-zones-help]')?.addEventListener('click',event=>{

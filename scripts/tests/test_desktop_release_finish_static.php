@@ -21,6 +21,7 @@ $trainerAsAthlete = $read('src/layout/trainer_as_athlete.php');
 $settings = $read('public/user/settings.php');
 $activitiesPage = $read('public/user/atividades.php');
 $exchangePage = $read('public/user/importar-exportar.php');
+$exchangeResults = $read('src/layout/activity_exchange_export_results.php');
 $activitiesJs = $read('public/assets/js/atividades.js');
 $activityDelete = $read('src/function/apagaratividade.php');
 $exerciseLibrary = $read('public/user/biblioteca.php');
@@ -86,7 +87,7 @@ $checks = [
     'legais atualizadas para a RC' => str_contains($terms, '30 de agosto de 2026') && str_contains($privacy, '9 de setembro de 2026') && str_contains($privacy, 'Analytics de produto') && str_contains($privacy, 'Aquisição e campanhas') && str_contains($privacy, 'trechos privados') && str_contains($cookies, 'Atribuição de campanhas') && str_contains($cookies, 'desligada por padrão'),
     'páginas públicas refletem estado atual' => str_contains($faq, 'cronograma sincronizado') && str_contains($roadmap, 'GPS') && str_contains($changelog, 'Release Candidate') && str_contains($about, 'gamificado'),
     'versões legais do ambiente estão alinhadas' => str_contains($env, 'STRIDEBR_TERMS_VERSION=2026-08-30-1') && str_contains($env, 'STRIDEBR_PRIVACY_VERSION=2026-09-01-1'),
-    'empty states úteis existem nas áreas novas' => str_contains($progress, "stridebr_t('progress.no_sport_in_period'") && str_contains($progress, "stridebr_t('progress.no_sport_data_yet'") && str_contains($progress, "stridebr_t('progress.view_all_history')") && str_contains($progress, "stridebr_t('progress.log_first_activity')") && str_contains($progress, '/user/importar-exportar.php#importar') && str_contains($activitiesPage, 'activity-empty-actions') && str_contains($activitiesPage, '/user/gravar-atividade.php') && str_contains($exchangePage, "stridebr_t('progress.log_activity')") && str_contains($trainerCoachAthlete, "stridebr_t('trainer.no_active_schedules')") && str_contains($trainerCoachOverview, "stridebr_t('trainer.workspace.no_attention')") && str_contains($trainerCoachLibrary, "stridebr_t('trainer.workspace.library_workouts_empty')"),
+    'empty states úteis existem nas áreas novas' => str_contains($progress, "stridebr_t('progress.no_sport_in_period'") && str_contains($progress, "stridebr_t('progress.no_sport_data_yet'") && str_contains($progress, "stridebr_t('progress.view_all_history')") && str_contains($progress, "stridebr_t('progress.log_first_activity')") && str_contains($progress, '/user/importar-exportar.php#importar') && str_contains($activitiesPage, 'activity-empty-actions') && str_contains($activitiesPage, '/user/gravar-atividade.php') && str_contains($exchangePage, 'activity_exchange_export_results.php') && str_contains($exchangeResults, "stridebr_t('progress.log_activity')") && str_contains($trainerCoachAthlete, "stridebr_t('trainer.no_active_schedules')") && str_contains($trainerCoachOverview, "stridebr_t('trainer.workspace.no_attention')") && str_contains($trainerCoachLibrary, "stridebr_t('trainer.workspace.library_workouts_empty')"),
 ];
 
 $failed = [];

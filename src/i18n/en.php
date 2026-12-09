@@ -1923,6 +1923,7 @@ return [
     'activity.camera_help' => 'Open the camera to use a photo on the card.',
     'exchange.no_export_activity' => 'No activities to export.',
     'exchange.no_export_activity_help' => 'Log an activity or import a sport file for it to appear here.',
+    'exchange.export_refresh_error' => 'Could not update the export list.',
 
     'schedule.imported_name' => 'Imported schedule',
     'schedule.not_found' => 'Schedule not found.',
@@ -3927,6 +3928,8 @@ return [
     'zones.help_two' => 'Heart-rate and pace profiles may be available depending on the data.',
     'zones.help_three' => 'StrideBR uses your configured limits. Changing a profile can change the distribution shown.',
     'zones.setup_help' => 'Configure manual limits to analyze this activity’s distribution.',
+    'zones.insufficient_data' => 'There are not enough samples to calculate time in these zones.',
+    'zones.outside_profile' => 'The samples fell outside the profile’s ranges.',
     'library.review_names' => 'Review names',
     'library.safe_correction' => 'Safe correction',
     'library.suggestion' => 'Suggestion',
