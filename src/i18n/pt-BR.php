@@ -4074,7 +4074,6 @@ return [
     'library.muscle' => 'Músculo',
     'library.equipment' => 'Equipamento',
     'library.tracking' => 'Registro',
-    'library.exercises_found' => '{count} exercícios',
     'library.aliases' => 'Aliases',
     'library.aliases_placeholder' => 'Um alias por linha',
     'library.invalid_equipment' => 'Equipamento inválido.',

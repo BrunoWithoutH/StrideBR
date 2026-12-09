@@ -4,16 +4,9 @@ declare(strict_types=1);
 
 function stridebr_build_identifier(): ?string
 {
-    $configured = trim((string) (getenv('STRIDEBR_BUILD') ?: ''));
-    if ($configured !== '') return substr($configured, 0, 80);
+    $file = dirname(__DIR__, 2) . '/.stridebr-revision';
+    if (!is_file($file)) return null;
 
-    $allowFile = strtolower(trim((string) (getenv('STRIDEBR_BUILD_FILE_FALLBACK') ?: '')));
-    if (in_array($allowFile, ['1', 'true', 'yes', 'on'], true)) {
-        $file = dirname(__DIR__, 2) . '/.stridebr-build';
-        if (is_file($file)) {
-            $value = trim((string) @file_get_contents($file));
-            if ($value !== '' && strlen($value) <= 80) return $value;
-        }
-    }
-    return null;
+    $revision = trim((string) file_get_contents($file));
+    return preg_match('/\A(?:[0-9a-f]{40}|[0-9a-f]{64})\z/', $revision) === 1 ? $revision : null;
 }

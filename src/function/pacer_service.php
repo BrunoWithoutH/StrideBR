@@ -2,6 +2,8 @@
 
 declare(strict_types=1);
 
+require_once __DIR__ . '/activity_stream_service.php';
+
 const PACER_PLAN_RULES_VERSION = 2;
 
 function pacerDefaultRules(): array

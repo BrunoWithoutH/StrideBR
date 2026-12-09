@@ -290,7 +290,7 @@ $nameReview = cronogramaRevisarNomesExercicios($pdo, $idUsuario);
                         <a class="secondary-button" href="/user/biblioteca.php?tab=exercicios"><?php echo stridebr_e(stridebr_t('common.clear')); ?></a>
                         <button type="button" class="secondary-button" data-open-name-review<?php echo $nameReview === [] ? ' hidden' : ''; ?>><?php echo stridebr_e(stridebr_t('library.review_names')); ?></button>
                     </form>
-                    <div class="exercise-library-summary"><strong><?php echo $exerciseTotal; ?></strong> <?php echo stridebr_e(stridebr_t('library.exercises_found')); ?></div>
+                    <div class="exercise-library-summary"><?php echo stridebr_e(stridebr_tn('library.exercises_count.one', 'library.exercises_count.other', $exerciseTotal)); ?></div>
                     <?php if ($exerciseResults === []): ?>
                         <section class="workout-library-empty content-card"><strong><?php echo stridebr_e(stridebr_t('library.empty')); ?></strong><?php if ($exerciseQuery !== '' || $exerciseSource !== 'all' || $exerciseMuscle !== '' || $exerciseEquipment !== '' || $exerciseTracking !== ''): ?><a class="secondary-button" href="/user/biblioteca.php?tab=exercicios"><?php echo stridebr_e(stridebr_t('common.clear')); ?></a><?php else: ?><button type="button" class="primary-button" data-new-exercise><?php echo stridebr_e(stridebr_t('library.create_exercise')); ?></button><?php endif; ?></section>
                     <?php else: ?>

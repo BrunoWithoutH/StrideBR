@@ -21,14 +21,16 @@ $competitions = $read('public/user/competicoes.php');
 $routes = $read('public/user/rotas.php');
 $pacer = $read('public/user/pacer.php');
 $pacerCss = $read('public/assets/css/pacer-web.css');
-$env = $read('.env.example');
+$dockerfile = $read('Dockerfile');
+$dockerignore = $read('.dockerignore');
 $deploy = $read('docs/DEPLOY_DOKPLOY.md');
 
-$assert(str_contains($build, "getenv('STRIDEBR_BUILD')") && str_contains($build, "STRIDEBR_BUILD_FILE_FALLBACK"), 'Build precisa ter env canônico e fallback de arquivo opt-in.');
+$assert(str_contains($build, '.stridebr-revision') && !str_contains($build, 'getenv('), 'A revisão servida precisa vir do artefato.');
 $assert(str_contains($app, 'stridebr_build_identifier()') && str_contains($api, 'stridebr_build_identifier()'), 'Web e API precisam compartilhar a mesma fonte de build.');
 $assert(!str_contains($app, '20260825-daily-use-polish'), 'Web não pode fingir build hardcoded quando identificador está ausente.');
 $assert(str_contains($footer, '$footerBuild !==') && str_contains($diagnostics, 'build não informado'), 'Footer/admin precisam lidar com build ausente sem mostrar identificador stale.');
-$assert(str_contains($env, 'STRIDEBR_BUILD_FILE_FALLBACK=false') && str_contains($deploy, 'Do not depend on `.stridebr-build` in Dokploy'), 'Deploy precisa documentar STRIDEBR_BUILD como fonte canônica.');
+$assert(str_contains($dockerfile, 'write-build-revision.php') && str_contains($dockerfile, 'COPY --exclude=.git') && str_contains($dockerignore, "\n.stridebr-revision\n"), 'Build deve gerar um arquivo próprio e manter .git fora da imagem.');
+$assert(str_contains($deploy, 'durante o build da imagem') && str_contains($deploy, 'pode ser removido'), 'Deploy precisa documentar que a revisão vem da imagem.');
 
 $assert(str_contains($home, 'data-dashboard-module="recent"') && str_contains($home, 'activity.import_activity') && !str_contains($home, '>Última atividade<'), 'Home PT-BR precisa usar lista de atividades recentes, não card isolado de última atividade.');
 $assert(str_contains($homeCss, '.dashboard-home-layout') && str_contains($homeCss, 'minmax(280px,320px)') && str_contains($homeCss, '.dashboard-period-strip'), 'Home precisa usar composição principal com rail e faixa compacta de 28 dias.');
@@ -45,18 +47,58 @@ $assert(str_contains($pacer, '$hasAnyPlans') && str_contains($pacer, 'is-first-u
 $assert(str_contains($pacer, 'Estratégias de ritmo para treinos e provas.') && str_contains($pacerCss, '.pacer-layout.is-first-use'), 'Pacer precisa ter descoberta e layout de primeiro uso próprios.');
 
 
-require_once $root . '/src/function/build_identifier.php';
-$previousBuild = getenv('STRIDEBR_BUILD');
-$previousFallback = getenv('STRIDEBR_BUILD_FILE_FALLBACK');
-putenv('STRIDEBR_BUILD=7144a55-test');
-putenv('STRIDEBR_BUILD_FILE_FALLBACK=false');
-$assert(stridebr_build_identifier() === '7144a55-test', 'Build configurado no deploy precisa vencer qualquer fallback.');
-putenv('STRIDEBR_BUILD');
-putenv('STRIDEBR_BUILD_FILE_FALLBACK=false');
-$assert(stridebr_build_identifier() === null, 'Sem env, fallback de arquivo desativado não pode vazar .stridebr-build stale.');
-putenv('STRIDEBR_BUILD_FILE_FALLBACK=true');
-$assert(stridebr_build_identifier() !== null, 'Fallback legado só pode funcionar quando explicitamente habilitado.');
-$previousBuild === false ? putenv('STRIDEBR_BUILD') : putenv('STRIDEBR_BUILD=' . $previousBuild);
-$previousFallback === false ? putenv('STRIDEBR_BUILD_FILE_FALLBACK') : putenv('STRIDEBR_BUILD_FILE_FALLBACK=' . $previousFallback);
+$fixture = sys_get_temp_dir() . '/stridebr-revision-' . bin2hex(random_bytes(8));
+mkdir($fixture . '/src/function', 0700, true);
+mkdir($fixture . '/git/refs/heads', 0700, true);
+$stamp = $fixture . '/.stridebr-revision';
+$gitDir = $fixture . '/git';
+$head = $gitDir . '/HEAD';
+$ref = $gitDir . '/refs/heads/main';
+$packed = $gitDir . '/packed-refs';
+$legacy = $fixture . '/.stridebr-build';
+$helper = $fixture . '/src/function/build_identifier.php';
+copy($root . '/src/function/build_identifier.php', $helper);
+require $helper;
+$capture = static function (string $gitDir) use ($root): string {
+    $argv = ['write-build-revision.php', $gitDir];
+    ob_start();
+    require $root . '/docker/write-build-revision.php';
+    return trim((string) ob_get_clean());
+};
+
+try {
+    putenv('STRIDEBR_BUILD=84351be');
+    putenv('STRIDEBR_BUILD_FILE_FALLBACK=true');
+    file_put_contents($legacy, '84351be');
+    $assert($capture($gitDir) === '' && stridebr_build_identifier() === null, 'Ausência de metadados deve ignorar o build antigo do ambiente e do checkout.');
+
+    $first = str_repeat('a', 40);
+    $second = str_repeat('b', 40);
+    file_put_contents($head, $first . PHP_EOL);
+    file_put_contents($stamp, $capture($gitDir));
+    $assert(stridebr_build_identifier() === $first, 'Artefato com HEAD destacado deve expor a própria revisão.');
+
+    file_put_contents($head, "ref: refs/heads/main\n");
+    file_put_contents($packed, "# pack-refs\n" . $first . " refs/heads/main\n");
+    file_put_contents($ref, $second . PHP_EOL);
+    file_put_contents($stamp, $capture($gitDir));
+    $assert(stridebr_build_identifier() === $second, 'Referência solta mais nova precisa vencer o valor empacotado anterior.');
+
+    unlink($ref);
+    file_put_contents($stamp, $capture($gitDir));
+    $assert(stridebr_build_identifier() === $first, 'Checkout com referência empacotada deve resolver o próprio HEAD.');
+
+    file_put_contents($head, 'ref: refs/heads/../../outside');
+    file_put_contents($stamp, $capture($gitDir));
+    $assert(stridebr_build_identifier() === null, 'Referência inválida deve produzir revisão desconhecida.');
+} finally {
+    foreach ([$stamp, $legacy, $head, $packed, $helper] as $file) {
+        if (is_file($file)) unlink($file);
+    }
+    foreach (['src/function', 'src', 'git/refs/heads', 'git/refs', 'git'] as $directory) {
+        rmdir($fixture . '/' . $directory);
+    }
+    rmdir($fixture);
+}
 
 printf("✓ production stabilization/web polish static: %d assertions\n", $n);

@@ -1,3 +1,5 @@
+# syntax=docker/dockerfile:1.19
+
 FROM postgres:17-alpine AS migrations
 WORKDIR /workspace
 COPY scripts/migrate_product.sh ./scripts/migrate_product.sh
@@ -15,7 +17,9 @@ COPY --from=composer:2 /usr/bin/composer /usr/bin/composer
 WORKDIR /var/www/html
 COPY composer.json composer.lock ./
 RUN composer install --no-dev --prefer-dist --no-interaction --optimize-autoloader
-COPY . .
+COPY --exclude=.git . .
+RUN --mount=type=bind,target=/tmp/stridebr-build-context \
+    php docker/write-build-revision.php /tmp/stridebr-build-context/.git > .stridebr-revision
 COPY docker/apache.conf /etc/apache2/conf-available/stridebr-public.conf
 COPY docker/php.ini /usr/local/etc/php/conf.d/stridebr.ini
 RUN php scripts/runtime_security_check.php

@@ -10,7 +10,7 @@ O repositório continua RC. Desenvolvimento ocorre em localhost, seguido por Git
 - Document root: `/var/www/html/public`. Código permanece root-owned; app tem filesystem read-only no Compose publicado. Apache `headers` e `rewrite` habilitados.
 - `STRIDEBR_APP_ENV`: somente development/staging/production. Staging tem segurança de ambiente publicado, mas não é produção oficial. Erros detalhados só em development; logs no stderr, UI controlada nos demais.
 - `STRIDEBR_APP_URL`: origem absoluta sem path/query/credenciais. Development aceita HTTP; staging/production exigem HTTPS. URLs públicas, reset e callbacks não usam Host arbitrário. Exemplos: `http://localhost:8080`, `https://staging.stridebr.com.br`, `https://stridebr.com.br`.
-- `STRIDEBR_VERSION` e `STRIDEBR_BUILD` são env. Preservar RC; preencher build por artefato, sem editar source.
+- Configure `STRIDEBR_VERSION` no ambiente. A revisão é incorporada à imagem durante o build.
 
 ## Configuração
 
@@ -121,8 +121,8 @@ Build → provisionar volumes → banco → env → migrations → iniciar app s
 
 Job opcional existente: `php scripts/sync_integrations.php --limit=500`, somente com integrações efetivamente conectadas. Sugestão operacional: a cada 15 minutos, uma execução por ambiente, respeitando quotas dos providers; não é requisito para subir a 1.0 sem integrações. Não foi configurado scheduler. Backup: `scripts/backup_db.sh`; executar e ensaiar restore somente na etapa Infra.
 
-## Build identifier
+## Revisão da imagem
 
-Use `STRIDEBR_BUILD` as the canonical deployed build identifier for Dokploy. Set it from the commit SHA (or immutable deployment revision) in the deployment environment. The Web footer, `/api/v1/meta` and Admin Diagnostics all read the same helper.
+O Dockerfile registra a revisão do checkout Git em `.stridebr-revision` durante o build da imagem do app. O rodapé público e autenticado, `/api/v1/meta` e o diagnóstico administrativo leem esse mesmo arquivo. O contexto inclui apenas o HEAD e as referências necessárias, e o diretório `.git` fica fora da imagem.
 
-Do not depend on `.stridebr-build` in Dokploy. The legacy file is ignored unless `STRIDEBR_BUILD_FILE_FALLBACK=true` is explicitly enabled; this prevents an old artifact file from being displayed as the current build. If `STRIDEBR_BUILD` is absent, the API returns `build: null` and the Web displays `não informado` rather than a stale identifier.
+O campo `STRIDEBR_BUILD` do painel pode ser removido. Se o contexto de build não contiver uma revisão válida (por exemplo, ao construir a partir de um ZIP sem metadados Git), o rodapé exibe apenas a versão e a API retorna `build: null`. O build ignora arquivos de revisão presentes no checkout e valores de build do ambiente.

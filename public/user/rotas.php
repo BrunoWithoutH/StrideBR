@@ -53,7 +53,7 @@ $routes = array_values(array_filter($routes, static function (array $route) use 
 $id = trim((string) ($_GET['id'] ?? ''));
 $detail = $id !== '' ? routeSavedGet($pdo, $idUsuario, $id) : null;
 if ($id !== '' && $detail === null) $errors[] = stridebr_t('routes.not_found');
-$pacerPlans = pacerPlanList($pdo, $idUsuario, ['status' => 'active']);
+$pacerPlans = $detail === null ? [] : pacerPlanList($pdo, $idUsuario, ['status' => 'active']);
 $routePayload = static function (array $route): array {
     $geo = json_decode((string) ($route['coordenadas'] ?? ''), true);
     return [

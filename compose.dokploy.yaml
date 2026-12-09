@@ -16,6 +16,7 @@ services:
     <<: *runtime
     networks:
       - dokploy-network
+    # The app image records the revision of this checkout at build time.
     build:
       context: .
       target: app

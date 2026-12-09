@@ -37,7 +37,7 @@ $assert(str_contains($sessionService, "(?:kg)?$/i") && str_contains($sessionServ
 $assert(str_contains($progressIntegration, "':done' => 'false'") && !str_contains($progressIntegration, "':done' => false"), 'Fixture Progress precisa bindar false PostgreSQL de forma explícita.');
 $assert(str_contains($streamsIntegration, 'stridebr_api_activity_detail($pdo, $activityId, $owner)'), 'Teste Streams precisa respeitar a assinatura canônica activityId,userId.');
 $assert(str_contains($teamsIntegration, "'started_at_local'") && str_contains($teamsIntegration, "'ended_at_local'"), 'Fixture Teams precisa concluir sessão com duração válida explícita.');
-$assert(str_contains($apiRouter, "'build'=>stridebr_api_build_identifier()") && str_contains($buildHelper, "getenv('STRIDEBR_BUILD')"), 'GET /meta precisa expor build do ambiente de deploy.');
+$assert(str_contains($apiRouter, "'build'=>stridebr_api_build_identifier()") && str_contains($buildHelper, '.stridebr-revision'), 'GET /meta precisa expor revisão incorporada à imagem.');
 $assert(!str_contains($apiHelpers, 'git rev-parse') && !str_contains($apiHelpers, 'shell_exec'), 'Build da API não pode executar Git em runtime.');
 $assert(!str_contains($workoutSessionService, '(:expected IS NULL OR s.idsessao = :expected)') && str_contains($workoutSessionService, 'if ($expectedSessionId !== null)'), 'Workout Session não pode usar placeholder NULL ambíguo no PostgreSQL.');
 $assert(str_contains($trainingApi, '?string $idempotencyKey = null'), 'Training Platform precisa manter idempotency key opcional no helper interno.');
