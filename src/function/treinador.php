@@ -469,7 +469,7 @@ function treinadorWorkspaceOverview(PDO $pdo, string $idTreinador): array
     ];
 }
 
-function treinadorListarAtletasWorkspace(PDO $pdo, string $idTreinador, string $search = '', string $filter = 'all', int $page = 1, int $perPage = 50): array
+function treinadorListarAtletasWorkspace(PDO $pdo, string $idTreinador, string $search = '', string $filter = 'all', int $page = 1, int $perPage = 50, string $acceptedLink = ''): array
 {
     $trainer = treinadorUsuario($pdo, $idTreinador);
     if ($trainer === [] || !stridebr_db_bool($trainer['modo_treinador'] ?? false)) return ['items'=>[],'total'=>0,'page'=>1,'pages'=>1];
@@ -515,10 +515,11 @@ function treinadorListarAtletasWorkspace(PDO $pdo, string $idTreinador, string $
           FROM treinos_agendados ta WHERE ta.idvinculo=v.idvinculo AND ta.idcriador=v.idtreinador
       ) attention ON v.status='aceito'
      WHERE {$where}
-     ORDER BY CASE WHEN v.status='aceito' THEN 0 ELSE 1 END, nome_exibicao, u.username
+     ORDER BY CASE WHEN v.status='aceito' AND v.idvinculo=:accepted THEN 0 WHEN v.status='aceito' THEN 1 ELSE 2 END, nome_exibicao, u.username
      LIMIT :limit OFFSET :offset";
     $stmt=$pdo->prepare($sql);
     foreach($params as $key=>$value) $stmt->bindValue($key,$value);
+    $stmt->bindValue(':accepted', $acceptedLink);
     $stmt->bindValue(':limit',$perPage,PDO::PARAM_INT); $stmt->bindValue(':offset',$offset,PDO::PARAM_INT); $stmt->execute();
     return ['items'=>$stmt->fetchAll(),'total'=>$total,'page'=>$page,'pages'=>max(1,(int)ceil($total/$perPage))];
 }

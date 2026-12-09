@@ -37,11 +37,13 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     stridebr_verify_csrf();
     $action = (string) ($_POST['action'] ?? '');
     $redirectAthlete = trim((string) ($_POST['redirect_atleta'] ?? ''));
+    $location = '/user/treinador.php';
     try {
         if ($action === 'activate_trainer') {
             $stmt = $pdo->prepare('UPDATE usuarios SET modo_treinador = TRUE WHERE idusuario = :id');
             $stmt->execute([':id' => $idUsuario]);
             stridebr_flash('success', stridebr_t('trainer.mode_enabled'));
+            $location .= '?context=coach&view=overview';
         } elseif ($action === 'deactivate_trainer') {
             $stmt = $pdo->prepare('UPDATE usuarios SET modo_treinador = FALSE WHERE idusuario = :id');
             $stmt->execute([':id' => $idUsuario]);
@@ -71,6 +73,16 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             $other = (string) (($linkBefore['idtreinador'] ?? '') === $idUsuario ? ($linkBefore['idatleta'] ?? '') : ($linkBefore['idtreinador'] ?? ''));
             notificacaoCriar($pdo, $other, 'treinador_vinculo_aceito', stridebr_t('notification.coach_link_accepted.title'), stridebr_t('notification.coach_link_accepted.message'), '/user/treinador.php');
             stridebr_flash('success', stridebr_t('trainer.link_accepted'));
+            if (($linkBefore['idtreinador'] ?? '') === $idUsuario) {
+                $returnView = ($_GET['view'] ?? '') === 'calendar' ? 'calendar' : 'athletes';
+                $query = ['context' => 'coach', 'view' => $returnView, 'accepted' => $linkId];
+                foreach (['q', 'apply_model', 'plan_source'] as $key) {
+                    if (is_string($_GET[$key] ?? null) && $_GET[$key] !== '') {
+                        $query[$key] = $_GET[$key];
+                    }
+                }
+                $location .= '?' . http_build_query($query, '', '&', PHP_QUERY_RFC3986);
+            }
         } elseif ($action === 'reject_link') {
             treinadorResponderVinculo($pdo, $idUsuario, (string) ($_POST['idvinculo'] ?? ''), 'recusar');
             stridebr_flash('success', stridebr_t('trainer.invite_declined'));
@@ -176,11 +188,10 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             throw new InvalidArgumentException(stridebr_t('trainer.invalid_action'));
         }
 
-        $location = '/user/treinador.php';
         if ($redirectAthleteWorkout !== '') {
-            $location .= '?context=athlete&workout=' . rawurlencode($redirectAthleteWorkout) . '#trainer-comments-' . rawurlencode($redirectAthleteWorkout);
+            $location = '/user/treinador.php?context=athlete&workout=' . rawurlencode($redirectAthleteWorkout) . '#trainer-comments-' . rawurlencode($redirectAthleteWorkout);
         } elseif ($redirectAthlete !== '') {
-            $location .= '?context=coach&view=athlete&id=' . rawurlencode($redirectAthlete);
+            $location = '/user/treinador.php?context=coach&view=athlete&id=' . rawurlencode($redirectAthlete);
         }
         header('Location: ' . $location);
         exit;
@@ -216,6 +227,7 @@ if ($trainerContext === 'coach' && $selectedAthleteId !== '' && !isset($_GET['vi
 $coachSearch = trim((string) ($_GET['q'] ?? ''));
 $coachFilter = (string) ($_GET['filter'] ?? 'all');
 $coachPage = max(1, (int) ($_GET['page'] ?? 1));
+$acceptedLink = is_string($_GET['accepted'] ?? null) ? $_GET['accepted'] : '';
 $coachLibraryTab = (string) ($_GET['library_tab'] ?? 'workouts');
 if (!in_array($coachLibraryTab, ['workouts','plans'], true)) $coachLibraryTab = 'workouts';
 
@@ -251,7 +263,7 @@ $weekEnd = $weekStartDate->modify('+6 days')->format('Y-m-d');
 
 if ($trainerMode && $trainerContext === 'coach') {
     if ($coachView === 'overview') $coachOverview = treinadorWorkspaceOverview($pdo, $idUsuario);
-    if (in_array($coachView, ['athletes','calendar'], true)) $coachAthletes = treinadorListarAtletasWorkspace($pdo, $idUsuario, $coachSearch, $coachFilter, $coachPage, 50);
+    if (in_array($coachView, ['athletes','calendar'], true)) $coachAthletes = treinadorListarAtletasWorkspace($pdo, $idUsuario, $coachSearch, $coachFilter, $coachPage, 50, $acceptedLink);
     if ($coachView === 'library') $coachLibrary = treinadorListarBiblioteca($pdo, $idUsuario);
 
     if ($selectedAthleteId !== '') {

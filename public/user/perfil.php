@@ -9,14 +9,18 @@ require_once dirname(__DIR__, 2) . '/src/config/pg_config.php';
 require_once dirname(__DIR__, 2) . '/src/function/integrations.php';
 
 $username = stridebr_lower(trim((string) ($_GET['username'] ?? '')));
-if ($username === '') { stridebr_error_document(404); }
+$viewer = stridebr_user_id() ?? '';
+if ($username === '' && $viewer === '') { stridebr_error_document(404); }
 
-$stmt = $pdo->prepare("SELECT idusuario, nomeusuario, nome_exibicao, username, fotousuario, biousuario, pronomesusuario, visibilidadeperfil, dataregistrousuario, preferenciasusuario FROM usuarios WHERE lower(username) = lower(:username) AND statususuario = 'Ativo' LIMIT 1");
-$stmt->execute([':username' => $username]);
+$profileCondition = $username === '' ? 'idusuario = :identity' : 'lower(username) = lower(:identity)';
+$stmt = $pdo->prepare("SELECT idusuario, nomeusuario, nome_exibicao, username, fotousuario, biousuario, pronomesusuario, visibilidadeperfil, dataregistrousuario, preferenciasusuario FROM usuarios WHERE $profileCondition AND statususuario = 'Ativo' LIMIT 1");
+$stmt->execute([':identity' => $username === '' ? $viewer : $username]);
 $profile = $stmt->fetch();
 if (!$profile) { stridebr_error_document(404); }
 
-$viewer = stridebr_is_logged_in() ? (string) ($_SESSION['IdUsuario'] ?? '') : '';
+if ($username === '') {
+    header('Cache-Control: private, no-store');
+}
 $isSelf = $viewer !== '' && $viewer === $profile['idusuario'];
 
 $isFriend = false;
@@ -114,7 +118,8 @@ foreach ($profileHighlights as $highlight) {
     if (isset($highlightValues[$type])) $renderedHighlights[] = $highlightValues[$type];
 }
 if ($renderedHighlights === []) $renderedHighlights = [$highlightValues['activities'], $highlightValues['distance'], $highlightValues['duration']];
-$profileCanonical = stridebr_seo_origin() . '/u/' . rawurlencode((string) $profile['username']);
+$profileUsername = trim((string) $profile['username']);
+$profileCanonical = $profileUsername !== '' ? stridebr_seo_origin() . '/u/' . rawurlencode($profileUsername) : '';
 $profileMetaDescription = $canView && trim((string) ($profile['biousuario'] ?? '')) !== ''
     ? trim(preg_replace('/\s+/u', ' ', (string) $profile['biousuario']) ?? '')
     : $displayName . ' no StrideBR — atividades, esportes e cronogramas compartilhados.';
@@ -136,9 +141,11 @@ if (!str_starts_with($profileMetaImage, 'http')) $profileMetaImage = stridebr_pu
     <meta property="og:title" content="<?php echo stridebr_e($displayName); ?> | StrideBR">
     <meta property="og:description" content="<?php echo stridebr_e($profileMetaDescription); ?>">
     <meta property="og:image" content="<?php echo stridebr_e($profileMetaImage); ?>">
-    <meta property="og:url" content="<?php echo stridebr_e($profileCanonical); ?>">
     <meta name="twitter:card" content="summary">
+    <?php if ($profileCanonical !== ''): ?>
+    <meta property="og:url" content="<?php echo stridebr_e($profileCanonical); ?>">
     <link rel="canonical" href="<?php echo stridebr_e($profileCanonical); ?>">
+    <?php endif; ?>
     <link rel="stylesheet" href="<?php echo stridebr_e(stridebr_asset('/assets/css/style.css')); ?>">
     <title><?php echo stridebr_e($displayName); ?> | StrideBR</title>
     <link rel="stylesheet" href="<?php echo stridebr_e(stridebr_asset('/assets/css/ui-refresh.css')); ?>">
@@ -153,7 +160,7 @@ if (!str_starts_with($profileMetaImage, 'http')) $profileMetaImage = stridebr_pu
                 <div class="profile-banner-content">
                     <img class="profile-avatar-large" src="<?php echo stridebr_e($photo); ?>" alt="Foto de <?php echo stridebr_e($displayName); ?>" width="128" height="128" decoding="async">
                     <div class="profile-identity">
-                        <span class="profile-handle">@<?php echo stridebr_e((string) $profile['username']); ?></span>
+                        <?php if ($profileUsername !== ''): ?><span class="profile-handle">@<?php echo stridebr_e($profileUsername); ?></span><?php endif; ?>
                         <h1><?php echo stridebr_e($displayName); ?></h1>
                         <?php if ($canView && !empty($profile['pronomesusuario'])): ?><span class="profile-pronouns"><?php echo stridebr_e((string) $profile['pronomesusuario']); ?></span><?php endif; ?>
                         <?php if ($canView && !empty($profile['biousuario'])): ?><p><?php echo nl2br(stridebr_e((string) $profile['biousuario'])); ?></p><?php endif; ?>
@@ -167,7 +174,7 @@ if (!str_starts_with($profileMetaImage, 'http')) $profileMetaImage = stridebr_pu
                         <?php elseif ($viewer !== ''): ?>
                             <a class="primary-button" href="/user/amigos.php?q=<?php echo urlencode('@' . (string) $profile['username']); ?>"><?php echo stridebr_e(stridebr_t('profile.add_friend')); ?></a>
                         <?php endif; ?>
-                        <button type="button" class="secondary-button" data-copy-profile-link><?php echo stridebr_e(stridebr_t('profile.copy_link')); ?></button>
+                        <?php if ($profileCanonical !== ''): ?><button type="button" class="secondary-button" data-copy-profile-link><?php echo stridebr_e(stridebr_t('profile.copy_link')); ?></button><?php endif; ?>
                     </div>
                 </div>
                 <?php if ($canView): ?>

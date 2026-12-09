@@ -29,5 +29,15 @@ $athleteViewTitle = $coachView === 'calendar' ? 'trainer.workspace.calendar' : '
             </tbody>
         </table>
     </div>
-    <?php if (($coachAthletes['pages'] ?? 1) > 1): ?><nav class="coach-pagination" aria-label="<?php echo stridebr_e(stridebr_t('common.pagination')); ?>"><?php for($p=1;$p<=(int)$coachAthletes['pages'];$p++): ?><a<?php echo $p===(int)$coachAthletes['page']?' aria-current="page" class="is-active"':''; ?> href="?context=coach&amp;view=<?php echo stridebr_e($coachView); ?>&amp;q=<?php echo rawurlencode($coachSearch); ?>&amp;filter=<?php echo rawurlencode($coachFilter); ?>&amp;page=<?php echo $p; ?>"><?php echo $p; ?></a><?php endfor; ?></nav><?php endif; ?>
+    <?php if (($coachAthletes['pages'] ?? 1) > 1): ?>
+        <?php
+        $pageQuery = ['context' => 'coach', 'view' => $coachView, 'q' => $coachSearch, 'filter' => $coachFilter];
+        if ($acceptedLink !== '') $pageQuery['accepted'] = $acceptedLink;
+        ?>
+        <nav class="coach-pagination" aria-label="<?php echo stridebr_e(stridebr_t('common.pagination')); ?>">
+            <?php for ($p = 1; $p <= (int) $coachAthletes['pages']; $p++): ?>
+                <a<?php echo $p === (int) $coachAthletes['page'] ? ' aria-current="page" class="is-active"' : ''; ?> href="?<?php echo stridebr_e(http_build_query($pageQuery + ['page' => $p], '', '&', PHP_QUERY_RFC3986)); ?>"><?php echo $p; ?></a>
+            <?php endfor; ?>
+        </nav>
+    <?php endif; ?>
 </section>
