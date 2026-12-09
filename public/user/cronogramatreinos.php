@@ -41,7 +41,7 @@ function cronogramaExportData(PDO $pdo, string $idUsuario, string $idCronograma)
 function cronogramaImportData(PDO $pdo, string $idUsuario, array $data): string
 {
     try {
-        return compartilhamentoImportarSnapshot($pdo, $idUsuario, $data);
+        return compartilhamentoImportarSnapshot($pdo, $idUsuario, $data, preservarVigencia: true);
     } catch (InvalidArgumentException $e) {
         throw new InvalidArgumentException(stridebr_t('schedule.import_invalid_incompatible'));
     }
@@ -284,7 +284,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'GET' && isset($_GET['export'], $_GET['id']))
             header('Content-Disposition: attachment; filename="' . $safe . '.csv"');
             $out = fopen('php://output', 'wb');
             fwrite($out, "\xEF\xBB\xBF");
-            fputcsv($out, [stridebr_t('schedule.csv.day'), stridebr_t('schedule.csv.start'), stridebr_t('schedule.csv.end'), stridebr_t('schedule.csv.valid_from'), stridebr_t('schedule.csv.valid_until'), stridebr_t('schedule.csv.code'), stridebr_t('schedule.csv.focus'), stridebr_t('schedule.csv.workout'), stridebr_t('schedule.csv.exercise'), stridebr_t('schedule.csv.sets'), stridebr_t('schedule.csv.repetitions'), stridebr_t('schedule.csv.load'), stridebr_t('schedule.csv.block'), stridebr_t('schedule.csv.cluster'), stridebr_t('schedule.csv.rest'), stridebr_t('schedule.csv.duration'), stridebr_t('schedule.csv.distance'), stridebr_t('schedule.csv.intensity'), stridebr_t('schedule.csv.rpe'), stridebr_t('schedule.csv.rir'), stridebr_t('schedule.csv.tempo'), stridebr_t('schedule.csv.cadence'), stridebr_t('schedule.csv.notes')], ';');
+            fputcsv($out, [stridebr_t('schedule.csv.day'), stridebr_t('schedule.csv.start'), stridebr_t('schedule.csv.end'), stridebr_t('schedule.csv.valid_from'), stridebr_t('schedule.csv.valid_until'), stridebr_t('schedule.csv.code'), stridebr_t('schedule.csv.focus'), stridebr_t('schedule.csv.workout'), stridebr_t('schedule.csv.exercise'), stridebr_t('schedule.csv.sets'), stridebr_t('schedule.csv.repetitions'), stridebr_t('schedule.csv.load'), stridebr_t('schedule.csv.block'), stridebr_t('schedule.csv.cluster'), stridebr_t('schedule.csv.rest'), stridebr_t('schedule.csv.duration'), stridebr_t('schedule.csv.distance'), stridebr_t('schedule.csv.intensity'), stridebr_t('schedule.csv.rpe'), stridebr_t('schedule.csv.rir'), stridebr_t('schedule.csv.tempo'), stridebr_t('schedule.csv.cadence'), stridebr_t('schedule.csv.notes')], ';', '"', '\\');
             foreach ($data['treinos'] as $treino) {
                 $exercicios = $treino['exercicios'] ?: [[]];
                 foreach ($exercicios as $exercicio) {
@@ -296,7 +296,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'GET' && isset($_GET['export'], $_GET['id']))
                         $exercicio['nome_snapshot'] ?? '', $exercicio['series'] ?? '', $exercicio['repeticoes'] ?? '', $exercicio['carga'] ?? '',
                         $exercicio['bloco'] ?? '', $exercicio['cluster'] ?? '', $exercicio['descanso'] ?? '',
                         $exercicio['duracao'] ?? '', $exercicio['distancia'] ?? '', $exercicio['intensidade'] ?? '', $exercicio['rpe'] ?? '', $exercicio['rir'] ?? '', $exercicio['tempo_execucao'] ?? '', $exercicio['cadencia'] ?? '', $exercicio['observacoes'] ?? '',
-                    ], ';');
+                    ], ';', '"', '\\');
                 }
             }
             fclose($out);
@@ -596,7 +596,7 @@ $initialView = in_array($requestedInitialView, $allowedInitialViews, true)
                         <?php echo stridebr_csrf_field(); ?>
                         <input type="hidden" name="action" value="import_schedule">
                         <label class="schedule-file-picker schedule-file-drop">
-                            <input type="file" aria-describedby="schedule-file-help" name="schedule_file" accept="application/json,.json,.stridebr.json" required data-schedule-import-file>
+                            <input type="file" aria-describedby="schedule-file-help" name="schedule_file" accept="application/json,.json,.stridebr.json" required data-schedule-import-file data-import-versions="<?php echo implode(',', STRIDEBR_SCHEDULE_IMPORT_VERSIONS); ?>" data-import-workout-limit="<?php echo STRIDEBR_SCHEDULE_IMPORT_MAX_WORKOUTS; ?>">
                             <span class="schedule-file-icon" aria-hidden="true">⇧</span>
                             <span class="schedule-file-copy"><strong><?php echo stridebr_e(stridebr_t('schedule.choose_file')); ?></strong><span data-schedule-file-name><?php echo stridebr_e(stridebr_t('schedule.no_file')); ?></span><small id="schedule-file-help"><?php echo stridebr_e(stridebr_t('schedule.file_help')); ?></small></span>
                         </label>

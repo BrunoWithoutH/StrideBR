@@ -97,14 +97,19 @@
             render();
             return;
         }
+        const queueAtRead = mutationQueue;
+        await queueAtRead;
+        if (queueAtRead !== mutationQueue) return;
         try {
             const response = await (window.StrideBRNet?.fetch || fetch)(`/function/treino_sessao.php?action=current&history=${includeHistory ? '1' : '0'}`, {credentials: 'same-origin', headers: {'Accept': 'application/json'}}, includeHistory ? 15000 : 8000);
             const data = await response.json();
+            if (queueAtRead !== mutationQueue) return;
             session = preserveHistory(data.session || null);
             historyLoaded = Boolean(session && (includeHistory || historyLoaded));
             rememberPresence(Boolean(session));
             render();
         } catch (_) {
+            if (queueAtRead !== mutationQueue) return;
             session = null;
             historyLoaded = false;
             render();
@@ -366,10 +371,12 @@
             return;
         }
         const s = stats();
+        const summary = progressText(s.doneExercises, s.totalExercises, s.doneSets, s.totalSets);
         if (title) title.textContent = session.titulo_snapshot || t('workout_session.workout', {}, 'Workout');
-        if (progress) progress.textContent = progressText(s.doneExercises, s.totalExercises, s.doneSets, s.totalSets);
+        if (progress) progress.textContent = summary;
+        if (finishSummary) finishSummary.textContent = summary;
         if (pillTitle) pillTitle.textContent = session.titulo_snapshot || t('workout_session.active', {}, 'Workout in progress');
-        if (pillSummary) pillSummary.textContent = progressText(s.doneExercises, s.totalExercises, s.doneSets, s.totalSets);
+        if (pillSummary) pillSummary.textContent = summary;
         if (markAllButton) {
             const allDone = s.totalSets > 0 ? s.doneSets === s.totalSets : s.totalExercises > 0 && s.doneExercises === s.totalExercises;
             markAllButton.textContent = allDone ? t('workout_session.unmark_all', {}, 'Unmark all') : t('workout_session.mark_all', {}, 'Mark all');
@@ -441,7 +448,10 @@
         }
     };
 
-    root.querySelectorAll('[data-open-workout-session]').forEach(button => button.addEventListener('click', open));
+    document.querySelectorAll('[data-open-workout-session]').forEach(button => button.addEventListener('click', async () => {
+        if (!session) await fetchCurrent({force: true});
+        open();
+    }));
     root.querySelectorAll('[data-close-workout-session]').forEach(button => button.addEventListener('click', close));
     exercisesContainer?.addEventListener('click', async event => {
         const setButton = event.target.closest('[data-toggle-session-set]');
@@ -529,8 +539,12 @@
             render();
         } catch (error) { notify(error.message); }
     });
-    root.querySelector('[data-finish-workout-session]')?.addEventListener('click', () => {
-        const current = stats();
+    root.querySelector('[data-finish-workout-session]')?.addEventListener('click', async event => {
+        const button = event.currentTarget;
+        button.disabled = true;
+        await mutationQueue;
+        button.disabled = false;
+        if (!session || modal?.hidden || !finishSheet) return;
         finishIntensity = '';
         finishFeeling = '';
         root.querySelectorAll('[data-finish-intensity], [data-finish-feeling]').forEach(button => button.classList.remove('is-selected'));
@@ -538,8 +552,7 @@
         if (finishStart) finishStart.value = localDateTimeValue(session?.data_inicio);
         if (finishEnd) finishEnd.value = localDateTimeValue();
         updateFinishDuration();
-        if (finishSummary) finishSummary.textContent = progressText(current.doneExercises, current.totalExercises, current.doneSets, current.totalSets);
-        if (finishSheet) finishSheet.hidden = false;
+        finishSheet.hidden = false;
     });
     root.querySelectorAll('[data-close-workout-finish]').forEach(button => button.addEventListener('click', hideFinish));
     finishStart?.addEventListener('input', updateFinishDuration);

@@ -196,10 +196,13 @@ document.addEventListener('DOMContentLoaded', () => {
 
         try {
             const data = JSON.parse(await file.text());
+            if (importFile.files?.[0] !== file) return;
+            const versions = importFile.dataset.importVersions.split(',');
             const valid = data
                 && data.format === 'stridebr-schedule'
-                && Number(data.version) === 1
-                && data.cronograma
+                && (typeof data.version === 'number' || typeof data.version === 'string')
+                && versions.includes(String(data.version))
+                && data.cronograma && typeof data.cronograma === 'object' && !Array.isArray(data.cronograma)
                 && Array.isArray(data.treinos);
 
             if (!valid) throw new Error('invalid');
@@ -208,7 +211,8 @@ document.addEventListener('DOMContentLoaded', () => {
             const exerciseCount = data.treinos.reduce((total, workout) => {
                 return total + (Array.isArray(workout?.exercicios) ? workout.exercicios.length : 0);
             }, 0);
-            if (workoutCount > 200) throw new Error('too-many-workouts');
+            if (workoutCount > Number(importFile.dataset.importWorkoutLimit)) throw new Error('too-many-workouts');
+            if (data.treinos.some(workout => !workout || typeof workout !== 'object' || Array.isArray(workout))) throw new Error('invalid');
             if (exerciseCount > 2000) throw new Error('too-many-exercises');
 
             const nameTarget = document.querySelector('[data-import-preview-name]');
@@ -221,9 +225,10 @@ document.addEventListener('DOMContentLoaded', () => {
             if (importPreview) importPreview.hidden = false;
             if (importSubmit) importSubmit.disabled = false;
         } catch (error) {
+            if (importFile.files?.[0] !== file) return;
             if (importError) {
                 importError.textContent = error?.message === 'too-many-workouts'
-                    ? tr('schedule.file_too_many_workouts')
+                    ? tr('schedule.file_too_many_workouts', {count: importFile.dataset.importWorkoutLimit})
                     : error?.message === 'too-many-exercises'
                         ? tr('schedule.file_too_many_exercises')
                         : tr('schedule.file_invalid');

@@ -1,7 +1,7 @@
 (() => {
     const roots = [...document.querySelectorAll('[data-workout-builder]')]
     if (!roots.length) return
-    const t = (key, params = {}, fallback = key) => window.StrideBRI18n?.t?.(key, params) || fallback
+    const t = (key, params = {}, fallback = key) => window.StrideBRI18n?.t?.(key, params, fallback) ?? fallback
     const q = (root, selector) => root.querySelector(selector)
     const qa = (root, selector) => [...root.querySelectorAll(selector)]
     const text = value => String(value ?? '').trim()
@@ -632,7 +632,9 @@
                 const title = document.createElement('strong')
                 title.textContent = item.nome
                 const meta = document.createElement('span')
-                meta.textContent = [item.equipamento, item.tipo_registro].filter(Boolean).join(' · ')
+                const equipment = item.equipamento ? t(`exercise.equipment.${item.equipamento}`, {}, '') : ''
+                const tracking = item.tipo_registro ? t(`exercise.tracking.${item.tipo_registro}`, {}, '') : ''
+                meta.textContent = [equipment, tracking].filter(Boolean).join(' · ')
                 button.append(title, meta)
                 button.addEventListener('click', () => addExercise(item))
                 pickerResults.append(button)

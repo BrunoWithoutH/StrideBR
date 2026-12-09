@@ -15,10 +15,10 @@ if (($_SERVER['REQUEST_METHOD'] ?? '') !== 'POST') {
 
 stridebr_verify_csrf();
 $returnTo = stridebr_safe_redirect((string) ($_POST['return_to'] ?? ''), '/user/progresso.php');
+$action = stridebr_lower(trim((string) ($_POST['action'] ?? 'create')));
+$seasonId = trim((string) ($_POST['idtemporada'] ?? ''));
 
 try {
-    $action = stridebr_lower(trim((string) ($_POST['action'] ?? 'create')));
-    $seasonId = trim((string) ($_POST['idtemporada'] ?? ''));
     if ($action === 'create') {
         seasonCreate($pdo, $idUsuario, $_POST);
         stridebr_flash('success', stridebr_t('seasons.flash.created'));
@@ -41,7 +41,19 @@ try {
     exit;
 } catch (Throwable $error) {
     if (!$error instanceof InvalidArgumentException) error_log('StrideBR seasons: ' . $error->getMessage());
-    stridebr_flash('danger', $error instanceof InvalidArgumentException ? $error->getMessage() : stridebr_t('seasons.error.save_failed'));
+    $message = $error instanceof InvalidArgumentException ? $error->getMessage() : stridebr_t('seasons.error.save_failed');
+    stridebr_flash('danger', $message);
+    if (parse_url($returnTo, PHP_URL_PATH) === '/user/progresso.php' && ($action === 'create' || ($action === 'update' && $seasonId !== ''))) {
+        $fields = [];
+        foreach (['nome' => 120, 'data_inicio' => 10, 'data_fim' => 10, 'observacoes' => 2000] as $key => $maxLength) {
+            if (is_string($_POST[$key] ?? null) && stridebr_length($_POST[$key]) <= $maxLength) $fields[$key] = $_POST[$key];
+        }
+        $_SESSION['progressSeasonError'] = ['id' => $seasonId, 'fields' => $fields, 'message' => $message];
+        parse_str((string) parse_url($returnTo, PHP_URL_QUERY), $query);
+        unset($query['new_season'], $query['edit_season']);
+        $query[$action === 'create' ? 'new_season' : 'edit_season'] = $action === 'create' ? '1' : $seasonId;
+        $returnTo = '/user/progresso.php?' . http_build_query($query);
+    }
     header('Location: ' . $returnTo, true, 303);
     exit;
 }

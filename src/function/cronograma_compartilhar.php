@@ -4,6 +4,10 @@ declare(strict_types=1);
 
 require_once __DIR__ . '/workout_definition.php';
 
+const STRIDEBR_SCHEDULE_SNAPSHOT_VERSION = 2;
+const STRIDEBR_SCHEDULE_IMPORT_VERSIONS = [1, STRIDEBR_SCHEDULE_SNAPSHOT_VERSION];
+const STRIDEBR_SCHEDULE_IMPORT_MAX_WORKOUTS = 100;
+
 function compartilhamentoCronogramaSnapshot(PDO $pdo, string $idUsuario, string $idCronograma): array
 {
     $cronograma = cronogramaBuscar($pdo, $idCronograma, $idUsuario);
@@ -17,7 +21,7 @@ function compartilhamentoCronogramaSnapshot(PDO $pdo, string $idUsuario, string 
     unset($treino);
     return [
         'format' => 'stridebr-schedule',
-        'version' => 2,
+        'version' => STRIDEBR_SCHEDULE_SNAPSHOT_VERSION,
         'cronograma' => ['nome' => $cronograma['nome'], 'descricao' => $cronograma['descricao'] ?? null],
         'treinos' => $treinos,
     ];
@@ -35,12 +39,14 @@ function compartilhamentoCronogramaNomeLivre(PDO $pdo, string $idUsuario, string
     }
 }
 
-function compartilhamentoImportarSnapshot(PDO $pdo, string $idUsuario, array $data): string
+function compartilhamentoImportarSnapshot(PDO $pdo, string $idUsuario, array $data, bool $preservarVigencia = false): string
 {
-    if (($data['format'] ?? '') !== 'stridebr-schedule' || !in_array((int) ($data['version'] ?? 0), [1,2], true) || !is_array($data['cronograma'] ?? null) || !is_array($data['treinos'] ?? null)) {
+    $rawVersion = $data['version'] ?? null;
+    $version = is_bool($rawVersion) ? false : filter_var($rawVersion, FILTER_VALIDATE_INT);
+    if (($data['format'] ?? '') !== 'stridebr-schedule' || !in_array($version, STRIDEBR_SCHEDULE_IMPORT_VERSIONS, true) || !is_array($data['cronograma'] ?? null) || !is_array($data['treinos'] ?? null)) {
         throw new InvalidArgumentException('Cronograma compartilhado inválido.');
     }
-    if (count($data['treinos']) > 100) {
+    if (count($data['treinos']) > STRIDEBR_SCHEDULE_IMPORT_MAX_WORKOUTS) {
         throw new InvalidArgumentException('O cronograma compartilhado excede o limite de 100 treinos.');
     }
     $ownsTransaction = !$pdo->inTransaction();
@@ -64,6 +70,10 @@ function compartilhamentoImportarSnapshot(PDO $pdo, string $idUsuario, array $da
                 'hora_inicio' => substr((string) ($treino['hora_inicio'] ?? '18:00'), 0, 5),
                 'hora_fim' => substr((string) ($treino['hora_fim'] ?? '19:00'), 0, 5),
             ];
+            if ($preservarVigencia) {
+                $payload['vigencia_inicio'] = $treino['vigencia_inicio'] ?? '';
+                $payload['vigencia_fim'] = $treino['vigencia_fim'] ?? '';
+            }
             if (stridebr_db_bool($treino['termina_dia_seguinte'] ?? false)) $payload['termina_dia_seguinte'] = '1';
             $idTreino = cronogramaSalvarTreino($pdo, $idUsuario, $payload);
             $rows = [];

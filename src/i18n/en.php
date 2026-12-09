@@ -1398,7 +1398,7 @@ return [
     'schedule.exercise_count.other' => '{count} exercises',
     'schedule.create_blank_title' => 'Create schedule from scratch',
     'schedule.file_too_large' => 'The file must be at most 2 MB.',
-    'schedule.file_too_many_workouts' => 'This file has more than 200 workouts and cannot be imported at once.',
+    'schedule.file_too_many_workouts' => 'This file has more than {count} workouts and cannot be imported at once.',
     'schedule.file_too_many_exercises' => 'This file has more than 2,000 exercises and cannot be imported at once.',
     'schedule.file_invalid' => 'Could not read this StrideBR file.',
     'schedule.imported_fallback' => 'Imported schedule',

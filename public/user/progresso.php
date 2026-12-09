@@ -542,6 +542,15 @@ $seasonForm = is_array($editSeason) ? $editSeason : [
     'status'=>'ativa',
     'observacoes'=>null,
 ];
+$seasonError = '';
+if ($seasonDialogOpen && $seasonContextModalityId !== '') {
+    $failedSeason = $_SESSION['progressSeasonError'] ?? null;
+    unset($_SESSION['progressSeasonError']);
+    if (is_array($failedSeason) && $failedSeason['id'] === $editSeasonId) {
+        $seasonForm = array_replace($seasonForm, $failedSeason['fields']);
+        $seasonError = $failedSeason['message'];
+    }
+}
 $combatReturnTo = $buildUrl([]);
 $combatTechniqueDetail = null;
 $combatTechniquePractices = [];
@@ -625,7 +634,7 @@ $flashes = stridebr_take_flashes();
 <?php require dirname(__DIR__, 2) . '/src/layout/header.php'; ?>
 <main class="main-content progress-page" data-progress-page>
     <div class="progress-shell">
-        <?php foreach ($flashes as $flash): ?><div class="alert alert-<?php echo stridebr_e((string) ($flash['type'] ?? 'info')); ?>"><?php echo stridebr_e((string) ($flash['message'] ?? '')); ?></div><?php endforeach; ?>
+        <?php foreach ($flashes as $flash): if ($seasonError !== '' && ($flash['message'] ?? '') === $seasonError) continue; ?><div class="alert alert-<?php echo stridebr_e((string) ($flash['type'] ?? 'info')); ?>"><?php echo stridebr_e((string) ($flash['message'] ?? '')); ?></div><?php endforeach; ?>
         <header class="progress-heading"><div><span class="progress-eyebrow"><?php echo stridebr_e(stridebr_t('nav.progress')); ?></span><h1><?php echo stridebr_e(stridebr_t('progress.page_title')); ?></h1></div></header>
         <nav class="segmented-nav progress-sport-nav" aria-label="<?php echo stridebr_e(stridebr_t('common.sport')); ?>">
             <a href="<?php echo stridebr_e($buildUrl(['sport' => 'all', 'event' => null, 'metric' => null])); ?>" class="progress-overview-tab<?php echo $selectedSport === 'all' ? ' is-active' : ''; ?>"<?php echo $selectedSport === 'all' ? ' aria-current="page"' : ''; ?>><?php echo stridebr_e(stridebr_t('progress.overview')); ?></a>
@@ -1040,10 +1049,11 @@ $flashes = stridebr_take_flashes();
             <?php endif; ?>
 
             <?php if ($seasonDialogOpen && $seasonContextModalityId !== ''): ?>
-                <dialog class="progress-benchmark-dialog" aria-labelledby="progress-season-dialog-title" open>
+                <dialog class="progress-benchmark-dialog" data-progress-season-dialog data-return-url="<?php echo stridebr_e($seasonReturnTo); ?>" aria-labelledby="progress-season-dialog-title" open>
                     <div class="progress-benchmark-dialog-card">
                         <header><div><span class="progress-eyebrow"><?php echo stridebr_e(stridebr_t('seasons.title')); ?></span><h2 id="progress-season-dialog-title"><?php echo stridebr_e(is_array($editSeason) ? stridebr_t('seasons.edit') : stridebr_t('seasons.new')); ?></h2></div><a class="progress-dialog-close" href="<?php echo stridebr_e($seasonReturnTo); ?>" aria-label="<?php echo stridebr_e(stridebr_t('common.close')); ?>">×</a></header>
                         <form method="POST" action="/api/progress-seasons.php" class="progress-benchmark-form">
+                            <?php if ($seasonError !== ''): ?><p class="alert alert-error" role="alert"><?php echo stridebr_e($seasonError); ?></p><?php endif; ?>
                             <?php echo stridebr_csrf_field(); ?><input type="hidden" name="action" value="<?php echo is_array($editSeason) ? 'update' : 'create'; ?>"><input type="hidden" name="idmodalidade" value="<?php echo stridebr_e($seasonContextModalityId); ?>"><input type="hidden" name="return_to" value="<?php echo stridebr_e($seasonReturnTo); ?>"><?php if(is_array($editSeason)): ?><input type="hidden" name="idtemporada" value="<?php echo stridebr_e((string)$editSeason['idtemporada']); ?>"><?php endif; ?>
                             <label><?php echo stridebr_e(stridebr_t('seasons.name')); ?><input type="text" name="nome" maxlength="120" value="<?php echo stridebr_e((string)($seasonForm['nome']??'')); ?>" required></label>
                             <label><?php echo stridebr_e(stridebr_t('seasons.start')); ?><input type="date" name="data_inicio" value="<?php echo stridebr_e((string)($seasonForm['data_inicio']??'')); ?>" required></label>

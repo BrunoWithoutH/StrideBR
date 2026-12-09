@@ -1038,6 +1038,7 @@ function sportHubCardioDashboard(array $activities, ?array $periodWindow = null)
     foreach ($definitions as $key => $definition) {
         $base = [
             'activities' => 0, 'active_days' => 0, 'duration_s' => 0.0, 'distance_m' => 0.0, 'elevation_m' => 0.0, 'calories_kcal' => 0.0,
+            'pace_duration_s' => 0.0, 'pace_distance_m' => 0.0,
             'best_pace_s' => null, 'best_speed_kmh' => null, 'longest_distance_m' => 0.0,
             'hr_weighted' => 0.0, 'hr_weight_s' => 0.0, 'max_hr_bpm' => null,
             'cadence_weighted' => 0.0, 'cadence_weight_s' => 0.0, 'power_weighted' => 0.0, 'power_weight_s' => 0.0, 'days' => [],
@@ -1068,6 +1069,10 @@ function sportHubCardioDashboard(array $activities, ?array $periodWindow = null)
             $data['activities']++;
             $data['duration_s'] += $duration;
             $data['distance_m'] += $distance;
+            if ($pace !== null) {
+                $data['pace_duration_s'] += $duration;
+                $data['pace_distance_m'] += $distance;
+            }
             $data['elevation_m'] += $elevation;
             $data['calories_kcal'] += $calories;
             $data['longest_distance_m'] = max($data['longest_distance_m'], $distance);
@@ -1096,8 +1101,9 @@ function sportHubCardioDashboard(array $activities, ?array $periodWindow = null)
         foreach ($periods as &$data) {
             $data['active_days'] = count($data['days']);
             $data['avg_speed_kmh'] = $data['duration_s'] > 0 && $data['distance_m'] > 0 ? ($data['distance_m'] / 1000.0) / ($data['duration_s'] / 3600.0) : null;
-            $data['avg_pace_km_s'] = $data['distance_m'] > 0 ? $data['duration_s'] / ($data['distance_m'] / 1000.0) : null;
-            $data['avg_pace_100m_s'] = $data['distance_m'] > 0 ? $data['duration_s'] / ($data['distance_m'] / 100.0) : null;
+            $data['avg_pace_km_s'] = $data['pace_distance_m'] > 0 ? $data['pace_duration_s'] / ($data['pace_distance_m'] / 1000.0) : null;
+            $data['avg_pace_100m_s'] = $data['pace_distance_m'] > 0 ? $data['pace_duration_s'] / ($data['pace_distance_m'] / 100.0) : null;
+            unset($data['pace_duration_s'], $data['pace_distance_m']);
             $data['avg_hr_bpm'] = $data['hr_weight_s'] > 0 ? $data['hr_weighted'] / $data['hr_weight_s'] : null;
             $data['avg_cadence'] = $data['cadence_weight_s'] > 0 ? $data['cadence_weighted'] / $data['cadence_weight_s'] : null;
             $data['avg_power_w'] = $data['power_weight_s'] > 0 ? $data['power_weighted'] / $data['power_weight_s'] : null;

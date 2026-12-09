@@ -1398,7 +1398,7 @@ return [
     'schedule.exercise_count.other' => '{count} exercícios',
     'schedule.create_blank_title' => 'Criar cronograma do zero',
     'schedule.file_too_large' => 'O arquivo deve ter no máximo 2 MB.',
-    'schedule.file_too_many_workouts' => 'Esse arquivo tem mais de 200 treinos e não pode ser importado de uma vez.',
+    'schedule.file_too_many_workouts' => 'Esse arquivo tem mais de {count} treinos e não pode ser importado de uma vez.',
     'schedule.file_too_many_exercises' => 'Esse arquivo tem mais de 2.000 exercícios e não pode ser importado de uma vez.',
     'schedule.file_invalid' => 'Não foi possível ler este arquivo do StrideBR.',
     'schedule.imported_fallback' => 'Cronograma importado',

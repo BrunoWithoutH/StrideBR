@@ -70,7 +70,7 @@
             else current.replaceWith(next)
             if (doc.title) document.title = doc.title
             if (push) history.pushState({progress: true}, '', `${url.pathname}${url.search}${url.hash}`)
-            activateBenchmarkDialog()
+            activateProgressDialog()
             requestAnimationFrame(() => window.scrollTo({top: Math.min(scrollY, document.documentElement.scrollHeight), behavior: 'auto'}))
         } catch (error) {
             if (error?.name === 'AbortError') return
@@ -113,8 +113,8 @@
         }
         if (competitionField) competitionField.hidden = context.value !== 'competicao'
     }
-    const activateBenchmarkDialog = () => {
-        const dialog = pageRoot()?.querySelector('[data-progress-benchmark-dialog]')
+    const activateProgressDialog = () => {
+        const dialog = pageRoot()?.querySelector('[data-progress-benchmark-dialog], [data-progress-season-dialog]')
         if (!dialog) return
         syncBenchmarkOfficialContext(dialog)
         if (!dialog.dataset.progressDialogBound) {
@@ -226,5 +226,5 @@
     window.addEventListener('popstate', () => {
         if (isProgressUrl(window.location.href)) navigate(window.location.href, false)
     })
-    activateBenchmarkDialog()
+    activateProgressDialog()
 })()

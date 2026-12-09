@@ -133,7 +133,7 @@ $assert(str_contains($progress, "benchmarkObservationEstimatedOneRm") && str_con
 $assert(str_contains($progress, "new_benchmark'=>'ftp'") && str_contains($progress, "benchmarks.current_ftp"), 'Ciclismo precisa integrar FTP contextual.');
 $assert(str_contains($progress, "new_benchmark'=>'css'") && str_contains($progress, "benchmarks.current_css"), 'Natação precisa integrar CSS contextual.');
 $assert(str_contains($progress, "new_benchmark'=>'distance_time'") && str_contains($progress, 'benchmarkGroupDistanceTests'), 'Corrida precisa integrar testes por distância sem misturar protocolos.');
-$assert(str_contains($progress, 'data-progress-benchmark-dialog') && str_contains($js, 'activateBenchmarkDialog'), 'CRUD contextual precisa usar dialog acessível com progressive enhancement.');
+$assert(str_contains($progress, 'data-progress-benchmark-dialog') && str_contains($js, 'activateProgressDialog'), 'CRUD contextual precisa usar dialog acessível com progressive enhancement.');
 $assert(str_contains($progress, 'progress-benchmark-check') && str_contains($progress, "benchmarks.report_as_official_help"), 'UI precisa explicar que oficialidade manual é apenas informada.');
 $assert(str_contains($hub, 'benchmark_count') && str_contains($hub, 'benchmarks_usuario'), 'Modalidade com benchmark histórico precisa continuar acessível em Progresso.');
 $assert(str_contains($account, "'benchmarks' =>") && str_contains($account, "'benchmarks_usuario'"), 'Exportação completa da conta precisa incluir marcas/testes.');
