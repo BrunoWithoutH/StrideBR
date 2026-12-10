@@ -80,7 +80,7 @@ if ($detail !== null && !array_filter($mapRoutes, static fn(array $route): bool 
 <div class="container-fluid">
 <?php require dirname(__DIR__, 2) . '/src/layout/header.php'; ?>
 <main class="main-content routes-page" data-routes-page>
-    <header class="routes-head"><div><span><?php echo stridebr_e(stridebr_t('nav.tools')); ?></span><h1><?php echo stridebr_e(stridebr_t('routes.title')); ?></h1></div><a class="primary-button" href="/user/atividades.php?with_route=1"><?php echo stridebr_e(stridebr_t('routes.new')); ?></a></header>
+    <header class="routes-head"><div><span><?php echo stridebr_e(stridebr_t('nav.tools')); ?></span><h1><?php echo stridebr_e(stridebr_t('routes.title')); ?></h1></div><a class="primary-button" href="/user/atividades.php?with_route=1&amp;route_picker=1"><?php echo stridebr_e(stridebr_t('routes.new')); ?></a></header>
     <form method="GET" class="routes-toolbar">
         <input type="hidden" name="status" value="<?php echo stridebr_e($status); ?>">
         <label><span class="sr-only"><?php echo stridebr_e(stridebr_t('routes.search')); ?></span><input type="search" name="q" value="<?php echo stridebr_e($routeSearch); ?>" placeholder="<?php echo stridebr_e(stridebr_t('routes.search')); ?>"></label>
@@ -91,7 +91,7 @@ if ($detail !== null && !array_filter($mapRoutes, static fn(array $route): bool 
     <?php foreach ($errors as $error): ?><div class="routes-error" role="alert"><?php echo stridebr_e($error); ?></div><?php endforeach; ?>
     <nav class="routes-status" aria-label="<?php echo stridebr_e(stridebr_t('routes.status')); ?>"><a class="<?php echo $status === 'active' ? 'is-active' : ''; ?>" href="/user/rotas.php"><?php echo stridebr_e(stridebr_t('routes.active')); ?></a><a class="<?php echo $status === 'archived' ? 'is-active' : ''; ?>" href="/user/rotas.php?status=archived"><?php echo stridebr_e(stridebr_t('routes.archived')); ?></a></nav>
     <?php if ($routeTotal === 0 && $detail === null): ?>
-        <section class="routes-zero-state"><h2><?php echo stridebr_e(stridebr_t('routes.empty')); ?></h2><p><?php echo stridebr_e(stridebr_t('routes.create_help')); ?></p><div><a class="primary-button" href="/user/atividades.php?with_route=1"><?php echo stridebr_e(stridebr_t('routes.new')); ?></a><a class="secondary-button" href="/user/atividades.php"><?php echo stridebr_e(stridebr_t('nav.activities')); ?></a></div></section>
+        <section class="routes-zero-state"><h2><?php echo stridebr_e(stridebr_t('routes.empty')); ?></h2><p><?php echo stridebr_e(stridebr_t('routes.create_help')); ?></p><div><a class="primary-button" href="/user/atividades.php?with_route=1&amp;route_picker=1"><?php echo stridebr_e(stridebr_t('routes.new')); ?></a><a class="secondary-button" href="/user/atividades.php"><?php echo stridebr_e(stridebr_t('nav.activities')); ?></a></div></section>
     <?php else: ?>
     <div class="routes-layout">
         <section class="routes-library" aria-label="<?php echo stridebr_e(stridebr_t('routes.saved')); ?>">

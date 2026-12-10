@@ -4,7 +4,7 @@ require_once __DIR__ . '/http_response.php';
 
 function stridebr_validate_web_session(PDO $pdo): void
 {
-    if (!empty($_SESSION['PersistentDevice']) && !stridebr_persistent_valid_session($pdo)) { stridebr_destroy_session(); stridebr_session_response(); }
+    if (!empty($_SESSION['PersistentDevice']) && !stridebr_persistent_valid_session($pdo)) { stridebr_destroy_session(); stridebr_session_response(sessionInvalid: true); }
 
     if (function_exists('stridebr_is_logged_in') && stridebr_is_logged_in()) {
         $currentPath = (string) (parse_url((string) ($_SERVER['REQUEST_URI'] ?? '/'), PHP_URL_PATH) ?: '/');
@@ -26,7 +26,7 @@ function stridebr_validate_web_session(PDO $pdo): void
                 $sessionVersion = (int) ($_SESSION['SessaoVersao'] ?? 1);
                 if (!$sessionUser || $sessionUser['statususuario'] !== 'Ativo' || (int) $sessionUser['sessao_versao'] !== $sessionVersion) {
                     stridebr_destroy_session();
-                    stridebr_session_response();
+                    stridebr_session_response(sessionInvalid: true);
                 }
                 $_SESSION['NomeExibicao'] = $sessionUser['nome_exibicao'];
                 $_SESSION['Username'] = $sessionUser['username'] ?? null;
@@ -36,7 +36,7 @@ function stridebr_validate_web_session(PDO $pdo): void
                 $_SESSION['OnboardingConcluido'] = stridebr_db_bool($sessionUser['onboarding_concluido'] ?? false);
                 if (!stridebr_session_register($pdo, (string) $_SESSION['IdUsuario'])) {
                     stridebr_destroy_session();
-                    stridebr_session_response();
+                    stridebr_session_response(sessionInvalid: true);
                 }
                 $_SESSION['SessionGuardCheckedAt'] = time();
 

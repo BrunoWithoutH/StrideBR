@@ -33,7 +33,7 @@ try {
         'start_time' => $_POST['hora_inicio'] ?? '',
         'allow_duplicate' => (string) ($_POST['permitir_duplicata'] ?? '') === '1',
     ]);
-    echo json_encode(['ok' => true, 'idregistro' => $registro, 'url' => '/user/atividades.php?saved=' . rawurlencode($registro)], JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES);
+    echo json_encode(['ok' => true, 'idregistro' => $registro, 'url' => '/user/atividades.php?view=detail&activity=' . rawurlencode($registro)], JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES);
 } catch (InvalidArgumentException $e) {
     http_response_code(422);
     echo json_encode(['ok' => false, 'error' => $e->getMessage()], JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES);

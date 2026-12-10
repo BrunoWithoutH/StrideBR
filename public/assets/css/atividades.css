@@ -3781,7 +3781,12 @@ html.activity-detail-expanded,html.activity-detail-expanded body,html.activity-d
 
 .activity-toolbar-gps-group{display:flex;align-items:center;flex-wrap:wrap;gap:6px;min-width:0}
 .activity-toolbar-gps-group .activity-toolbar-quick-run{background:transparent;border-color:transparent;font-size:.78rem}
+.activity-route-picker{display:flex;align-items:center;flex-wrap:wrap;gap:12px;margin-bottom:16px}
+.activity-route-picker h2,.activity-route-picker p{margin:0}
+.activity-route-picker h2{font-size:1rem}
+.activity-route-picker p{color:var(--ui-text-secondary);font-size:.85rem}
 .activity-save-notice{display:flex;align-items:center;flex-wrap:wrap;gap:10px;padding:10px 12px;margin-bottom:12px;border:1px solid var(--ui-border);border-radius:var(--radius-card);background:var(--ui-panel)}
+.activity-save-notice[hidden]{display:none}
 .activity-save-notice>[role="status"]{display:flex;flex:1 1 12rem;align-items:baseline;flex-wrap:wrap;gap:4px 10px;min-width:0}
 .activity-save-notice [data-saved-visibility],[data-activity-date-readable]{color:var(--ui-text-secondary);font-size:.8rem}
 .activity-effort-optional{border:1px solid var(--ui-border);border-radius:var(--radius-control);min-width:0}

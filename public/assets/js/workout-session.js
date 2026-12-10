@@ -242,7 +242,7 @@
             completeFeedback.textContent = feedback;
             completeFeedback.hidden = feedback === '';
         }
-        if (completeActivity) completeActivity.href = activityId ? `/user/atividades.php?saved=${encodeURIComponent(activityId)}` : '/user/atividades.php';
+        if (completeActivity) completeActivity.href = activityId ? `/user/atividades.php?view=detail&activity=${encodeURIComponent(activityId)}` : '/user/atividades.php';
         completeModal.hidden = false;
         document.documentElement.classList.add('workout-session-open');
     };

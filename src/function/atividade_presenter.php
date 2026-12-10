@@ -185,6 +185,14 @@ function atividadeCardMetricaDerivada(array $detalhes): ?array
     };
 }
 
+function atividadeCardRotulo(array $campo): string
+{
+    $slug = (string) ($campo['slug'] ?? '');
+    return in_array($slug, ['elevacao', 'desnivel'], true)
+        ? stridebr_t('activity.elevation_recorded')
+        : stridebr_activity_field_label($slug, (string) ($campo['rotulo'] ?? ''));
+}
+
 function atividadeCardMetricas(array $detalhes, int $limite = 4): array
 {
     $camposPorId = [];
@@ -227,7 +235,7 @@ function atividadeCardMetricas(array $detalhes, int $limite = 4): array
         $prioridade = 50;
         $grupos = [0 => ['distancia', 'distância'], 1 => ['duracao', 'duração', 'tempo'], 2 => ['ritmo', 'pace', 'velocidade'], 3 => ['elevacao', 'elevação', 'desnivel', 'desnível'], 4 => ['series', 'séries', 'sets'], 5 => ['repeticoes', 'repetições', 'reps'], 6 => ['carga', 'peso']];
         foreach ($grupos as $rank => $termos) foreach ($termos as $termo) if (str_contains($chave, $termo)) { $prioridade = $rank; break 2; }
-        $candidatos[] = ['rotulo' => stridebr_activity_field_label((string) ($campo['slug'] ?? ''), (string) ($campo['rotulo'] ?? '')), 'valor' => $texto, 'prioridade' => $prioridade, 'ordem' => (int) ($campo['ordem'] ?? 999)];
+        $candidatos[] = ['rotulo' => atividadeCardRotulo($campo), 'valor' => $texto, 'prioridade' => $prioridade, 'ordem' => (int) ($campo['ordem'] ?? 999)];
     };
     foreach ($detalhes['record_values'] ?? [] as $idCampo => $valor) $adicionar((string) $idCampo, $valor);
     $totaisUnidades = atividadeCardTotaisUnidades($detalhes);
@@ -455,7 +463,7 @@ function atividadeListarRegistrosPagina(PDO $pdo, string $idUsuario, int $limite
     $limite = max(5, min(50, $limite));
     $params = [':usuario' => $idUsuario];
     $activityAccess = 'ra.idusuario = :usuario';
-    if (atividadeSharedParticipantsAvailable($pdo)) {
+    if (empty($filters['route_picker']) && atividadeSharedParticipantsAvailable($pdo)) {
         $activityAccess = "(ra.idusuario = :usuario OR EXISTS (SELECT 1 FROM activity_participants ap WHERE ap.idregistro=ra.idregistro AND ap.idusuario=:usuario AND ap.status='accepted'))";
     }
     $where = [$activityAccess, 'ra.excluido_em IS NULL'];
@@ -516,7 +524,7 @@ function atividadeListarRegistrosPagina(PDO $pdo, string $idUsuario, int $limite
         elseif (in_array($source, ['manual','gps','importacao','api'], true)) { $where[] = 'ra.origem=:history_source'; $params[':history_source'] = $source; }
     }
     foreach (['with_route' => 'EXISTS (SELECT 1 FROM rotas_atividade r WHERE r.idregistro=ra.idregistro)', 'with_hr' => 'EXISTS (SELECT 1 FROM activity_stream_bundles b JOIN activity_stream_samples s ON s.idbundle=b.idbundle WHERE b.idregistro=ra.idregistro AND s.heart_rate_bpm IS NOT NULL)', 'with_analysis' => 'EXISTS (SELECT 1 FROM activity_analysis_cache ac WHERE ac.idregistro=ra.idregistro)', 'workout_linked' => "(ra.idtreino_cronograma IS NOT NULL OR EXISTS (SELECT 1 FROM sessoes_treino st WHERE st.idregistro_atividade=ra.idregistro AND (st.idtreino_origem IS NOT NULL OR st.idagendamento_origem IS NOT NULL)))", 'competition_linked' => 'ra.idcompeticao IS NOT NULL'] as $key => $expr) {
-        $raw = (string) ($filters[$key] ?? '');
+        $raw = $key === 'with_route' && !empty($filters['route_picker']) ? '1' : (string) ($filters[$key] ?? '');
         if ($raw === '1') $where[] = $expr;
         elseif ($raw === '0') $where[] = 'NOT (' . $expr . ')';
     }
@@ -716,7 +724,7 @@ function atividadeDetalheApi(PDO $pdo, string $idRegistro, string $idUsuario): a
             if (!$campo) continue;
             $formatted = atividadeCardFormatarValor($campo, $valor, $sportContext);
             if ($formatted === '') continue;
-            $out[] = ['rotulo' => stridebr_activity_field_label((string) ($campo['slug'] ?? ''), (string) ($campo['rotulo'] ?? '')), 'valor' => $formatted];
+            $out[] = ['rotulo' => atividadeCardRotulo($campo), 'valor' => $formatted];
         }
         return $out;
     };
@@ -803,6 +811,7 @@ function atividadeDetalheApi(PDO $pdo, string $idRegistro, string $idUsuario): a
             $route = ['geojson' => $geo, 'distancia_m' => (float) ($registro['rota']['distancia_metros'] ?? 0),
                 'ganho_m' => $registro['rota']['ganho_elevacao_m'] !== null ? (float) $registro['rota']['ganho_elevacao_m'] : null,
                 'perda_m' => $registro['rota']['perda_elevacao_m'] !== null ? (float) $registro['rota']['perda_elevacao_m'] : null,
+                'fonte_elevacao' => $registro['rota']['fonte_elevacao'] ?? null,
                 'min_m' => $registro['rota']['elevacao_min_m'] !== null ? (float) $registro['rota']['elevacao_min_m'] : null,
                 'max_m' => $registro['rota']['elevacao_max_m'] !== null ? (float) $registro['rota']['elevacao_max_m'] : null,
                 'perfil' => is_array($profile) ? $profile : [],

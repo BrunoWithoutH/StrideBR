@@ -212,7 +212,7 @@
             renderPreview(result.data)
         }catch(error){if(current===request)preview.innerHTML=`<div class="pacer-preview-error"><strong>Revise a estratégia.</strong><span>${escape(error.message)}</span></div>`}
     }
-    const schedule=()=>{clearTimeout(timer);timer=setTimeout(updatePreview,220)}
+    const schedule=()=>{request++;clearTimeout(timer);timer=setTimeout(updatePreview,220)}
     form.addEventListener('invalid', event => {
         const advanced = event.target.closest('.pacer-advanced')
         if (advanced) advanced.open = true
@@ -228,5 +228,5 @@
     rows?.addEventListener('click',event=>{const button=event.target.closest('[data-remove-pacer-segment]');if(!button)return;button.closest('[data-pacer-segment]')?.remove();reindex();schedule()})
     syncMode()
     validateInputs()
-    schedule()
+    updatePreview()
 })()

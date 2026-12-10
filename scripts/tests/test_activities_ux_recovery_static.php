@@ -73,6 +73,6 @@ $assert(str_contains($activitiesJs, 'SHARE_PRESET_COLORS_KEY') && str_contains($
 
 $assert(str_contains($detailJs, 'role="tablist"') && str_contains($detailJs, 'role="tab"') && str_contains($detailJs, 'role="tabpanel"') && str_contains($detailJs, 'aria-selected'), 'Tabs precisam manter semântica ARIA correta.');
 $assert(str_contains($detailJs, "['ArrowLeft','ArrowRight'].includes(event.key)") || str_contains($detailJs, "event.key!=='ArrowLeft'&&event.key!=='ArrowRight'"), 'Tabs devem aceitar setas esquerda/direita no teclado.');
-$assert(str_contains($detailJs, "label:t('activity.elevation'") && str_contains($detailJs, 'Ganho +') && str_contains($detailJs, 'Perda -'), 'Detail V3 precisa expor elevação apenas quando houver dados válidos.');
+$assert(str_contains($detailJs, "label:t('activity.elevation'") && str_contains($detailJs, 'Ganho +') && str_contains($detailJs, 'activity.route_loss_value'), 'Detail V3 precisa expor elevação apenas quando houver dados válidos.');
 
 printf("✓ Activities UX recovery static: %d assertions\n", $count);

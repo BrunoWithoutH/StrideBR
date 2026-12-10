@@ -8,8 +8,13 @@ ob_start();
 require_once dirname(__DIR__, 2) . '/src/includes/errors.php';
 require_once dirname(__DIR__, 2) . '/src/includes/app.php';
 
-function gpsApiRespond(int $status, array $payload): never
+function gpsApiRespond(int $status, array $payload, string $savedVisibility = ''): never
 {
+    if ($status === 200 && !empty($payload['idregistro'])) {
+        $_SESSION['activity_saved_notice'] = [
+            'id' => (string) $payload['idregistro'], 'visibility' => $savedVisibility, 'expires' => time() + 90,
+        ];
+    }
     stridebr_json_response($status, $payload);
 }
 
@@ -61,7 +66,7 @@ try {
     }
 
     productAnalyticsRegistrar($pdo, $idUsuario, 'activity_saved', ['source' => 'gps_web', 'goal' => $meta['goal_type'] ?? null]);
-    gpsApiRespond(200, ['ok' => true, 'idregistro' => $idRegistro, 'edit_url' => '/user/editatividade.php?id=' . rawurlencode($idRegistro)]);
+    gpsApiRespond(200, ['ok' => true, 'idregistro' => $idRegistro, 'edit_url' => '/user/editatividade.php?id=' . rawurlencode($idRegistro)], (string) ($payload['visibilidade'] ?? ''));
 } catch (InvalidArgumentException $e) {
     gpsApiRespond(422, ['ok' => false, 'code' => 'validation_error', 'error' => $e->getMessage()]);
 } catch (RuntimeException $e) {

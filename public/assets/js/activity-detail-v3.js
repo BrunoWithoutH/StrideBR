@@ -113,7 +113,9 @@
     }
     const routeProfileHtml = route => {
         const profile=Array.isArray(route?.perfil)?route.perfil:[]
-        const points=profile.map(point=>({distance:Number(point?.distancia_m),elevation:Number(point?.elevacao_m)})).filter(point=>Number.isFinite(point.distance)&&Number.isFinite(point.elevation))
+        const points=profile.filter(point=>point?.distancia_m != null && point?.elevacao_m != null)
+            .map(point=>({distance:Number(point.distancia_m),elevation:Number(point.elevacao_m)}))
+            .filter(point=>Number.isFinite(point.distance)&&Number.isFinite(point.elevation))
         if(points.length<2)return ''
         const width=800,height=132,left=10,right=790,top=10,bottom=108
         const maxDistance=Math.max(...points.map(point=>point.distance),1)
@@ -127,8 +129,22 @@
         const distanceValue = Number(activity?.rota?.distancia_m)
         const action = saveAction ? `<button type="button" class="activity-secondary-button activity-v3-route-save" data-save-activity-route="${escapeHtml(activity.id)}">Salvar rota</button>` : ''
         const route=activity?.rota||{}
-        const elevation=[Number(route.ganho_m)>0?`Ganho +${number(route.ganho_m,0)} m`:'',Number(route.perda_m)>0?`Perda -${number(route.perda_m,0)} m`:''].filter(Boolean).join(' · ')
-        return `<section class="activity-v3-route activity-map-frame${contextRail ? ' has-context-rail' : ''}" data-activity-v3-route><div class="activity-v3-section-head"><div><span>Percurso</span>${Number.isFinite(distanceValue) && distanceValue > 0 ? `<strong>${escapeHtml(distance(distanceValue))}</strong>` : ''}${elevation?`<small>${escapeHtml(elevation)}</small>`:''}</div>${action}</div><div class="activity-v3-map" data-activity-v3-map aria-label="Mapa da rota"></div><small class="activity-v3-map-fallback" data-activity-v3-map-status>Carregando mapa…</small>${routeProfileHtml(route)}</section>`
+        const elevation = [
+            Number.isFinite(route.ganho_m) ? t('activity.route_gain_value', 'Ganho +{value} m', {value: number(route.ganho_m,0)}) : '',
+            Number.isFinite(route.perda_m) ? t('activity.route_loss_value', 'Perda −{value} m', {value: number(route.perda_m,0)}) : '',
+        ].filter(Boolean).join(' · ')
+        const source = String(route.fonte_elevacao || '').toUpperCase()
+        const elevationSource = source === 'OPEN-METEO-COPERNICUS'
+            ? t('activity.elevation_source_terrain', 'Estimativa do terreno (Open-Meteo/Copernicus)')
+            : ['TCX', 'GPX', 'FIT'].includes(source)
+                ? t('activity.elevation_source_file', 'Altitudes do arquivo {format}', {format: source})
+                : /^GPS_(APP|WEB)_DISPOSITIVO$/.test(source)
+                    ? t('activity.elevation_source_device', 'Altitudes do dispositivo')
+                    : t('activity.elevation_source_route', 'Elevação do percurso')
+        const profile = routeProfileHtml(route)
+        const elevationText = elevation ? `${elevation} · ${elevationSource}`
+            : (profile ? elevationSource : t('activity.route_no_altitude', 'Sem dados de altitude no percurso'))
+        return `<section class="activity-v3-route activity-map-frame${contextRail ? ' has-context-rail' : ''}" data-activity-v3-route><div class="activity-v3-section-head"><div><span>Percurso</span>${Number.isFinite(distanceValue) && distanceValue > 0 ? `<strong>${escapeHtml(distance(distanceValue))}</strong>` : ''}<small>${escapeHtml(elevationText)}</small></div>${action}</div><div class="activity-v3-map" data-activity-v3-map aria-label="Mapa da rota"></div><small class="activity-v3-map-fallback" data-activity-v3-map-status>Carregando mapa…</small>${profile}</section>`
     }
     const strengthHtml = activity => {
         const strength = activity?.forca

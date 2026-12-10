@@ -24,6 +24,7 @@ try {
     $cursor = trim((string) ($_GET['cursor'] ?? '')) ?: null;
     $sport = trim((string) ($_GET['sport'] ?? ''));
     $historyFilters = [
+        'route_picker' => ($_GET['route_picker'] ?? '') === '1',
         'from' => trim((string) ($_GET['from'] ?? '')),
         'to' => trim((string) ($_GET['to'] ?? '')),
         'distance_min_m' => trim((string) ($_GET['distance_min_m'] ?? '')),

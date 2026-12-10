@@ -8229,6 +8229,7 @@ document.addEventListener('DOMContentLoaded', () => {
     }
     const historyRoot = document.querySelector('[data-activity-history]')
     const historyList = historyRoot?.querySelector('[data-activity-list]')
+    const routePicker = historyRoot?.dataset.routePicker === '1'
     const historySummary = document.querySelector('[data-history-summary]')
     const summaryActivities = historySummary?.querySelector('[data-summary-activities]')
     const summaryTime = historySummary?.querySelector('[data-summary-time]')
@@ -8423,7 +8424,7 @@ document.addEventListener('DOMContentLoaded', () => {
         historyFilters.forEach(input => { if (input.name) values[input.name] = String(input.value || '').trim() })
         return values
     }
-    const historyCacheKey = () => `${HISTORY_CACHE_PREFIX}${document.documentElement.lang}|${String(historySearch?.value || '').trim()}|${String(historySport?.value || '').trim()}|${JSON.stringify(historyFilterValues())}`
+    const historyCacheKey = () => `${HISTORY_CACHE_PREFIX}${document.documentElement.lang}|${routePicker}|${String(historySearch?.value || '').trim()}|${String(historySport?.value || '').trim()}|${JSON.stringify(historyFilterValues())}`
     const clearHistoryCache = () => {
         try {
             for (let index = sessionStorage.length - 1; index >= 0; index -= 1) {
@@ -8573,6 +8574,7 @@ document.addEventListener('DOMContentLoaded', () => {
             historyLoadMore?.classList.add('is-loading')
         }
         const params = new URLSearchParams({limit: '20'})
+        if (routePicker) params.set('route_picker', '1')
         const query = String(historySearch?.value || '').trim()
         const sport = String(historySport?.value || '').trim()
         if (query) params.set('q', query)
@@ -8617,7 +8619,7 @@ document.addEventListener('DOMContentLoaded', () => {
             historyTotal = append ? historyTotal + (data.items || []).length : (data.items || []).length
             syncActiveDetailRow()
             if (historyTotal === 0) {
-                if (historyEmptyText) historyEmptyText.textContent = query || sport ? tr('activity.history.no_filter_match') : tr('activity.first_help')
+                if (historyEmptyText) historyEmptyText.textContent = routePicker ? tr('routes.no_gps_activity_help') : (query || sport ? tr('activity.history.no_filter_match') : tr('activity.first_help'))
                 setHistoryState('empty')
             } else {
                 setHistoryState('ready')
@@ -9227,6 +9229,9 @@ document.addEventListener('DOMContentLoaded', () => {
         detailDrawer?.querySelector('[data-close-activity-detail]')?.focus({preventScroll: true})
     })
     savedNotice?.querySelector('[data-dismiss-activity-save]')?.addEventListener('click', () => { savedNotice.hidden = true })
+    window.addEventListener('pageshow', event => {
+        if (event.persisted && savedNotice) savedNotice.hidden = true
+    })
 
     const fetchActivityDetail = async (id, signal = undefined) => {
         const response = await fetchWithRetry(`/api/atividade-detalhe.php?id=${encodeURIComponent(id)}`, {
@@ -9404,6 +9409,7 @@ document.addEventListener('DOMContentLoaded', () => {
             return
         }
         openActivityDetail(id)
+        if (routePicker) enterFullActivityDetail()
     })
     historyList?.addEventListener('change', event => {
         const input = event.target.closest('[data-bulk-row-select]')
@@ -9480,8 +9486,6 @@ document.addEventListener('DOMContentLoaded', () => {
         loadHistory({background: true, preserveDetail: true}).then(() => highlightImportedActivities([String(initialSavedActivityId)]))
         if (savedNotice?.dataset.manualSavedId === initialSavedActivityId) {
             form?.dispatchEvent(new CustomEvent('stridebr:draft-clear'))
-        } else {
-            fetchActivityDetail(initialSavedActivityId).then(activity => showSavedActivity(initialSavedActivityId, activity.visibilidade)).catch(() => {})
         }
         activityPageUrl.searchParams.delete('saved')
         history.replaceState(history.state, '', `${activityPageUrl.pathname}${activityPageUrl.search}${activityPageUrl.hash}`)

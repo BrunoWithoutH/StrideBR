@@ -23,7 +23,7 @@ function stridebr_json_response(int $status, array $payload): never
     exit;
 }
 
-function stridebr_session_response(string $code = 'auth_required', string $loginUrl = '/login.php'): never
+function stridebr_session_response(string $code = 'auth_required', string $loginUrl = '/login.php', bool $sessionInvalid = false): never
 {
     $legal = $code === 'legal_required';
     $status = $legal ? 403 : 401;
@@ -41,7 +41,8 @@ function stridebr_session_response(string $code = 'auth_required', string $login
             : stridebr_safe_redirect(is_string($_POST['return'] ?? null) ? $_POST['return'] : null, '/home.php');
         if (session_status() === PHP_SESSION_ACTIVE) $_SESSION['previous_page'] = $return;
         $target = stridebr_safe_redirect($loginUrl, '/login.php');
-        $target .= (str_contains($target, '?') ? '&' : '?') . 'session=invalid&redirect=' . rawurlencode($return);
+        $query = $sessionInvalid ? ['session' => 'invalid', 'redirect' => $return] : ['redirect' => $return];
+        $target .= (str_contains($target, '?') ? '&' : '?') . http_build_query($query, '', '&', PHP_QUERY_RFC3986);
     }
     header('Cache-Control: private, no-store');
     header('Location: ' . $target, true, 302);
