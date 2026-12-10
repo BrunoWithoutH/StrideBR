@@ -59,7 +59,7 @@ $assert(str_contains($detailJs, 'Nenhum dado contínuo disponível para gráfico
 
 $assert(str_contains($detailJs, 'activity.detail_avg_hr') && str_contains($detailJs, 'activity.detail_max_hr') && str_contains($detailJs, 'activity.detail_cadence') && !str_contains($detailJs, '<th>Elevação</th>'), 'Splits devem permanecer compactos e sem elevação.');
 $assert(str_contains($detailJs, 'activity.detail_avg_hr') && str_contains($detailJs, 'activity.filter.source') && str_contains($detailJs, 'Nenhuma volta manual registrada.'), 'Voltas devem ser compactas e ter empty state objetivo.');
-$assert(str_contains($detailJs, 'Zonas de frequência cardíaca') && str_contains($detailJs, 'Zonas de pace') && str_contains($detailJs, 'zone.percentage'), 'Zonas precisam separar FC/Pace e mostrar percentual.');
+$assert(str_contains($detailJs, 'zones.heart_rate') && str_contains($detailJs, 'zones.pace') && str_contains($detailJs, 'zone.percentage'), 'Zonas precisam separar FC/Pace e mostrar percentual.');
 $assert(str_contains($detailJs, 'Padrão de ritmo') && str_contains($detailJs, 'Leituras da atividade') && str_contains($detailJs, 'Melhores trechos desta atividade'), 'Analysis precisa ter hierarquia de insight, métricas e melhores trechos.');
 $assert(str_contains($detailJs, 'Planejado × realizado') && str_contains($detailJs, 'getPlannedActual'), 'Planejado × realizado deve aparecer apenas quando houver dados.');
 

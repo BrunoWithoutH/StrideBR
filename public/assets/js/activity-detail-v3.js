@@ -452,7 +452,7 @@
                 : t('zones.insufficient_data','Amostras insuficientes para calcular o tempo nestas zonas.')
             return `<section class="activity-v3-zone-block">${heading}<p class="activity-v3-notes">${escapeHtml(message)}</p></section>`
         }
-        return `<section class="activity-v3-zone-block">${heading}<div class="activity-v3-zones">${distribution.zones.map(zone=>`<div><span><b>${escapeHtml(zone.code || zone.label || 'Zona')}</b><small>${escapeHtml(duration(zone.time_s || 0))}${zone.distance_m?` · ${escapeHtml(distance(zone.distance_m))}`:''}</small></span><i><em style="width:${Math.max(0,Math.min(100,Number(zone.percentage)||0))}%"></em></i><strong>${escapeHtml(number(zone.percentage,1))}%</strong></div>`).join('')}</div>${unit?`<small class="activity-v3-zone-unit">Unidade do perfil: ${escapeHtml(unit)}</small>`:''}</section>`
+        return `<section class="activity-v3-zone-block">${heading}<div class="activity-v3-zones">${distribution.zones.map(zone=>`<div><span><b>${escapeHtml(zone.code || zone.label || t('zones.zone','Zona'))}</b><small>${escapeHtml(duration(zone.time_s || 0))}${zone.distance_m?` · ${escapeHtml(distance(zone.distance_m))}`:''}</small></span><i><em style="width:${Math.max(0,Math.min(100,Number(zone.percentage)||0))}%"></em></i><strong>${escapeHtml(number(zone.percentage,1))}%</strong></div>`).join('')}</div>${unit?`<small class="activity-v3-zone-unit">${escapeHtml(t('zones.profile_unit','Unidade do perfil: {unit}',{unit}))}</small>`:''}</section>`
     }
     const getAnalysis = state => {
         if(!state.analysisPromise) state.analysisPromise=requestData(state,'analysis',`/api/atividade-analysis.php?id=${encodeURIComponent(state.activity.id)}`).catch(error=>{state.analysisPromise=null;throw error})
@@ -465,8 +465,8 @@
     const loadZones = async (state,panel) => {
         try {
             const analysis=await getAnalysis(state)
-            const hr=zoneBlock('Zonas de frequência cardíaca',analysis.heart_rate_zones ?? analysis.heart_rate?.zones,'bpm')
-            const paceZones=zoneBlock('Zonas de pace',analysis.pace_zones,'s/km')
+            const hr=zoneBlock(t('zones.heart_rate','Zonas de frequência cardíaca'),analysis.heart_rate_zones ?? analysis.heart_rate?.zones,'bpm')
+            const paceZones=zoneBlock(t('zones.pace','Zonas de ritmo'),analysis.pace_zones,'s/km')
             panel.innerHTML=hr+paceZones ? `<div class="activity-v3-zone-actions"><button type="button" class="activity-secondary-button" data-zones-help>ⓘ ${escapeHtml(t('zones.help_title','Como funcionam as zonas?'))}</button><a class="activity-secondary-button" href="/user/zonas.php?return_to=${encodeURIComponent(location.pathname + location.search)}">${escapeHtml(t('zones.configure','Configurar zonas'))}</a></div>${hr}${paceZones}` : `<div class="activity-v3-empty"><strong>${escapeHtml(t('zones.no_profile','Nenhum perfil de zonas configurado.'))}</strong><span>${escapeHtml(t('zones.setup_help','Configure limites manuais para analisar a distribuição desta atividade.'))}</span><a class="activity-primary-action" href="/user/zonas.php?return_to=${encodeURIComponent(location.pathname + location.search)}">${escapeHtml(t('zones.configure','Configurar zonas'))}</a></div>`
             panel.querySelector('[data-zones-help]')?.addEventListener('click',event=>{
                 const trigger=event.currentTarget
@@ -477,7 +477,7 @@
             })
             return hr+paceZones ? 'loaded' : 'empty'
         } catch(error) {
-            panel.innerHTML=`<div class="activity-v3-error"><strong>Não foi possível carregar as zonas.</strong><span>${escapeHtml(error.message)}</span><button type="button" class="activity-secondary-button" data-retry-tab="zones">Tentar novamente</button></div>`
+            panel.innerHTML=`<div class="activity-v3-error"><strong>${escapeHtml(t('zones.load_error','Não foi possível carregar as zonas.'))}</strong><span>${escapeHtml(error.message)}</span><button type="button" class="activity-secondary-button" data-retry-tab="zones">${escapeHtml(t('common.try_again','Tentar novamente'))}</button></div>`
             return 'error'
         }
     }
@@ -544,7 +544,11 @@
         const status=state.tabStates.get(id)||'idle'
         if(!force && (status==='loading'||status==='loaded'||status==='empty'))return
         state.tabStates.set(id,'loading')
-        if(!panel.hasChildNodes() || force) panel.innerHTML=`<div class="activity-v3-lazy"><span></span><strong>Carregando ${escapeHtml(id==='charts'?'gráficos':id==='splits'?'splits':id==='laps'?'voltas':id==='zones'?'zonas':'análise')}…</strong></div>`
+        if(!panel.hasChildNodes() || force) {
+            const label = id === 'zones' ? t('common.loading','Carregando…')
+                : `Carregando ${id==='charts'?'gráficos':id==='splits'?'splits':id==='laps'?'voltas':'análise'}…`
+            panel.innerHTML=`<div class="activity-v3-lazy"><span></span><strong>${escapeHtml(label)}</strong></div>`
+        }
         let result='loaded'
         if(id==='charts')result=await loadCharts(state,panel,state.streamData?.axis||'distance',{force})
         if(id==='splits')result=await loadSplits(state,panel,1000)

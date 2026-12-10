@@ -446,7 +446,7 @@ function atividadeResumoHistorico(PDO $pdo, string $idUsuario, string $modalidad
         'tempo' => $tempo,
         'distancia' => $distanceText,
         'elevacao' => number_format(max(0, (float) ($row['elevacao_m'] ?? 0)), 0, ',', '.') . ' m',
-        'periodo' => 'Últimos 7 dias',
+        'periodo' => stridebr_t('activity.summary.last_7_days'),
     ];
 }
 

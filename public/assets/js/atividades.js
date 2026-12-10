@@ -8414,7 +8414,7 @@ document.addEventListener('DOMContentLoaded', () => {
         historyFilters.forEach(input => { if (input.name) values[input.name] = String(input.value || '').trim() })
         return values
     }
-    const historyCacheKey = () => `${HISTORY_CACHE_PREFIX}${String(historySearch?.value || '').trim()}|${String(historySport?.value || '').trim()}|${JSON.stringify(historyFilterValues())}`
+    const historyCacheKey = () => `${HISTORY_CACHE_PREFIX}${document.documentElement.lang}|${String(historySearch?.value || '').trim()}|${String(historySport?.value || '').trim()}|${JSON.stringify(historyFilterValues())}`
     const clearHistoryCache = () => {
         try {
             for (let index = sessionStorage.length - 1; index >= 0; index -= 1) {
@@ -8545,7 +8545,9 @@ document.addEventListener('DOMContentLoaded', () => {
     const loadHistory = async ({append = false, background = false, preserveDetail = false} = {}) => {
         if (!historyRoot || !historyList) return
         historyRequest?.abort()
-        historyRequest = new AbortController()
+        const request = new AbortController()
+        historyRequest = request
+        const selectionAtStart = detailOpenSequence
         const hasVisibleRows = historyList.childElementCount > 0 && !historyList.hidden
         const preserveVisibleRows = !append && hasVisibleRows
         if (!append) {
@@ -8587,20 +8589,17 @@ document.addEventListener('DOMContentLoaded', () => {
         try {
             const response = await fetchWithRetry(`/api/atividades-historico.php?${params.toString()}`, {
                 headers: {'Accept': 'application/json'},
-                signal: historyRequest.signal,
+                signal: request.signal,
                 credentials: 'same-origin'
             }, {timeout: 7500, retries: 0})
             const data = await response.json().catch(() => null)
+            if (historyRequest !== request) return
             if (!response.ok || !data?.ok) throw new Error(data?.error || tr('activity.load_history_error'))
             if (!append) {
                 saveHistoryCache(data)
                 updateHistorySummary(data.resumo)
                 historyList.replaceChildren()
-                if (!preserveDetail) {
-                    activeDetailId = ''
-                    closeActivityDetails()
-                }
-                syncActiveDetailRow()
+                if (!preserveDetail && selectionAtStart === detailOpenSequence) closeActivityDetails()
             }
             const fragment = document.createDocumentFragment()
             ;(data.items || []).forEach((item) => fragment.appendChild(renderHistoryRow(item)))
@@ -8623,7 +8622,7 @@ document.addEventListener('DOMContentLoaded', () => {
                 highlighted?.scrollIntoView({behavior: 'smooth', block: 'center'})
             }
         } catch (error) {
-            if (error?.name === 'AbortError') return
+            if (historyRequest !== request || error?.name === 'AbortError') return
             if (!append && historyList.childElementCount) {
                 setHistoryState('ready')
                 showActivityToast(error?.message || tr('activity.history.update_error'), 'error')
@@ -8631,11 +8630,14 @@ document.addEventListener('DOMContentLoaded', () => {
                 setHistoryState('error')
             }
         } finally {
-            historyRoot.removeAttribute('aria-busy')
-            historyRoot.classList.remove('is-refreshing')
-            if (historyStatus) historyStatus.textContent = ''
-            historyLoadMore?.removeAttribute('disabled')
-            historyLoadMore?.classList.remove('is-loading')
+            if (historyRequest === request) {
+                historyRequest = null
+                historyRoot.removeAttribute('aria-busy')
+                historyRoot.classList.remove('is-refreshing')
+                if (historyStatus) historyStatus.textContent = ''
+                historyLoadMore?.removeAttribute('disabled')
+                historyLoadMore?.classList.remove('is-loading')
+            }
         }
     }
 
@@ -9315,14 +9317,6 @@ document.addEventListener('DOMContentLoaded', () => {
             return
         }
         document.querySelectorAll('[data-detail-actions-menu][open]').forEach(menu => { if (!menu.contains(event.target) && !event.target.closest('[data-floating-action-panel]')) menu.removeAttribute('open') })
-        if (bulkMode) {
-            const bulkRow = event.target.closest('[data-history-row]')
-            if (bulkRow && !event.target.closest('[data-bulk-row-select]')) {
-                event.preventDefault()
-                setRowSelected(bulkRow, !bulkSelected.has(String(bulkRow.dataset.activityId || '')))
-                return
-            }
-        }
         const deleteButton = event.target.closest('[data-delete-activity]')
         if (deleteButton) {
             deleteActivity(deleteButton.dataset.deleteActivity || '', deleteButton.dataset.activityTitle || tr('common.activity'))
@@ -9348,12 +9342,6 @@ document.addEventListener('DOMContentLoaded', () => {
                 ? await window.StrideBRUI.confirm(message, {title: tr('activity.delete_title'), confirmLabel: tr('activity.delete_label'), danger: true})
                 : window.confirm(message)
             if (confirmed) confirmDelete.form?.requestSubmit(confirmDelete)
-            return
-        }
-        const open = event.target.closest('[data-open-activity-detail]')
-        if (open) {
-            closeActivityContextMenu()
-            openActivityDetail(open.dataset.openActivityDetail || '')
             return
         }
         if (event.target.closest('[data-open-full-activity-details]')) {
@@ -9396,6 +9384,18 @@ document.addEventListener('DOMContentLoaded', () => {
     syncBulkDuration()
     bulkBar?.addEventListener('submit', event => { event.preventDefault(); runBulkRequest('update') })
     bulkDelete?.addEventListener('click', () => runBulkRequest('delete'))
+    historyList?.addEventListener('click', event => {
+        const row = event.target.closest('[data-history-row]')
+        const id = row?.dataset.activityId
+        if (!id || event.target.closest('.activity-row-select, [data-bulk-row-select]')) return
+        closeActivityContextMenu()
+        if (bulkMode) {
+            event.preventDefault()
+            setRowSelected(row, !bulkSelected.has(id))
+            return
+        }
+        openActivityDetail(id)
+    })
     historyList?.addEventListener('change', event => {
         const input = event.target.closest('[data-bulk-row-select]')
         if (!input) return

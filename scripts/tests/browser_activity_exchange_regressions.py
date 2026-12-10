@@ -30,7 +30,8 @@ def tcx(name, hour, heart_rate=True):
         latitude = -23 + index * 0.0022483
         heart = f'<HeartRateBpm><Value>{bpm[index]}</Value></HeartRateBpm>' if heart_rate else ''
         points.append(f'<Trackpoint><Time>{time}</Time><Position><LatitudeDegrees>{latitude:.7f}</LatitudeDegrees>'
-                      f'<LongitudeDegrees>-46</LongitudeDegrees></Position><DistanceMeters>{250 * index}</DistanceMeters>'
+                      f'<LongitudeDegrees>-46</LongitudeDegrees></Position><AltitudeMeters>{100 + 2 * index}</AltitudeMeters>'
+                      f'<DistanceMeters>{250 * index}</DistanceMeters>'
                       f'{heart}</Trackpoint>')
     xml = (f'<TrainingCenterDatabase xmlns="{TCX_NS["tcx"]}"><Activities><Activity Sport="Running">'
            f'<Id>{iso}</Id><Lap StartTime="{iso}"><TotalTimeSeconds>1200</TotalTimeSeconds>'
@@ -90,6 +91,40 @@ def check_zones(page, identifier, heart_rate=True):
         expect(heart_panel.locator('.activity-v3-zones')).to_have_count(0)
 
 
+def check_locale(page, locale, activity, identifier):
+    en = locale == 'en'
+    period = 'Last 7 days' if en else 'Últimos 7 dias'
+    elevation = 'Elevation gain' if en else 'Ganho de elevação'
+    export = 'Export' if en else 'Exportar'
+    zone_title = 'Zones' if en else 'Zonas'
+    pace_zones = 'Pace zones' if en else 'Zonas de ritmo'
+
+    page.goto(BASE + HISTORY + '?' + urlencode({'lang': locale, 'activity': identifier, 'view': 'detail'}))
+    expect(page.locator('[data-summary-period]')).to_have_text(period)
+    tab = page.get_by_role('tab', name=zone_title, exact=True)
+    tab.click()
+    expect(page.locator('.activity-v3-zone-block').filter(has_text='Ritmo QA')).to_contain_text(pace_zones)
+    expect(page.locator('[data-detail-title]')).to_have_text(activity)
+    page.locator('[data-back-activity-workspace]').click()
+    with page.expect_response(lambda response: '/api/atividades-historico.php?' in response.url):
+        page.locator('[data-history-search]').fill(activity)
+    expect(page.locator('[data-activity-history]')).not_to_have_attribute('aria-busy', 'true')
+    expect(page.locator('[data-summary-period]')).to_have_text(period)
+
+    page.locator('[data-activity-tool=exchange]').first.click()
+    row = export_row(page, activity)
+    for format_name in ('TCX', 'JSON', 'GPX'):
+        expect(row.get_by_role('link', name=f'{export} {format_name}', exact=True)).to_be_visible()
+    page.locator('[data-import-files]').set_input_files(tcx('Elevation QA', 17))
+    preview = page.locator('.exchange-preview-metrics')
+    expect(preview.get_by_text(elevation, exact=True)).to_be_visible()
+
+    page.goto(BASE + '/user/zonas.php')
+    expect(page.get_by_role('heading', name=zone_title, exact=True)).to_be_visible()
+    expect(page).to_have_title(zone_title + ' | StrideBR')
+    expect(page.get_by_text('Ritmo QA', exact=True)).to_be_visible()
+
+
 def main():
     assert urlsplit(BASE).hostname in {'localhost', '127.0.0.1', '::1'}, 'Use um servidor local.'
     with sync_playwright() as playwright:
@@ -131,8 +166,29 @@ def main():
 
         page.goto(BASE + HISTORY + '?' + urlencode({'q': 'Corrida QA', 'sport': 'corrida'}))
         tool = page.locator('[data-activity-tool=exchange]').first
+        page.evaluate('window.historyImportDocument = true')
         tool.click()
         expect(export_row(page, single)).to_have_count(1)
+        one = 'Corrida QA nova no Histórico'
+        page.locator('[data-import-files]').set_input_files(tcx(one, 12))
+        preview = prepare_import(page, one)
+        preview.locator('.exchange-import-button').click()
+        expect(preview.locator('.exchange-import-success')).to_be_visible()
+        expect(export_row(page, one)).to_have_count(1)
+        page.locator('.activity-tool-panel-header [data-close-activity-tool]').click()
+        expect(page.locator('[data-activity-tool-overlay]')).to_be_hidden()
+        one_row = page.locator('[data-history-row]').filter(has_text=one)
+        one_button = one_row.get_by_role('button', name=re.compile(re.escape(one)))
+        one_button.click()
+        expect(page.locator('[data-detail-content] [data-activity-v3]')).to_be_visible()
+        expect(page.locator('[data-detail-title]')).to_have_text(one)
+        page.locator('[data-close-activity-detail]').click()
+        one_button.focus()
+        page.keyboard.press('Enter')
+        expect(page.locator('[data-detail-title]')).to_have_text(one)
+        expect(page.locator('[data-detail-content] [data-activity-v3]')).to_be_visible()
+        assert page.evaluate('window.historyImportDocument === true')
+        tool.click()
         expect(page).to_have_url(re.compile(r'[?&]tool=exchange(?:&|$)'))
         batch_query = parse_qs(urlsplit(page.url).query)
         batch = ['Corrida QA lote sem FC', 'Corrida QA lote com FC']
@@ -146,17 +202,62 @@ def main():
         assert urlsplit(page.url).path == HISTORY
         assert parse_qs(urlsplit(page.url).query) == batch_query
         no_heart_id = activity_id(page, batch[0])
+        immediate_row = export_row(page, batch[0])
+        with page.expect_download() as download:
+            immediate_row.get_by_role('link', name='Exportar TCX', exact=True).click()
+        assert len(ElementTree.fromstring(download.value.path().read_bytes()).findall('.//tcx:Trackpoint', TCX_NS)) == 13
         page.locator('.activity-tool-panel-header [data-close-activity-tool]').click()
         expect(page.locator('[data-activity-tool-overlay]')).to_be_hidden()
         expect(page.locator('[data-history-search]')).to_have_value('Corrida QA')
         expect(page.locator('[data-history-sport]')).to_have_value('corrida')
+        new_rows = [page.locator('[data-activity-list] [data-history-row]').filter(has_text=name) for name in batch]
+        for row, name, interaction in zip(new_rows, batch, ['click', 'Enter']):
+            button = row.get_by_role('button', name=re.compile(re.escape(name)))
+            expect(button).to_be_visible()
+            if interaction == 'click':
+                button.click()
+            else:
+                button.press(interaction)
+            expect(row).to_have_class(re.compile(r'\bis-active-detail\b'))
+            expect(page.locator('[data-detail-title]')).to_have_text(name)
+            expect(page.locator('[data-detail-content] [data-activity-v3]')).to_be_visible()
+        old = page.locator(f'[data-history-row][data-activity-id="{single_id}"]')
+        old.get_by_role('button', name=re.compile(re.escape(single))).click()
+        expect(page.locator('[data-detail-title]')).to_have_text(single)
+        expect(page.locator('[data-detail-content] [data-activity-v3]')).to_be_visible()
+
+        # Refresh the visible results while opening a newly imported row. A late
+        # history response must not reset the selection or abort its details.
+        page.locator('[data-close-activity-detail]').click()
+        history_pattern = '**/api/atividades-historico.php?*'
+        pending = []
+        page.route(history_pattern, lambda route: pending.append(route))
+        with page.expect_request(lambda request: '/api/atividades-historico.php?' in request.url):
+            page.locator('[data-history-search]').fill('Corrida QA lote')
+        expect(page.locator('[data-activity-history]')).to_have_attribute('aria-busy', 'true')
+        new_rows[0].get_by_role('button', name=re.compile(re.escape(batch[0]))).click()
+        expect(page.locator('[data-detail-content] [data-activity-v3]')).to_be_visible()
+        assert len(pending) == 1
+        with page.expect_response(lambda response: '/api/atividades-historico.php?' in response.url):
+            pending.pop().continue_()
+        expect(page.locator('[data-activity-history]')).not_to_have_attribute('aria-busy', 'true')
+        expect(page.locator('[data-detail-content] [data-activity-v3]')).to_be_visible()
+        expect(new_rows[0]).to_have_class(re.compile(r'\bis-active-detail\b'))
+        page.unroute(history_pattern)
+        with page.expect_response(lambda response: '/api/atividades-historico.php?' in response.url):
+            page.locator('[data-history-search]').fill('Corrida QA')
+        expect(old).to_be_visible()
         tool.click()
-        expect(page.locator('.exchange-export-row')).to_have_count(3)
+        expect(page.locator('.exchange-export-row')).to_have_count(4)
+        print('Histórico sem recarga: clique, teclado, atividade anterior e seleção durante atualização: OK')
         print('Importação individual e em lote, filtros preservados, exportação imediata e aviso de duplicata: OK')
 
         check_zones(page, single_id)
         check_zones(page, no_heart_id, heart_rate=False)
         print('TCX 3 km em 20 min: parciais, Z3 de ritmo, zonas de FC e estado sem FC: OK')
+        for locale in ('pt-BR', 'en'):
+            check_locale(page, locale, single, single_id)
+        print('PT-BR e EN: Histórico inicial e dinâmico, formatos de exportação, elevação e Zonas: OK')
         browser.close()
 
 

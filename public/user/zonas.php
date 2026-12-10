@@ -91,15 +91,15 @@ if ($zones === []) {
     <link rel="stylesheet" href="<?php echo stridebr_e(stridebr_asset('/assets/css/style.css')); ?>">
     <link rel="stylesheet" href="<?php echo stridebr_e(stridebr_asset('/assets/css/ui-refresh.css')); ?>">
     <link rel="stylesheet" href="<?php echo stridebr_e(stridebr_asset('/assets/css/zones.css')); ?>">
-    <title>Zonas | StrideBR</title>
+    <title><?php echo stridebr_e(stridebr_t('activity.detail_zones')); ?> | StrideBR</title>
 </head>
 <body>
 <div class="container-fluid">
     <?php require dirname(__DIR__, 2) . '/src/layout/header.php'; ?>
     <main class="main-content zones-page" data-zone-page>
         <header class="zones-page-head">
-            <div><span>Configuração esportiva</span><h1>Zonas</h1><p><?php echo stridebr_e(stridebr_t('zones.intro')); ?></p></div>
-            <div class="zones-page-actions"><button type="button" class="activity-secondary-button" data-zones-page-help>ⓘ <?php echo stridebr_e(stridebr_t('zones.help_title')); ?></button><a class="activity-secondary-button" href="/user/atividades.php">Atividades</a></div>
+            <div><span>Configuração esportiva</span><h1><?php echo stridebr_e(stridebr_t('activity.detail_zones')); ?></h1><p><?php echo stridebr_e(stridebr_t('zones.intro')); ?></p></div>
+            <div class="zones-page-actions"><button type="button" class="activity-secondary-button" data-zones-page-help>ⓘ <?php echo stridebr_e(stridebr_t('zones.help_title')); ?></button><a class="activity-secondary-button" href="/user/atividades.php"><?php echo stridebr_e(stridebr_t('nav.activities')); ?></a></div>
         </header>
         <dialog class="zones-help-dialog" data-zones-help-dialog aria-labelledby="zones-help-title">
             <form method="dialog">
