@@ -183,8 +183,16 @@ O comando mostra flags, presença do client, readiness do meta, configuração d
 ```text
 STRIDEBR_DONATION_ENABLED=0
 STRIDEBR_DONATION_PIX_KEY=
+STRIDEBR_DONATION_PIX_PAYLOAD=
 STRIDEBR_DONATION_PIX_NAME=
 STRIDEBR_DONATION_URL=
 ```
 
-A página `/pages/about/support-project.php` só publica meios de apoio quando `STRIDEBR_DONATION_ENABLED=1` e existe uma chave PIX ou URL HTTPS configurada. Doações são voluntárias e não alteram recursos, visibilidade, moderação ou acesso a dados.
+No Dokploy, defina `STRIDEBR_DONATION_ENABLED=1` para publicar os meios disponíveis em `/pages/about/support-project.php`. O link na coluna Projeto do rodapé aparece quando há pelo menos um meio válido.
+
+- `STRIDEBR_DONATION_PIX_KEY` recebe a chave Pix do Inter no formato cadastrado no banco.
+- `STRIDEBR_DONATION_PIX_PAYLOAD` é opcional. Cole o Pix Copia e Cola estático de valor livre que o banco gerou para a mesma chave. O QR e o botão de cópia usam esse código integral. Se o código estiver ausente ou inválido, a página oferece apenas a chave no Pix direto.
+- `STRIDEBR_DONATION_PIX_NAME` é opcional. Preencha somente se quiser exibir um nome de favorecido ao público.
+- `STRIDEBR_DONATION_URL` recebe a URL HTTPS do Mercado Pago. A escolha entre Pix e cartão acontece no checkout externo.
+
+Doações são voluntárias e não alteram recursos, visibilidade, moderação ou acesso a dados.

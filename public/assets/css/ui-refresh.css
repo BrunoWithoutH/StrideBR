@@ -1464,6 +1464,33 @@ textarea {
     color: var(--ui-accent);
 }
 
+.support-project-method {
+    margin-block: 16px;
+    padding: clamp(12px, 4vw, 20px);
+    border: 1px solid var(--ui-border);
+    border-radius: 12px;
+}
+
+.static-content .support-project-method h2 {
+    margin-top: 0;
+}
+
+.support-project-copy {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px 12px;
+}
+
+.support-project-copy code {
+    overflow-wrap: anywhere;
+}
+
+.support-project-method canvas {
+    width: min(100%, 224px);
+    height: auto;
+}
+
 .static-lead,
 .legal-lead {
     color: var(--ui-text-secondary);

@@ -201,12 +201,69 @@ function stridebr_donation_enabled(): bool
 
 function stridebr_donation_pix_key(): string
 {
-    return trim((string) (getenv('STRIDEBR_DONATION_PIX_KEY') ?: ''));
+    $key = trim((string) getenv('STRIDEBR_DONATION_PIX_KEY'));
+    if (strlen($key) > 77) return '';
+    $valid = filter_var($key, FILTER_VALIDATE_EMAIL) !== false
+        || preg_match('/\A(?:[0-9]{11}|[a-z0-9]{12}[0-9]{2}|\+[1-9][0-9]{7,14}|[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12})\z/i', $key);
+    return $valid ? $key : '';
 }
 
 function stridebr_donation_pix_name(): string
 {
     return trim((string) (getenv('STRIDEBR_DONATION_PIX_NAME') ?: ''));
+}
+
+function stridebr_donation_pix_fields(string $data): array
+{
+    $fields = [];
+    $size = strlen($data);
+    for ($offset = 0; $offset < $size; $offset += $length) {
+        $header = substr($data, $offset, 4);
+        if (strlen($header) !== 4 || !ctype_digit($header)) return [];
+        $id = substr($header, 0, 2);
+        $length = (int) substr($header, 2);
+        $offset += 4;
+        if ($length === 0 || $offset + $length > $size || isset($fields[$id])) return [];
+        $fields[$id] = substr($data, $offset, $length);
+    }
+    return $fields;
+}
+
+function stridebr_donation_pix_payload(string $key): string
+{
+    $payload = (string) getenv('STRIDEBR_DONATION_PIX_PAYLOAD');
+    if ($key === '' || strlen($payload) > 2000 || !preg_match('/\A000201[ -~]+6304([0-9a-f]{4})\z/i', $payload, $checksum)) return '';
+
+    $fields = stridebr_donation_pix_fields($payload);
+    if (($fields['00'] ?? '') !== '01' || ($fields['01'] ?? '11') !== '11'
+        || !preg_match('/\A[0-9]{4}\z/', $fields[52] ?? '') || ($fields[53] ?? '') !== '986'
+        || isset($fields[54]) || ($fields[58] ?? '') !== 'BR' || !isset($fields[59], $fields[60])
+        || ($fields[63] ?? '') !== $checksum[1]) {
+        return '';
+    }
+    $additional = stridebr_donation_pix_fields($fields[62] ?? '');
+    if (!preg_match('/\A(?:\*\*\*|[a-z0-9]{1,25})\z/i', $additional['05'] ?? '')) return '';
+
+    $account = [];
+    for ($id = 26; $id <= 51; $id++) {
+        if (!isset($fields[$id])) continue;
+        $candidate = stridebr_donation_pix_fields($fields[$id]);
+        if (strcasecmp($candidate['00'] ?? '', 'br.gov.bcb.pix') !== 0) continue;
+        if ($account !== []) return '';
+        $account = $candidate;
+    }
+    if (strcasecmp($account['01'] ?? '', $key) !== 0 || isset($account[25])) return '';
+
+    // CRC-16/CCITT-FALSE includes the final tag and length (6304).
+    $crc = 0xffff;
+    $size = strlen($payload) - 4;
+    for ($offset = 0; $offset < $size; $offset++) {
+        $crc ^= ord($payload[$offset]) << 8;
+        for ($bit = 0; $bit < 8; $bit++) {
+            $crc = (($crc << 1) ^ (($crc & 0x8000) ? 0x1021 : 0)) & 0xffff;
+        }
+    }
+    return $crc === hexdec($checksum[1]) ? $payload : '';
 }
 
 function stridebr_donation_url(): string

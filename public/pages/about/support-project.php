@@ -12,17 +12,51 @@ $pixKey = $donationsEnabled ? stridebr_donation_pix_key() : '';
 $pixName = $donationsEnabled ? stridebr_donation_pix_name() : '';
 $donationUrl = $donationsEnabled ? stridebr_donation_url() : '';
 
-$pixHtml = $pixKey !== ''
-    ? '<p class="support-project-pix"><code data-donation-pix>'.stridebr_e($pixKey).'</code><button type="button" class="secondary-button" data-copy-donation-pix>Copiar chave</button></p>'.($pixName !== '' ? '<p>Favorecido: <strong>'.stridebr_e($pixName).'</strong></p>' : '')
-    : '<p>A chave PIX ainda não foi publicada. Quando as doações estiverem ativas, ela aparecerá aqui.</p>';
+$pixPayload = stridebr_donation_pix_payload($pixKey);
 
-$linkHtml = $donationUrl !== ''
-    ? '<a class="primary-button" href="'.stridebr_e($donationUrl).'" target="_blank" rel="noopener noreferrer">Apoiar por outro meio ↗</a>'
-    : '<p>Também será possível configurar um link externo de apoio sem alterar esta página.</p>';
+ob_start();
+?>
+<p class="static-lead">Seu apoio ajuda a manter a hospedagem e o desenvolvimento independente do StrideBR. A contribuição é voluntária.</p>
 
-$pageHtml = '<div class="support-project-hero"><div><p class="static-lead">O StrideBR é desenvolvido de forma independente e foi pensado para continuar acessível. Se ele for útil para você e você quiser ajudar a manter hospedagem, domínio, serviços e desenvolvimento, o apoio é bem-vindo.</p><p>Doar é totalmente opcional. O StrideBR não usa pop-ups de cobrança, não pede apoio depois de um treino ou recorde e não transforma contribuição financeira em vantagem sobre outras contas.</p></div><div class="support-project-card"><span class="eyebrow">Apoio voluntário</span><h2>Use primeiro. Apoie se fizer sentido.</h2><p>O produto continua funcionando independentemente de doação. A contribuição serve para ajudar a manter o projeto no ar e financiar melhorias.</p></div></div>
-<div class="support-project-methods"><article class="support-project-method"><span class="eyebrow">PIX</span><h2>Apoio direto</h2>'.$pixHtml.'</article><article class="support-project-method"><span class="eyebrow">Outro meio</span><h2>Cartão ou plataforma externa</h2>'.$linkHtml.'</article></div>
-<h2>Outras formas de ajudar</h2><p>Usar o StrideBR, reportar bugs, sugerir melhorias e contribuir com o projeto no GitHub também ajudam bastante. Doações são sempre voluntárias e não dão acesso especial a dados, moderação ou decisões sobre contas.</p>
-<script src="'.stridebr_e(stridebr_asset('/assets/js/support-project.js')).'"></script>';
+<?php if ($pixKey !== ''): ?>
+    <section class="support-project-method" aria-labelledby="support-project-pix-title">
+        <h2 id="support-project-pix-title">Pix direto</h2>
+        <?php if ($pixName !== ''): ?>
+            <p>Favorecido: <strong><?php echo stridebr_e($pixName); ?></strong></p>
+        <?php endif; ?>
+        <p class="support-project-copy">
+            <code data-donation-pix><?php echo stridebr_e($pixKey); ?></code>
+            <button type="button" class="secondary-button" data-copy-donation-pix aria-describedby="support-project-copy-status">Copiar chave</button>
+        </p>
+        <?php if ($pixPayload !== ''): ?>
+            <canvas data-donation-pix-qr hidden role="img" aria-label="QR Code Pix de valor livre"></canvas>
+            <h3>Pix Copia e Cola</h3>
+            <p class="support-project-copy">
+                <code data-donation-pix-payload><?php echo stridebr_e($pixPayload); ?></code>
+                <button type="button" class="secondary-button" data-copy-donation-pix-payload aria-describedby="support-project-copy-status">Copiar código Pix</button>
+            </p>
+            <script src="<?php echo stridebr_e(stridebr_asset('/assets/vendor/qrcode-generator.js')); ?>" defer></script>
+        <?php endif; ?>
+        <p id="support-project-copy-status" class="visually-hidden" role="status"></p>
+        <script src="<?php echo stridebr_e(stridebr_asset('/assets/js/support-project.js')); ?>" defer></script>
+    </section>
+<?php endif; ?>
+
+<?php if ($donationUrl !== ''): ?>
+    <section class="support-project-method" aria-labelledby="support-project-checkout-title">
+        <h2 id="support-project-checkout-title">Mercado Pago</h2>
+        <p>Escolha Pix ou cartão no checkout externo do Mercado Pago.</p>
+        <a class="primary-button" href="<?php echo stridebr_e($donationUrl); ?>" target="_blank" rel="noopener noreferrer">Apoiar pelo Mercado Pago</a>
+    </section>
+<?php endif; ?>
+
+<?php if (!$donationsEnabled): ?>
+    <p>O apoio financeiro está indisponível no momento.</p>
+<?php endif; ?>
+
+<h2>Outras formas de ajudar</h2>
+<p>Usar o StrideBR, reportar bugs e sugerir melhorias também ajuda o projeto.</p>
+<?php
+$pageHtml = (string) ob_get_clean();
 
 require dirname(__DIR__, 3) . '/src/layout/static_page.php';
