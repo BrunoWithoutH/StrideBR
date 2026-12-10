@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 require_once dirname(__DIR__, 2) . '/src/includes/errors.php';
 require_once dirname(__DIR__, 2) . '/src/includes/app.php';
+require_once dirname(__DIR__, 2) . '/src/layout/planning_navigation.php';
 
 $idUsuario = stridebr_require_login();
 
@@ -518,16 +519,15 @@ $initialView = in_array($requestedInitialView, $allowedInitialViews, true)
                     <p><?php echo stridebr_e(stridebr_t('schedule.page_description')); ?></p>
                 </div>
                 <div class="schedule-heading-actions">
-                    <a class="secondary-button" href="/user/biblioteca.php?tab=treinos"><?php echo stridebr_e(stridebr_t('schedule.library')); ?></a>
                     <button type="button" class="primary-button" data-open-schedule-create><?php echo stridebr_e(stridebr_t('schedule.new_schedule')); ?></button>
                 </div>
             </div>
 
-            <nav class="planning-subnav monthly-planning-subnav" aria-label="<?php echo stridebr_e(stridebr_t('schedule.planning_navigation')); ?>">
-                <a class="is-active" href="/user/cronogramatreinos.php"><?php echo stridebr_e(stridebr_t('schedule.page_title')); ?></a>
-                <?php if ($monthlyOverlayEnabled): ?><a data-schedule-all-agenda href="/user/agenda-mensal.php?month=<?php echo rawurlencode($monthKey); ?>"><?php echo stridebr_e(stridebr_t('schedule.monthly_agenda')); ?></a><?php endif; ?>
-                <?php if (stridebr_feature_enabled($pdo, 'trainer.enabled', false)): ?><a href="/user/treinador.php"><?php echo stridebr_e(stridebr_t('schedule.trainer_athletes')); ?></a><?php endif; ?>
-            </nav>
+            <?php stridebr_planning_navigation(
+                'schedules',
+                agendaUrl: $monthlyOverlayEnabled ? '/user/agenda-mensal.php?month=' . rawurlencode($monthKey) : null,
+                trainerUrl: stridebr_feature_enabled($pdo, 'trainer.enabled', false) ? '/user/treinador.php?context=athlete' : null,
+            ); ?>
 
             <?php foreach ($flashes as $flash): ?>
                 <div class="alert alert-<?php echo stridebr_e($flash['type'] ?? 'info'); ?>"><?php echo stridebr_e($flash['message'] ?? ''); ?></div>

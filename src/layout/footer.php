@@ -20,11 +20,12 @@ if ($footerLoggedIn) {
         }
     }
 }
-$navActive = static function (array $prefixes) use ($currentPath): string {
-    foreach ($prefixes as $prefix) {
-        if ($currentPath === $prefix || str_starts_with($currentPath, rtrim($prefix, '/') . '/')) return ' is-active';
-    }
-    return '';
+require_once __DIR__ . '/navigation.php';
+$footerArea = stridebr_navigation_area($currentPath, $footerProfileUrl);
+$navActive = static fn(string $area): string => $footerArea === $area ? ' is-active' : '';
+$navCurrent = static function (string $area, string $href) use ($footerArea, $currentPath): string {
+    if ($footerArea !== $area) return '';
+    return $currentPath === $href ? ' aria-current="page"' : ' aria-current="location"';
 };
 ?>
 <div class="network-status-banner" data-network-status role="status" aria-live="polite" hidden><?php echo stridebr_e(stridebr_t('common.offline_forms_warning')); ?></div>
@@ -48,14 +49,14 @@ $navActive = static function (array $prefixes) use ($currentPath): string {
 
 <?php if ($footerLoggedIn): ?>
 <nav class="mobile-bottom-nav" aria-label="<?php echo stridebr_e(stridebr_t('nav.open_navigation')); ?>">
-    <a class="mobile-nav-item<?php echo $navActive(['/home.php']); ?>" href="/home.php" aria-label="<?php echo stridebr_e(stridebr_t('nav.home')); ?>">
+    <a class="mobile-nav-item<?php echo $navActive('home'); ?>" href="/home.php"<?php echo $navCurrent('home', '/home.php'); ?> aria-label="<?php echo stridebr_e(stridebr_t('nav.home')); ?>">
         <svg class="mobile-nav-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false">
             <path d="M15 21v-8a1 1 0 0 0-1-1h-4a1 1 0 0 0-1 1v8"></path>
             <path d="M3 10a2 2 0 0 1 .709-1.528l7-5.999a2 2 0 0 1 2.582 0l7 5.999A2 2 0 0 1 21 10v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"></path>
         </svg>
         <span><?php echo stridebr_e(stridebr_t('nav.home')); ?></span>
     </a>
-    <a class="mobile-nav-item<?php echo $navActive(['/user/cronogramatreinos.php', '/user/exercicioscronograma.php', '/user/agenda-mensal.php', '/user/biblioteca.php', '/user/exerciciostreinomodelo.php']); ?>" href="/user/cronogramatreinos.php" aria-label="<?php echo stridebr_e(stridebr_t('nav.training')); ?>">
+    <a class="mobile-nav-item<?php echo $navActive('training'); ?>" href="/user/cronogramatreinos.php"<?php echo $navCurrent('training', '/user/cronogramatreinos.php'); ?> aria-label="<?php echo stridebr_e(stridebr_t('nav.training')); ?>">
         <svg class="mobile-nav-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false">
             <path d="M8 2v4"></path>
             <path d="M16 2v4"></path>
@@ -69,13 +70,13 @@ $navActive = static function (array $prefixes) use ($currentPath): string {
         </svg>
         <span><?php echo stridebr_e(stridebr_t('nav.training')); ?></span>
     </a>
-    <a class="mobile-nav-item<?php echo $navActive(['/user/atividades.php', '/user/editatividade.php', '/user/importar-exportar.php', '/user/gravar-atividade.php']); ?>" href="/user/atividades.php" aria-label="<?php echo stridebr_e(stridebr_t('nav.activities')); ?>">
+    <a class="mobile-nav-item<?php echo $navActive('activities'); ?>" href="/user/atividades.php"<?php echo $navCurrent('activities', '/user/atividades.php'); ?> aria-label="<?php echo stridebr_e(stridebr_t('nav.activities')); ?>">
         <svg class="mobile-nav-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false">
             <path d="M22 12h-4l-3 9L9 3l-3 9H2"></path>
         </svg>
         <span><?php echo stridebr_e(stridebr_t('nav.activities')); ?></span>
     </a>
-    <a class="mobile-nav-item<?php echo $navActive(['/user/progresso.php', '/user/metas.php', '/user/comparar-atividades.php']); ?>" href="/user/progresso.php" aria-label="<?php echo stridebr_e(stridebr_t('nav.progress')); ?>">
+    <a class="mobile-nav-item<?php echo $navActive('progress'); ?>" href="/user/progresso.php"<?php echo $navCurrent('progress', '/user/progresso.php'); ?> aria-label="<?php echo stridebr_e(stridebr_t('nav.progress')); ?>">
         <svg class="mobile-nav-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false">
             <path d="M4 19V9"></path>
             <path d="M10 19V5"></path>
@@ -84,7 +85,7 @@ $navActive = static function (array $prefixes) use ($currentPath): string {
         </svg>
         <span><?php echo stridebr_e(stridebr_t('nav.progress')); ?></span>
     </a>
-    <a class="mobile-nav-item mobile-profile-tab<?php echo $navActive([$footerProfileUrl, '/user/perfil.php']); ?>" href="<?php echo stridebr_e($footerProfileUrl); ?>" aria-label="<?php echo stridebr_e(stridebr_t('nav.profile_tab')); ?>">
+    <a class="mobile-nav-item mobile-profile-tab<?php echo $navActive('account'); ?>" href="<?php echo stridebr_e($footerProfileUrl); ?>"<?php echo $navCurrent('account', $footerProfileUrl); ?> aria-label="<?php echo stridebr_e(stridebr_t('nav.profile_tab')); ?>">
         <img class="mobile-nav-avatar" src="<?php echo stridebr_e($footerProfilePhoto); ?>" alt="" width="22" height="22" decoding="async">
         <span><?php echo stridebr_e(stridebr_t('nav.profile_tab')); ?></span>
     </a>

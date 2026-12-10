@@ -165,16 +165,17 @@ if (!str_starts_with($profileMetaImage, 'http')) $profileMetaImage = stridebr_pu
                         <?php if ($canView && !empty($profile['pronomesusuario'])): ?><span class="profile-pronouns"><?php echo stridebr_e((string) $profile['pronomesusuario']); ?></span><?php endif; ?>
                         <?php if ($canView && !empty($profile['biousuario'])): ?><p><?php echo nl2br(stridebr_e((string) $profile['biousuario'])); ?></p><?php endif; ?>
                     </div>
-                    <div class="profile-primary-action">
+                    <div class="profile-primary-action<?php echo $isSelf ? ' is-self' : ''; ?>">
                         <?php if ($isSelf): ?>
                             <a class="primary-button" href="/user/edit-profile.php"><?php echo stridebr_e(stridebr_t('profile.edit')); ?></a>
-                            <details class="profile-action-menu" data-ui-menu="toggle"><summary class="secondary-button" aria-label="<?php echo stridebr_e(stridebr_t('common.more_options')); ?>">…</summary><div><a href="/user/settings.php"><?php echo stridebr_e(stridebr_t('nav.settings')); ?></a><a href="/user/settings.php?view=connections"><?php echo stridebr_e(stridebr_t('settings.connections')); ?></a></div></details>
+                            <a class="secondary-button" href="/user/settings.php"><?php echo stridebr_e(stridebr_t('settings.preferences')); ?></a>
                         <?php elseif ($isFriend): ?>
                             <span class="profile-friend-badge"><?php echo stridebr_e(stridebr_t('common.friends')); ?></span>
                         <?php elseif ($viewer !== ''): ?>
                             <a class="primary-button" href="/user/amigos.php?q=<?php echo urlencode('@' . (string) $profile['username']); ?>"><?php echo stridebr_e(stridebr_t('profile.add_friend')); ?></a>
                         <?php endif; ?>
                         <?php if ($profileCanonical !== ''): ?><button type="button" class="secondary-button" data-copy-profile-link><?php echo stridebr_e(stridebr_t('profile.copy_link')); ?></button><?php endif; ?>
+                        <?php if ($isSelf): ?><details class="profile-action-menu" data-ui-menu="toggle"><summary class="secondary-button" aria-label="<?php echo stridebr_e(stridebr_t('common.more_options')); ?>">…</summary><div><a href="/user/settings.php?view=connections"><?php echo stridebr_e(stridebr_t('settings.connections')); ?></a><a href="/user/account.php"><?php echo stridebr_e(stridebr_t('nav.security')); ?></a></div></details><?php endif; ?>
                     </div>
                 </div>
                 <?php if ($canView): ?>

@@ -25,14 +25,27 @@ $headerUsername = trim((string) ($_SESSION['Username'] ?? ''));
 $headerDisplayName = trim((string) ($_SESSION['NomeExibicao'] ?? $_SESSION['NomeUsuario'] ?? $headerUsername ?: stridebr_t('common.user')));
 $headerProfileUrl = $headerUsername !== '' ? '/u/' . rawurlencode($headerUsername) : '/user/perfil.php';
 $headerPath = (string) (parse_url((string) ($_SERVER['REQUEST_URI'] ?? '/'), PHP_URL_PATH) ?: '/');
-$headerActive = static function (array $paths) use ($headerPath): string {
-    foreach ($paths as $path) {
-        if ($headerPath === $path || str_starts_with($headerPath, rtrim($path, '/') . '/')) return ' is-active';
-    }
-    return '';
-};
+require_once __DIR__ . '/navigation.php';
+$headerArea = stridebr_navigation_area($headerPath, $headerProfileUrl);
+$headerActive = static fn(string $area): string => $headerArea === $area ? ' is-active' : '';
+$headerCurrent = static fn(string $path): string => $headerPath === $path ? ' aria-current="page"' : '';
+$headerCanShow = static fn(string $flag): bool => !$headerLoggedIn || !isset($pdo) || !$pdo instanceof PDO
+    || stridebr_feature_enabled($pdo, $flag, false);
+$headerCreateActions = [
+    ['/user/gravar-atividade.php', 'nav.record_gps', 'nav.create_gps_desc'],
+    ['/user/atividades.php?new=1', 'activity.log_manual', 'nav.create_activity_desc'],
+    ['/user/cronogramatreinos.php?new=workout', 'nav.create_planned_workout', 'nav.create_workout_desc'],
+    ['/user/cronogramatreinos.php?new=schedule', 'schedule.new_schedule', 'nav.create_schedule_desc'],
+];
+$headerTrainingTools = [
+    ['/user/pacer.php', 'tools.pacer', 'tools.pacer_help'],
+    ['/user/rotas.php', 'tools.routes', 'tools.routes_help'],
+    ['/user/zonas.php', 'tools.zones', 'tools.zones_help'],
+    ['/user/ferramentastreino.php', 'tools.quick_title', 'tools.quick_help'],
+];
 $headerIcon = static function (string $name): string {
     $paths = match ($name) {
+        'create' => '<path d="M12 5v14M5 12h14"></path>',
         'profile' => '<circle cx="12" cy="8" r="4"></circle><path d="M4 21a8 8 0 0 1 16 0"></path>',
         'edit' => '<path d="M12 20h9"></path><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L8 18l-4 1 1-4Z"></path>',
         'preferences' => '<path d="M4 6h10"></path><path d="M18 6h2"></path><circle cx="16" cy="6" r="2"></circle><path d="M4 12h2"></path><path d="M10 12h10"></path><circle cx="8" cy="12" r="2"></circle><path d="M4 18h7"></path><path d="M15 18h5"></path><circle cx="13" cy="18" r="2"></circle>',
@@ -62,20 +75,24 @@ $headerMenuLink = static function (string $href, string $label, string $icon, st
         </a>
         <button class="nav-toggle" type="button" data-nav-toggle aria-expanded="false" aria-label="<?php echo stridebr_e(stridebr_t('nav.open_navigation')); ?>">☰</button>
         <nav class="main-nav" data-nav-menu aria-label="<?php echo stridebr_e(stridebr_t('nav.open_navigation')); ?>">
-            <a class="<?php echo trim($headerActive(['/home.php'])); ?>" href="/home.php"><?php echo stridebr_e(stridebr_t('nav.home')); ?></a>
-            <details data-header-menu="hover-toggle" class="nav-menu-group<?php echo $headerActive(['/user/cronogramatreinos.php', '/user/agenda-mensal.php', '/user/biblioteca.php', '/user/treinador.php', '/user/exercicioscronograma.php', '/user/exerciciostreinomodelo.php']); ?>">
+            <a class="<?php echo trim($headerActive('home')); ?>" href="/home.php"<?php echo $headerCurrent('/home.php'); ?>><?php echo stridebr_e(stridebr_t('nav.home')); ?></a>
+            <details data-header-menu="hover-toggle" class="nav-menu-group<?php echo $headerActive('training'); ?>">
                 <summary><?php echo stridebr_e(stridebr_t('nav.training')); ?> <svg viewBox="0 0 16 16" aria-hidden="true"><path d="m4.5 6 3.5 3.5L11.5 6"></path></svg></summary>
                 <div class="nav-dropdown">
-                    <a href="/user/cronogramatreinos.php"><strong><?php echo stridebr_e(stridebr_t('nav.schedules')); ?></strong><span><?php echo stridebr_e(stridebr_t('nav.training_schedules_desc')); ?></span></a>
-                    <a href="/user/agenda-mensal.php"><strong><?php echo stridebr_e(stridebr_t('nav.agenda')); ?></strong><span><?php echo stridebr_e(stridebr_t('nav.training_agenda_desc')); ?></span></a>
-                    <a href="/user/biblioteca.php"><strong><?php echo stridebr_e(stridebr_t('nav.library')); ?></strong><span><?php echo stridebr_e(stridebr_t('nav.training_library_desc')); ?></span></a>
-                    <a href="/user/treinador.php"><strong><?php echo stridebr_e(stridebr_t('nav.trainer')); ?></strong><span><?php echo stridebr_e(stridebr_t('nav.training_trainer_desc')); ?></span></a>
+                    <a href="/user/cronogramatreinos.php"<?php echo $headerCurrent('/user/cronogramatreinos.php'); ?>><strong><?php echo stridebr_e(stridebr_t('nav.schedules')); ?></strong><span><?php echo stridebr_e(stridebr_t('nav.training_schedules_desc')); ?></span></a>
+                    <?php if ($headerCanShow('monthly_calendar.enabled')): ?><a href="/user/agenda-mensal.php"<?php echo $headerCurrent('/user/agenda-mensal.php'); ?>><strong><?php echo stridebr_e(stridebr_t('nav.agenda')); ?></strong><span><?php echo stridebr_e(stridebr_t('nav.training_agenda_desc')); ?></span></a><?php endif; ?>
+                    <a href="/user/biblioteca.php"<?php echo $headerCurrent('/user/biblioteca.php'); ?>><strong><?php echo stridebr_e(stridebr_t('nav.library')); ?></strong><span><?php echo stridebr_e(stridebr_t('nav.training_library_desc')); ?></span></a>
+                    <?php if ($headerCanShow('trainer.enabled')): ?><a href="/user/treinador.php"<?php echo $headerCurrent('/user/treinador.php'); ?>><strong><?php echo stridebr_e(stridebr_t('nav.trainer')); ?></strong><span><?php echo stridebr_e(stridebr_t('nav.training_trainer_desc')); ?></span></a><?php endif; ?>
                 </div>
             </details>
-            <a class="<?php echo trim($headerActive(['/user/atividades.php', '/user/editatividade.php', '/user/gravar-atividade.php'])); ?>" href="/user/atividades.php"><?php echo stridebr_e(stridebr_t('nav.activities')); ?></a>
-            <a class="<?php echo trim($headerActive(['/user/progresso.php', '/user/metas.php', '/user/comparar-atividades.php'])); ?>" href="/user/progresso.php"><?php echo stridebr_e(stridebr_t('nav.progress')); ?></a>
-            <details data-header-menu="hover-toggle" class="nav-menu-group<?php echo $headerActive(['/user/pacer.php','/user/rotas.php','/user/zonas.php','/user/ferramentastreino.php']); ?>"><summary><?php echo stridebr_e(stridebr_t('nav.tools')); ?> <svg viewBox="0 0 16 16" aria-hidden="true"><path d="m4.5 6 3.5 3.5L11.5 6"></path></svg></summary><div class="nav-dropdown"><a href="/user/pacer.php"><strong><?php echo stridebr_e(stridebr_t('tools.pacer')); ?></strong><span><?php echo stridebr_e(stridebr_t('tools.pacer_help')); ?></span></a><a href="/user/rotas.php"><strong><?php echo stridebr_e(stridebr_t('tools.routes')); ?></strong><span><?php echo stridebr_e(stridebr_t('tools.routes_help')); ?></span></a><a href="/user/zonas.php"><strong><?php echo stridebr_e(stridebr_t('tools.zones')); ?></strong><span><?php echo stridebr_e(stridebr_t('tools.zones_help')); ?></span></a><a href="/user/ferramentastreino.php"><strong><?php echo stridebr_e(stridebr_t('tools.quick_title')); ?></strong><span><?php echo stridebr_e(stridebr_t('tools.quick_help')); ?></span></a></div></details>
-            <a class="<?php echo trim($headerActive(['/calendario.php', '/evento.php'])); ?>" href="/calendario.php"><?php echo stridebr_e(stridebr_t('nav.events')); ?></a>
+            <a class="<?php echo trim($headerActive('activities')); ?>" href="/user/atividades.php"<?php echo $headerCurrent('/user/atividades.php'); ?>><?php echo stridebr_e(stridebr_t('nav.activities')); ?></a>
+            <a class="<?php echo trim($headerActive('progress')); ?>" href="/user/progresso.php"<?php echo $headerCurrent('/user/progresso.php'); ?>><?php echo stridebr_e(stridebr_t('nav.progress')); ?></a>
+            <details data-header-menu="hover-toggle" class="nav-menu-group<?php echo $headerActive('tools'); ?>"><summary><?php echo stridebr_e(stridebr_t('nav.tools')); ?> <svg viewBox="0 0 16 16" aria-hidden="true"><path d="m4.5 6 3.5 3.5L11.5 6"></path></svg></summary><div class="nav-dropdown">
+                <?php foreach ($headerTrainingTools as [$href, $label, $hint]): ?>
+                    <a href="<?php echo stridebr_e($href); ?>"<?php echo $headerCurrent($href); ?>><strong><?php echo stridebr_e(stridebr_t($label)); ?></strong><span><?php echo stridebr_e(stridebr_t($hint)); ?></span></a>
+                <?php endforeach; ?>
+            </div></details>
+            <a class="<?php echo trim($headerActive('events')); ?>" href="/calendario.php"<?php echo $headerCurrent('/calendario.php'); ?>><?php echo stridebr_e(stridebr_t('nav.events')); ?></a>
         </nav>
         <div class="usersection">
             <?php if ($headerLoggedIn): ?>
@@ -101,15 +118,20 @@ $headerMenuLink = static function (string $href, string $label, string $icon, st
                     </div>
                 </details>
                 <details data-header-menu="toggle" class="global-create-menu">
-                    <summary aria-label="<?php echo stridebr_e(stridebr_t('nav.create')); ?>" title="<?php echo stridebr_e(stridebr_t('nav.create')); ?>">+</summary>
-                    <div class="global-create-content"><span class="global-create-label"><?php echo stridebr_e(stridebr_t('nav.create')); ?></span><a href="/user/gravar-atividade.php"><strong><?php echo stridebr_e(stridebr_t('nav.record_gps')); ?></strong><span><?php echo stridebr_e(stridebr_t('nav.create_gps_desc')); ?></span></a><a href="/user/atividades.php?new=1"><strong><?php echo stridebr_e(stridebr_t('nav.physical_activity')); ?></strong><span><?php echo stridebr_e(stridebr_t('nav.create_activity_desc')); ?></span></a><a href="/user/cronogramatreinos.php?new=workout"><strong><?php echo stridebr_e(stridebr_t('nav.workout')); ?></strong><span><?php echo stridebr_e(stridebr_t('nav.create_workout_desc')); ?></span></a><a href="/user/cronogramatreinos.php?new=schedule"><strong><?php echo stridebr_e(stridebr_t('nav.schedule')); ?></strong><span><?php echo stridebr_e(stridebr_t('nav.create_schedule_desc')); ?></span></a></div>
+                    <summary aria-label="<?php echo stridebr_e(stridebr_t('nav.create')); ?>" title="<?php echo stridebr_e(stridebr_t('nav.create')); ?>"><span aria-hidden="true">+</span><span class="global-create-trigger-label" aria-hidden="true"><?php echo stridebr_e(stridebr_t('nav.create')); ?></span></summary>
+                    <div class="global-create-content">
+                        <span class="global-create-label"><?php echo stridebr_e(stridebr_t('nav.create')); ?></span>
+                        <?php foreach ($headerCreateActions as [$href, $label, $hint]): ?>
+                            <a href="<?php echo stridebr_e($href); ?>"><strong><?php echo stridebr_e(stridebr_t($label)); ?></strong><span><?php echo stridebr_e(stridebr_t($hint)); ?></span></a>
+                        <?php endforeach; ?>
+                    </div>
                 </details>
                 <details data-header-menu="toggle" class="user-menu desktop-account-menu">
-                    <summary aria-label="<?php echo stridebr_e(stridebr_t('common.open_profile_menu')); ?>"><img class="userimage" src="<?php echo stridebr_e($headerPhoto); ?>" alt="<?php echo stridebr_e(stridebr_t('common.profile_image_alt')); ?>" width="34" height="34" decoding="async" fetchpriority="high"></summary>
+                    <summary aria-label="<?php echo stridebr_e(stridebr_t('nav.account')); ?>"><img class="userimage" src="<?php echo stridebr_e($headerPhoto); ?>" alt="<?php echo stridebr_e(stridebr_t('common.profile_image_alt')); ?>" width="34" height="34" decoding="async" fetchpriority="high"></summary>
                     <div class="user-menu-content">
                         <div class="user-menu-identity"><img src="<?php echo stridebr_e($headerPhoto); ?>" alt="" width="42" height="42"><span><strong><?php echo stridebr_e($headerDisplayName); ?></strong><?php if ($headerUsername !== ''): ?><small>@<?php echo stridebr_e($headerUsername); ?></small><?php endif; ?><a href="<?php echo stridebr_e($headerProfileUrl); ?>"><?php echo stridebr_e(stridebr_t('nav.profile')); ?></a></span></div>
                         <div class="user-menu-section"><span class="user-menu-label"><?php echo stridebr_e(stridebr_t('nav.account')); ?></span><?php echo $headerMenuLink('/user/edit-profile.php', stridebr_t('nav.edit_profile', [], 'Editar perfil'), 'edit'); ?><?php echo $headerMenuLink('/user/settings.php?view=preferences', stridebr_t('settings.preferences'), 'preferences'); ?><?php echo $headerMenuLink('/user/equipamentos.php', stridebr_t('activity.equipment'), 'equipment'); ?><?php echo $headerMenuLink('/user/settings.php?view=connections', stridebr_t('settings.connections'), 'connections', stridebr_t('nav.connections_hint')); ?><?php echo $headerMenuLink('/user/account.php', stridebr_t('nav.security'), 'security'); ?></div>
-                        <div class="user-menu-section"><span class="user-menu-label"><?php echo stridebr_e(stridebr_t('nav.people')); ?></span><?php echo $headerMenuLink('/user/amigos.php', stridebr_t('nav.friends'), 'people'); ?><?php echo $headerMenuLink('/user/treinador.php', stridebr_t('nav.trainer'), 'trainer'); ?><?php if (stridebr_teams_enabled()): ?><?php echo $headerMenuLink('/user/equipes.php', stridebr_t('teams.my_teams'), 'people'); ?><?php endif; ?></div>
+                        <div class="user-menu-section"><span class="user-menu-label"><?php echo stridebr_e(stridebr_t('nav.people')); ?></span><?php echo $headerMenuLink('/user/amigos.php', stridebr_t('nav.friends'), 'people'); ?><?php if ($headerCanShow('trainer.enabled')): ?><?php echo $headerMenuLink('/user/treinador.php', stridebr_t('nav.trainer'), 'trainer'); ?><?php endif; ?><?php if (stridebr_teams_enabled()): ?><?php echo $headerMenuLink('/user/equipes.php', stridebr_t('teams.my_teams'), 'people'); ?><?php endif; ?></div>
                         <div class="user-menu-section"><span class="user-menu-label"><?php echo stridebr_e(stridebr_t('nav.resources')); ?></span><?php echo $headerMenuLink('/pages/extras/changelog.php', stridebr_t('nav.news'), 'news'); ?></div>
                         <?php if (stridebr_has_role('moderator')): ?><div class="user-menu-section"><?php echo $headerMenuLink('/admin/index.php', stridebr_has_role('admin') ? stridebr_t('nav.administration', [], 'Administração') : stridebr_t('nav.moderation', [], 'Moderação'), 'admin'); ?></div><?php endif; ?>
                         <form method="POST" action="/function/logout.php"><?php echo stridebr_csrf_field(); ?><button type="submit"><?php echo $headerIcon('logout'); ?><span class="user-menu-link-copy"><strong><?php echo stridebr_e(stridebr_t('nav.sign_out')); ?></strong></span></button></form>
@@ -117,13 +139,21 @@ $headerMenuLink = static function (string $href, string $label, string $icon, st
                 </details>
                 <details data-header-menu="toggle" class="mobile-global-menu">
                     <summary aria-label="<?php echo stridebr_e(stridebr_t('nav.global_menu')); ?>"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"></path></svg></summary>
-                    <button class="mobile-global-menu-backdrop" type="button" data-header-menu-close aria-label="<?php echo stridebr_e(stridebr_t('common.close')); ?>"></button>
-                    <div class="mobile-global-menu-content">
-                        <div class="mobile-global-menu-head"><strong><?php echo stridebr_e(stridebr_t('nav.global_menu')); ?></strong><span>@<?php echo stridebr_e($headerUsername); ?></span></div>
-                        <div class="user-menu-section"><span class="user-menu-label"><?php echo stridebr_e(stridebr_t('nav.people')); ?></span><?php echo $headerMenuLink('/user/amigos.php', stridebr_t('nav.friends'), 'people'); ?><?php echo $headerMenuLink('/user/treinador.php', stridebr_t('nav.trainer'), 'trainer'); ?><?php if (stridebr_teams_enabled()): ?><?php echo $headerMenuLink('/user/equipes.php', stridebr_t('teams.my_teams'), 'people'); ?><?php endif; ?></div>
-                        <div class="user-menu-section"><span class="user-menu-label"><?php echo stridebr_e(stridebr_t('nav.resources')); ?></span><?php echo $headerMenuLink('/calendario.php', stridebr_t('nav.events'), 'events'); ?><?php echo $headerMenuLink('/user/ferramentastreino.php', stridebr_t('nav.tools'), 'tools'); ?></div>
-                        <div class="user-menu-section"><span class="user-menu-label"><?php echo stridebr_e(stridebr_t('nav.account_stridebr')); ?></span><?php echo $headerMenuLink('/user/equipamentos.php', stridebr_t('activity.equipment'), 'equipment'); ?><?php echo $headerMenuLink('/user/settings.php?view=connections', stridebr_t('settings.connections'), 'connections', stridebr_t('nav.connections_hint')); ?><?php echo $headerMenuLink('/user/settings.php', stridebr_t('nav.settings'), 'preferences'); ?><?php echo $headerMenuLink('/pages/extras/changelog.php', stridebr_t('nav.news'), 'news'); ?></div>
+                    <button class="mobile-global-menu-backdrop" type="button" tabindex="-1" data-header-menu-close aria-label="<?php echo stridebr_e(stridebr_t('common.close')); ?>"></button>
+                    <div class="mobile-global-menu-content" tabindex="-1">
+                        <div class="mobile-global-menu-head"><strong><?php echo stridebr_e(stridebr_t('nav.global_menu')); ?></strong><?php if ($headerUsername !== ''): ?><span>@<?php echo stridebr_e($headerUsername); ?></span><?php endif; ?></div>
+                        <div class="mobile-global-menu-scroll" tabindex="-1">
+                        <div class="user-menu-section"><span class="user-menu-label"><?php echo stridebr_e(stridebr_t('nav.create')); ?></span>
+                            <?php foreach ($headerCreateActions as [$href, $label, $hint]) echo $headerMenuLink($href, stridebr_t($label), 'create', stridebr_t($hint)); ?>
+                        </div>
+                        <div class="user-menu-section"><span class="user-menu-label"><?php echo stridebr_e(stridebr_t('nav.account')); ?></span><?php echo $headerMenuLink($headerProfileUrl, stridebr_t('nav.profile'), 'profile'); ?><?php echo $headerMenuLink('/user/settings.php?view=preferences', stridebr_t('settings.preferences'), 'preferences'); ?><?php echo $headerMenuLink('/user/account.php', stridebr_t('nav.security'), 'security'); ?><?php echo $headerMenuLink('/user/equipamentos.php', stridebr_t('activity.equipment'), 'equipment'); ?><?php echo $headerMenuLink('/user/settings.php?view=connections', stridebr_t('settings.connections'), 'connections', stridebr_t('nav.connections_hint')); ?></div>
+                        <div class="user-menu-section"><span class="user-menu-label"><?php echo stridebr_e(stridebr_t('nav.tools')); ?></span>
+                            <?php foreach ($headerTrainingTools as [$href, $label, $hint]) echo $headerMenuLink($href, stridebr_t($label), 'tools', stridebr_t($hint)); ?>
+                        </div>
+                        <div class="user-menu-section"><span class="user-menu-label"><?php echo stridebr_e(stridebr_t('nav.people')); ?></span><?php echo $headerMenuLink('/user/amigos.php', stridebr_t('nav.friends'), 'people'); ?><?php if ($headerCanShow('trainer.enabled')): ?><?php echo $headerMenuLink('/user/treinador.php', stridebr_t('nav.trainer'), 'trainer'); ?><?php endif; ?><?php if (stridebr_teams_enabled()): ?><?php echo $headerMenuLink('/user/equipes.php', stridebr_t('teams.my_teams'), 'people'); ?><?php endif; ?></div>
+                        <div class="user-menu-section"><span class="user-menu-label"><?php echo stridebr_e(stridebr_t('nav.resources')); ?></span><?php echo $headerMenuLink('/calendario.php', stridebr_t('nav.events'), 'events'); ?><?php echo $headerMenuLink('/pages/extras/changelog.php', stridebr_t('nav.news'), 'news'); ?></div>
                         <?php if (stridebr_has_role('moderator')): ?><div class="user-menu-section"><?php echo $headerMenuLink('/admin/index.php', stridebr_has_role('admin') ? stridebr_t('nav.administration', [], 'Administração') : stridebr_t('nav.moderation', [], 'Moderação'), 'admin'); ?></div><?php endif; ?>
+                        </div>
                         <form method="POST" action="/function/logout.php"><?php echo stridebr_csrf_field(); ?><button type="submit"><?php echo $headerIcon('logout'); ?><span class="user-menu-link-copy"><strong><?php echo stridebr_e(stridebr_t('nav.sign_out')); ?></strong></span></button></form>
                     </div>
                 </details>

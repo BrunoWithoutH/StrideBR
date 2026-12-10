@@ -268,7 +268,7 @@ $weekSummary = implode(' · ', $weekSummaryParts);
                                 data-occurrence-planned="<?php echo stridebr_e((string) ($primaryToday['data_treino'] ?? $contextoHoje['date'])); ?>"
                                 data-occurrence-time="<?php echo stridebr_e((string) ($primaryToday['hora_inicio'] ?? '')); ?>"><?php echo stridebr_e(stridebr_t('home.start_workout')); ?></button>
                         <?php endif; ?>
-                        <a class="dashboard-button dashboard-button-secondary" href="/user/cronogramatreinos.php"><?php echo stridebr_e(stridebr_t('home.view_agenda')); ?></a>
+                        <a class="dashboard-button dashboard-button-secondary" href="/user/cronogramatreinos.php"><?php echo stridebr_e(stridebr_t('home.view_schedules')); ?></a>
                     <?php elseif ($contextoHoje['state'] === 'activity'): ?>
                         <a class="dashboard-button dashboard-button-primary" href="/user/atividades.php?highlight=<?php echo rawurlencode((string) ($contextoHoje['activity']['idregistro'] ?? '')); ?>"><?php echo stridebr_e(stridebr_t('home.view_activity')); ?></a>
                     <?php elseif ($contextoHoje['state'] === 'completed'): ?>

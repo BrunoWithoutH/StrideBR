@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 require_once dirname(__DIR__, 2) . '/src/includes/errors.php';
 require_once dirname(__DIR__, 2) . '/src/includes/app.php';
+require_once dirname(__DIR__, 2) . '/src/layout/planning_navigation.php';
 
 $idUsuario = stridebr_require_login();
 require_once dirname(__DIR__, 2) . '/src/config/pg_config.php';
@@ -264,12 +265,14 @@ $flashes = stridebr_take_flashes();
     <main class="main-content">
         <div class="page-shell monthly-shell">
             <div class="page-heading monthly-heading"><div><span class="eyebrow"><?php echo stridebr_e(stridebr_t('agenda.planning')); ?></span><h1 data-monthly-page-title><?php echo $selectedScheduleName !== '' ? stridebr_e($selectedScheduleName) : stridebr_e(stridebr_t('agenda.page_title')); ?></h1><p><?php echo stridebr_e($isSelf ? stridebr_t('agenda.subtitle_self') : stridebr_t('agenda.subtitle_other', ['name' => stridebr_person_name_for_display((string) $targetUser['nome_exibicao'], (string) ($targetUser['username'] ?? ''), stridebr_t('trainer.athlete'), 60)])); ?></p></div></div>
-            <nav class="planning-subnav monthly-planning-subnav" aria-label="<?php echo stridebr_e(stridebr_t('schedule.planning_navigation')); ?>">
-                <a href="/user/cronogramatreinos.php<?php echo !$isSelf ? '?atleta=' . rawurlencode($targetId) : ''; ?>"><?php echo stridebr_e(stridebr_t('common.schedules')); ?></a>
-                <a class="is-active" href="/user/agenda-mensal.php<?php echo !$isSelf ? '?atleta=' . rawurlencode($targetId) : ''; ?>"><?php echo stridebr_e(stridebr_t('agenda.page_title')); ?></a>
-                <?php if (stridebr_feature_enabled($pdo, 'trainer.enabled', false)): ?><a href="/user/treinador.php<?php echo !$isSelf ? '?atleta=' . rawurlencode($targetId) : ''; ?>"><?php echo stridebr_e(stridebr_t('nav.trainer')); ?></a><?php endif; ?>
-                <?php if ($selectedScheduleName !== ''): ?><a class="planning-subnav-context" href="<?php echo stridebr_e($returnScheduleUrl); ?>"><?php echo stridebr_e(stridebr_t('agenda.open_selected')); ?></a><?php endif; ?>
-            </nav>
+            <?php stridebr_planning_navigation(
+                'agenda',
+                schedulesUrl: '/user/cronogramatreinos.php' . (!$isSelf ? '?atleta=' . rawurlencode($targetId) : ''),
+                agendaUrl: '/user/agenda-mensal.php' . (!$isSelf ? '?atleta=' . rawurlencode($targetId) : ''),
+                trainerUrl: stridebr_feature_enabled($pdo, 'trainer.enabled', false) ? '/user/treinador.php' . (!$isSelf ? '?atleta=' . rawurlencode($targetId) : '?context=athlete') : null,
+                context: $selectedScheduleName !== '' ? ['href' => $returnScheduleUrl, 'label' => 'agenda.open_selected'] : null,
+                showLibrary: $isSelf,
+            ); ?>
 
             <?php foreach ($flashes as $flash): ?><div class="alert alert-<?php echo stridebr_e($flash['type'] ?? 'info'); ?>"><?php echo stridebr_e($flash['message'] ?? ''); ?></div><?php endforeach; ?>
             <?php foreach ($errors as $error): ?><div class="alert alert-danger"><?php echo stridebr_e($error); ?></div><?php endforeach; ?>

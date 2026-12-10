@@ -1,0 +1,60 @@
+# StrideBR Core/Web · Evolução de UX 2026/2027
+
+O programa cobre Core/Web, Web Mobile e PWA. O ciclo de uso é **Planejar → Executar → Registrar → Entender → Ajustar → Repetir**. Durante a prática, a interface prioriza a execução. Na análise, dá contexto para a pessoa decidir o que ajustar. A arquitetura se orienta por tarefas e conserva os controles que atletas e treinadores experientes usam.
+
+| Estado | Critério |
+|---|---|
+| PLANEJADO | Escopo registrado, com implementação futura. |
+| EM EXECUÇÃO | Auditoria ou implementação em andamento. |
+| IMPLEMENTADO | Mudança entregue, com validação ainda incompleta ou pendente. |
+| VALIDADO | Critérios definidos para o item demonstrados com evidência. Automação verifica comportamento técnico. Pesquisa com pessoas verifica compreensão. |
+| BLOQUEADO | Dependência externa ou decisão que impede prosseguir. Registrar a condição para retomar. |
+
+## Rodada 1 · Information Architecture, Navigation & Feature Discoverability
+
+A rodada começou **EM EXECUÇÃO** e chega a **IMPLEMENTADO** nesta entrega. Consulte o [relatório da rodada](UX_AUDIT_BASELINE.md) para o alcance da validação.
+
+- Organização por tarefas, menus desktop e mobile, nomes, estados ativos e retorno.
+- Percursos entre Treinos, Cronogramas, Agenda, Biblioteca e Treinador.
+- Descoberta de criar, registrar, analisar atividades e acessar ferramentas.
+- Agrupamento de Perfil, Preferências, Segurança, Conexões e Equipamentos em Minha conta.
+- Conexão entre a última etapa do onboarding e a primeira ação na Home.
+- Fechamento visual com atalhos rápidos fora dos títulos no celular, aba ativa visível, ações compactas no perfil e acesso a Sair durante a rolagem do menu.
+- Confirmar compreensão dos rótulos com pessoas novas e repetir a validação em dispositivos físicos. Os próximos trabalhos de UX ficam nas rodadas previstas abaixo.
+
+## Rodada 2 · Training Planning & Workout Creation
+
+**PLANEJADO.** Cronogramas e Agenda, criação de treino, adição a cronograma, Biblioteca e reutilização, Workout Builder e modais de criação e edição. Avaliar a hierarquia dos controles, a densidade do calendário e as visões Semana, Mês e Lista. Tornar claros planejado × realizado, recorrência, reagendamento e conclusão.
+
+Primeiro comparar criar para amanhã com criar para reutilizar. Depois reduzir decisões no uso de treino salvo, revisar a confirmação da data e do cronograma e distinguir o plano de uma ocorrência executada. Preservar o modelo canônico de treinos, as prescrições e os estados existentes.
+
+## Rodada 3 · Activities & Recording UX
+
+**PLANEJADO.** Registro manual, GPS, importação, histórico, filtros, prévia, detalhe completo, exportação, compartilhamento e edição. Revisar formulários por modalidade, feedback de salvamento, estados vazios e continuidade entre plano e atividade realizada.
+
+O menu de exportação que aparecia atrás do cartão e o refinamento da largura dos botões mobile já passaram por correções. Reabrir esses pontos se houver reprodução.
+
+## Rodada 4 · Home, Library & Progress UX
+
+**PLANEJADO.**
+
+- Home. Priorizar próximo treino, atividade atual, dia, semana, última atividade, metas e conteúdo condicional.
+- Biblioteca. Treinos e exercícios salvos, categorias, busca, reutilização, aplicação no planejamento e distinção entre editar e usar.
+- Progresso. Resumos e métricas por modalidade, histórico, comparações, testes, marcas, gráficos, períodos e estados de ausência ou insuficiência de dados. Explicar o que a métrica permite interpretar.
+
+## Rodada 5 · Global UX Polish & Accessibility
+
+**PLANEJADO.** Tokens, espaçamento, tipografia, contraste, claro/escuro, botões, foco, ícones, toque, feedback, carregamento, erros e estados vazios. Revisar modais, menus, popovers, formulários, teclado virtual, áreas seguras, i18n, Pacer, Rotas, Zonas, Treinador e onboarding. Aplicar o protocolo com aproximadamente cinco pessoas novas e medir onde a interface ainda exige explicação.
+
+## Decisões e alternativas descartadas
+
+| Decisão | Justificativa |
+|---|---|
+| Preservar os cinco destinos da barra mobile | A barra cobre tarefas frequentes. O menu existente agora oferece criação e ferramentas secundárias. Reavaliar os rótulos com participantes. |
+| Preservar Cronogramas, Agenda e Biblioteca | Cada superfície responde a uma pergunta distinta sobre rotina, data e reaproveitamento. Uma fusão exigiria evidência de benefício e estudo do planejamento na Rodada 2. |
+| Manter Treinador em Treinos e Pessoas | Os acessos representam duas intenções plausíveis, encontrar treino recebido e gerenciar o vínculo. O destino e os modos continuam os mesmos. |
+| Usar perfil próprio e páginas de conta existentes | Preferências, conexões e segurança já têm destinos e navegação local. Uma página intermediária acrescentaria um clique. |
+| Manter análise por modalidade | Um score universal de desempenho esconderia diferenças entre modalidades, períodos e disponibilidade de dados. |
+| Retomar mudanças maiores na rodada correspondente | Redesenho de calendário, Workout Builder, onboarding e hierarquia global exigem evidência própria. |
+
+Iniciar cada rodada a partir do working tree real. Registrar evidências, limitações e decisões. A Rodada 2 exige uma solicitação independente.

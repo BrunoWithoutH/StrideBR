@@ -321,10 +321,22 @@ document.addEventListener('DOMContentLoaded', () => {
     const toggle = document.querySelector('[data-nav-toggle]');
     const menu = document.querySelector('[data-nav-menu]');
     if (toggle && menu) {
-        toggle.addEventListener('click', () => {
-            const open = menu.classList.toggle('is-open');
+        const setNavOpen = open => {
+            menu.classList.toggle('is-open', open);
             toggle.setAttribute('aria-expanded', open ? 'true' : 'false');
+        };
+        toggle.addEventListener('click', () => setNavOpen(!menu.classList.contains('is-open')));
+        document.addEventListener('click', event => {
+            if (!menu.contains(event.target) && !toggle.contains(event.target)) setNavOpen(false);
         });
+        const closeNavWithKeyboard = event => {
+            if (event.key !== 'Escape' || !menu.classList.contains('is-open')) return;
+            event.stopPropagation();
+            setNavOpen(false);
+            toggle.focus();
+        };
+        toggle.addEventListener('keydown', closeNavWithKeyboard);
+        menu.addEventListener('keydown', closeNavWithKeyboard);
     }
 
     const uiMenus = document.querySelectorAll('[data-header-menu], [data-ui-menu]');
@@ -377,6 +389,7 @@ document.addEventListener('DOMContentLoaded', () => {
         });
         details.addEventListener('keydown', event => {
             if (event.key !== 'Escape' || !details.open) return;
+            event.stopPropagation();
             closeDetailsMenu(details);
             summary?.focus();
         });
@@ -397,6 +410,7 @@ document.addEventListener('DOMContentLoaded', () => {
             setDetailsOpen(details, true);
         });
         details.addEventListener('mouseenter', () => {
+            if (Array.from(uiMenus).some(other => other !== details && other.open && other.contains(document.activeElement))) return;
             clearHoverClose(details);
             closeOtherMenus(details);
             setDetailsOpen(details, true);
@@ -405,20 +419,46 @@ document.addEventListener('DOMContentLoaded', () => {
             if (details.dataset.pinnedOpen === '1') return;
             clearHoverClose(details);
             hoverCloseTimers.set(details, window.setTimeout(() => {
-                if (details.dataset.pinnedOpen !== '1') setDetailsOpen(details, false);
+                if (details.dataset.pinnedOpen !== '1' && !details.contains(document.activeElement)) setDetailsOpen(details, false);
                 hoverCloseTimers.delete(details);
             }, 140));
         });
         details.addEventListener('keydown', event => {
             if (event.key !== 'Escape' || !details.open) return;
+            event.stopPropagation();
             closeDetailsMenu(details);
             summary?.focus();
         });
     };
     hoverMenus.forEach(bindHoverToggleMenu);
     toggleMenus.forEach(bindToggleMenu);
+    document.querySelectorAll('[data-header-menu]').forEach(details => {
+        details.addEventListener('focusout', event => {
+            if (details.open && event.relatedTarget && !details.contains(event.relatedTarget)) closeDetailsMenu(details);
+        });
+    });
     document.querySelectorAll('[data-header-menu-close]').forEach(button => {
-        button.addEventListener('click', () => closeDetailsMenu(button.closest('details')));
+        button.addEventListener('click', () => {
+            const details = button.closest('details');
+            closeDetailsMenu(details);
+            details?.querySelector(':scope > summary')?.focus();
+        });
+    });
+
+    document.querySelectorAll('.monthly-planning-subnav').forEach(nav => {
+        const revealLink = link => {
+            if (!link || nav.scrollWidth <= nav.clientWidth) return;
+            const viewport = nav.getBoundingClientRect();
+            const item = link.getBoundingClientRect();
+            const left = viewport.left + nav.clientLeft;
+            const right = left + nav.clientWidth;
+            if (item.left < left) nav.scrollLeft += item.left - left - 4;
+            else if (item.right > right) nav.scrollLeft += item.right - right + 4;
+        };
+        const revealCurrent = () => revealLink(nav.querySelector('a:focus') || nav.querySelector('a[aria-current="page"]'));
+        nav.addEventListener('focusin', event => revealLink(event.target.closest('a')));
+        revealCurrent();
+        if ('ResizeObserver' in window) new ResizeObserver(revealCurrent).observe(nav);
     });
 
     document.addEventListener('click', event => {

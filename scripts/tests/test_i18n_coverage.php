@@ -62,10 +62,11 @@ $ok(stridebr_present_activity_title('Corrida de madrugada', 'corrida', 'en') ===
 $ok(stridebr_present_activity_title('Corrida com o Boligon', 'corrida', 'en') === 'Corrida com o Boligon', 'título manual preservado');
 
 $pages = [
-    'public/home.php' => ['home.page_title', 'home.view_agenda'],
-    'public/user/cronogramatreinos.php' => ['schedule.page_title', 'schedule.library', 'schedule.open_month'],
+    'public/home.php' => ['home.page_title', 'home.view_schedules'],
+    'public/user/cronogramatreinos.php' => ['schedule.page_title', 'schedule.page_description', 'schedule.open_month'],
     'public/user/agenda-mensal.php' => ['agenda.page_title'],
-    'public/user/biblioteca.php' => ['library.page_title'],
+    'public/user/biblioteca.php' => ['library.page_title', 'library.saved_workouts', 'library.schedule_saved_workout'],
+    'src/layout/planning_navigation.php' => ['schedule.planning_navigation'],
     'public/user/atividades.php' => ['activity.page_title', 'activity.history'],
     'public/user/progresso.php' => ['progress.page_title'],
     'public/user/metas.php' => ['goals.page_title'],

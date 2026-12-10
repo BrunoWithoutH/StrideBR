@@ -16,6 +16,7 @@ $activitiesJs = $read('public/assets/js/atividades.js');
 $activitiesCss = $read('public/assets/css/atividades.css');
 $header = $read('src/layout/header.php');
 $footer = $read('src/layout/footer.php');
+$navigation = $read('src/layout/navigation.php');
 $home = $read('public/home.php');
 $activitiesPage = $read('public/user/atividades.php');
 $signup = $read('public/signup.php');
@@ -72,9 +73,9 @@ $checks = [
     'distância medida original e distância final revisada ficam separadas' => str_contains($migration, 'distancia_medida_m') && str_contains($migration, 'distancia_final_m') && str_contains($helper, "'measured_distance_m' => \$measuredDistanceM") && str_contains($helper, "'distancia_metros' => \$displayDistanceM"),
     'detalhe distingue GPS Web de GPS do app sem copy de navegador no Android' => str_contains($presenter, "'client_source' =>") && str_contains($presenter, "'stridebr_android' ? 'app' : 'web'") && str_contains($activitiesJs, "tr(appGps ? 'activity.gps.source_app' : 'activity.gps.source_web')") && str_contains($activitiesJs, "tr(appGps ? 'activity.gps.gps_estimate' : 'activity.gps.browser_estimate')") && str_contains($activitiesJs, "appGps ? trn('activity.gps.capture_gaps.one'") && str_contains($activitiesCss, '.activity-gps-notice'),
     'múltiplos tiros mostram total real da atividade sem usar só o primeiro trecho' => str_contains($presenter, 'function atividadeCardTotaisUnidades') && str_contains($presenter, '$totaisUnidades = atividadeCardTotaisUnidades($detalhes)'),
-    'atalho global e página de atividades expõem GPS' => (str_contains($header, "stridebr_t('nav.record_gps')") || str_contains($header, '<strong>Gravar com GPS</strong>')) && (str_contains($activitiesPage, 'activity.quick_gps_run') || str_contains($activitiesPage, 'Corrida rápida')) && (str_contains($activitiesPage, 'activity.record_gps') || str_contains($activitiesPage, 'Gravar com GPS')),
+    'atalho global e página de atividades expõem GPS' => (str_contains($header, "['/user/gravar-atividade.php', 'nav.record_gps'") || str_contains($header, '<strong>Gravar com GPS</strong>')) && (str_contains($activitiesPage, 'activity.quick_gps_run') || str_contains($activitiesPage, 'Corrida rápida')) && (str_contains($activitiesPage, 'activity.record_gps') || str_contains($activitiesPage, 'Gravar com GPS')),
     'home sem treino mantém registro e GPS como próximas ações' => str_contains($home, '/user/atividades.php?new=1') && str_contains($home, '/user/gravar-atividade.php'),
-    'navegação mobile reconhece gravador como parte de atividades' => str_contains($footer, "'/user/gravar-atividade.php'") && str_contains($footer, "stridebr_t('nav.activities')"),
+    'navegação mobile reconhece gravador como parte de atividades' => str_contains($navigation, "'/user/gravar-atividade.php'") && str_contains($footer, "stridebr_t('nav.activities')"),
     'onboarding/signup aplica IKEA effect antes das credenciais' => $sportsPos !== false && $accountPos !== false && $namePos !== false && $sportsPos < $accountPos && $accountPos <= $namePos && str_contains($signup, "stridebr_t('onboarding.sports_question')") && str_contains($signup, "stridebr_t('auth.skip_personalization')"),
     'onboarding de cadastro é totalmente pulável para a etapa da conta' => str_contains($signup, 'data-skip-to-account') && str_contains($onboardingJs, "root.querySelector('[data-skip-to-account]')"),
     'preferências escolhidas antes da conta são salvas no usuário' => str_contains($signup, "'activity_defaults' => [") && str_contains($signup, 'preferenciasusuario, onboarding_concluido') && str_contains($signup, "'source' => 'signup_before_account'"),

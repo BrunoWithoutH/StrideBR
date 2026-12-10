@@ -279,6 +279,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             <section class="onboarding-step" data-step="5" hidden>
                 <div class="onboarding-step-heading"><span><?php echo stridebr_e(stridebr_t('onboarding.ready')); ?></span><h2><?php echo stridebr_e(stridebr_t('onboarding.summary')); ?></h2></div>
                 <div class="onboarding-result" data-onboarding-summary aria-live="polite"></div>
+                <p><?php echo stridebr_e(stridebr_t('onboarding.next_task')); ?></p>
             </section>
 
             <div class="onboarding-actions">

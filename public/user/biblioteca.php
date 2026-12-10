@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 require_once dirname(__DIR__, 2) . '/src/includes/errors.php';
 require_once dirname(__DIR__, 2) . '/src/includes/app.php';
+require_once dirname(__DIR__, 2) . '/src/layout/planning_navigation.php';
 require_once dirname(__DIR__, 2) . '/src/layout/ads.php';
 
 $idUsuario = stridebr_require_login();
@@ -242,13 +243,19 @@ $nameReview = cronogramaRevisarNomesExercicios($pdo, $idUsuario);
                     <p data-library-tab-help="exercicios"<?php echo $tab !== 'exercicios' ? ' hidden' : ''; ?>><?php echo stridebr_e(stridebr_t('library.exercises_help')); ?></p>
                 </div>
                 <div class="library-page-heading-actions">
-                    <div class="library-heading-actions" data-library-heading-actions="treinos"<?php echo $tab !== 'treinos' ? ' hidden' : ''; ?>><button type="button" class="primary-button" data-new-workout-library>+ <?php echo stridebr_e(stridebr_t('library.new_workout')); ?></button></div>
+                    <div class="library-heading-actions" data-library-heading-actions="treinos"<?php echo $tab !== 'treinos' ? ' hidden' : ''; ?>><?php if ($treinos !== []): ?><a class="secondary-button" href="/user/cronogramatreinos.php?new=workout"><?php echo stridebr_e(stridebr_t('library.schedule_saved_workout')); ?></a><?php endif; ?><button type="button" class="primary-button" data-new-workout-library>+ <?php echo stridebr_e(stridebr_t('library.new_workout')); ?></button></div>
                     <div class="library-heading-actions" data-library-heading-actions="exercicios"<?php echo $tab !== 'exercicios' ? ' hidden' : ''; ?>><button type="button" class="secondary-button" data-new-category><?php echo stridebr_e(stridebr_t('library.new_category')); ?></button><button type="button" class="primary-button" data-new-exercise>+ <?php echo stridebr_e(stridebr_t('library.new_exercise')); ?></button></div>
                 </div>
             </header>
 
+            <?php stridebr_planning_navigation(
+                'library',
+                agendaUrl: stridebr_feature_enabled($pdo, 'monthly_calendar.enabled', false) ? '/user/agenda-mensal.php' : null,
+                trainerUrl: stridebr_feature_enabled($pdo, 'trainer.enabled', false) ? '/user/treinador.php?context=athlete' : null,
+            ); ?>
+
             <nav class="workout-library-tabs segmented-nav" aria-label="<?php echo stridebr_e(stridebr_t('library.page_title')); ?>" data-library-tabs>
-                <a class="<?php echo $tab === 'treinos' ? 'is-active' : ''; ?>" href="/user/biblioteca.php?tab=treinos" data-library-tab="treinos"><?php echo stridebr_e(stridebr_t('common.workouts')); ?></a>
+                <a class="<?php echo $tab === 'treinos' ? 'is-active' : ''; ?>" href="/user/biblioteca.php?tab=treinos" data-library-tab="treinos"><?php echo stridebr_e(stridebr_t('library.saved_workouts')); ?></a>
                 <a class="<?php echo $tab === 'exercicios' ? 'is-active' : ''; ?>" href="/user/biblioteca.php?tab=exercicios" data-library-tab="exercicios"><?php echo stridebr_e(stridebr_t('common.exercises')); ?></a>
             </nav>
 

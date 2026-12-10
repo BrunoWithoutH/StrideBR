@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 require_once dirname(__DIR__, 2) . '/src/includes/errors.php';
 require_once dirname(__DIR__, 2) . '/src/includes/app.php';
+require_once dirname(__DIR__, 2) . '/src/layout/planning_navigation.php';
 
 $idUsuario = stridebr_require_login();
 require_once dirname(__DIR__, 2) . '/src/config/pg_config.php';
@@ -376,14 +377,14 @@ function treinadorAvatar(array $user): string
                 <div><span class="eyebrow"><?php echo stridebr_e(stridebr_t('trainer.connected_training')); ?></span><h1><?php echo stridebr_e(stridebr_t('trainer.page_title')); ?></h1></div>
             </div>
 
-            <nav class="planning-subnav monthly-planning-subnav" aria-label="<?php echo stridebr_e(stridebr_t('schedule.planning_navigation')); ?>">
-                <a href="/user/cronogramatreinos.php"><?php echo stridebr_e(stridebr_t('common.schedules')); ?></a>
-                <a href="/user/agenda-mensal.php<?php echo $selectedAthleteId !== '' ? '?atleta=' . rawurlencode($selectedAthleteId) : ''; ?>"><?php echo stridebr_e(stridebr_t('schedule.monthly_agenda')); ?></a>
-                <a class="is-active" href="/user/treinador.php?context=<?php echo stridebr_e($trainerContext); ?>"><?php echo stridebr_e(stridebr_t('trainer.page_title')); ?></a>
-            </nav>
+            <?php stridebr_planning_navigation(
+                'trainer',
+                agendaUrl: stridebr_feature_enabled($pdo, 'monthly_calendar.enabled', false) ? '/user/agenda-mensal.php' . ($selectedAthleteId !== '' ? '?atleta=' . rawurlencode($selectedAthleteId) : '') : null,
+                trainerUrl: '/user/treinador.php?context=' . rawurlencode($trainerContext),
+            ); ?>
             <nav class="ux-context-nav trainer-context-nav" aria-label="<?php echo stridebr_e(stridebr_t('trainer.context_navigation')); ?>">
-                <a class="<?php echo $trainerContext === 'athlete' ? 'is-active' : ''; ?>" href="/user/treinador.php?context=athlete"><?php echo stridebr_e(stridebr_t('trainer.as_athlete')); ?></a>
-                <a class="<?php echo $trainerContext === 'coach' ? 'is-active' : ''; ?>" href="/user/treinador.php?context=coach"><?php echo stridebr_e(stridebr_t('trainer.as_coach')); ?></a>
+                <a class="<?php echo $trainerContext === 'athlete' ? 'is-active' : ''; ?>"<?php echo $trainerContext === 'athlete' ? ' aria-current="page"' : ''; ?> href="/user/treinador.php?context=athlete"><?php echo stridebr_e(stridebr_t('trainer.as_athlete')); ?></a>
+                <a class="<?php echo $trainerContext === 'coach' ? 'is-active' : ''; ?>"<?php echo $trainerContext === 'coach' ? ' aria-current="page"' : ''; ?> href="/user/treinador.php?context=coach"><?php echo stridebr_e(stridebr_t('trainer.as_coach')); ?></a>
             </nav>
 
             <?php foreach ($flashes as $flash): ?><div class="alert alert-<?php echo stridebr_e($flash['type'] ?? 'info'); ?>"><?php echo stridebr_e($flash['message'] ?? ''); ?></div><?php endforeach; ?>

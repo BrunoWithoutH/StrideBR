@@ -5,6 +5,19 @@
     const standalone = document.querySelector('[data-quick-tools-standalone]');
 
     const modal = root.querySelector('[data-quick-tools-modal]');
+    const dock = root.querySelector('.floating-utility-dock');
+    const header = document.querySelector('.site-header');
+    if (dock && header && !standalone) {
+        const mobileLayout = window.matchMedia('(max-width: 720px)');
+        const placeDock = () => {
+            const focused = dock.contains(document.activeElement) ? document.activeElement : null;
+            if (mobileLayout.matches) header.after(dock);
+            else root.insertBefore(dock, modal);
+            focused?.focus({preventScroll: true});
+        };
+        placeDock();
+        mobileLayout.addEventListener('change', placeDock);
+    }
     const tabs = [...root.querySelectorAll('[data-quick-tool-tab]')];
     const views = [...root.querySelectorAll('[data-quick-tool-view]')];
     const storageKey = 'stridebr.quickTools.v2';
@@ -65,7 +78,7 @@
     const stopwatchOutput = root.querySelector('[data-stopwatch-output]');
     const stopwatchToggle = root.querySelector('[data-stopwatch-toggle]');
     const setsOutput = root.querySelector('[data-sets-output]');
-    const pinnedContainer = root.querySelector('[data-pinned-tools]');
+    const pinnedContainer = dock?.querySelector('[data-pinned-tools]');
 
     const timerRemaining = () => state.timer.running ? Math.max(0, state.timer.endsAt - Date.now()) : Math.max(0, state.timer.remainingMs);
     const stopwatchElapsed = () => state.stopwatch.running ? state.stopwatch.elapsedMs + Math.max(0, Date.now() - state.stopwatch.startedAt) : state.stopwatch.elapsedMs;
@@ -139,6 +152,7 @@
         });
     };
 
+    let opener = null;
     const open = (tool = activeTool) => {
         if (standalone) {
             activeTool = ['timer', 'stopwatch', 'sets'].includes(tool) ? tool : 'timer';
@@ -147,19 +161,20 @@
             window.setTimeout(() => view?.querySelector('input, button:not([disabled])')?.focus(), 180);
             return;
         }
+        opener = document.activeElement;
         activate(tool);
         if (modal) modal.hidden = false;
         document.documentElement.classList.add('quick-tools-open');
-        modal?.querySelector('[data-quick-tools-close]')?.focus();
+        modal?.querySelector('.quick-tools-close')?.focus();
     };
     const close = () => {
         if (modal) modal.hidden = true;
         document.documentElement.classList.remove('quick-tools-open');
+        opener?.focus({preventScroll: true});
+        opener = null;
     };
 
-    root.querySelectorAll('[data-quick-tools-open]').forEach(button => button.addEventListener('click', () => open(button.dataset.quickTool || activeTool)));
     document.querySelectorAll('[data-quick-tools-open]').forEach(button => {
-        if (root.contains(button)) return;
         button.addEventListener('click', () => open(button.dataset.quickTool || activeTool));
     });
     root.querySelectorAll('[data-quick-tools-close]').forEach(button => button.addEventListener('click', close));
@@ -266,7 +281,6 @@
     });
     if (standalone) {
         document.documentElement.classList.add('quick-tools-standalone');
-        const dock = root.querySelector('.floating-utility-dock');
         if (dock) dock.hidden = true;
         if (modal) modal.hidden = true;
         views.forEach(view => {
