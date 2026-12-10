@@ -56,6 +56,32 @@ def activity_id(page, name):
     return parse_qs(urlsplit(href).query)['id'][0]
 
 
+def close_exchange_and_click_history(page, row):
+    close = page.locator('.activity-tool-panel-header [data-close-activity-tool]')
+    button = row.locator('.activity-row-main')
+    button.scroll_into_view_if_needed()
+    box = button.bounding_box()
+    assert box is not None
+    point = {'x': box['x'] + box['width'] / 2, 'y': box['y'] + box['height'] / 2}
+    page.evaluate("""point => {
+        document.addEventListener('click', function checkClose(event) {
+            if (!event.target.closest('.activity-tool-panel-header [data-close-activity-tool]')) return
+            document.removeEventListener('click', checkClose)
+            const target = document.elementFromPoint(point.x, point.y)
+            window.afterExchangeClose = {
+                row: target?.closest('[data-history-row]')?.dataset.activityId,
+                blockedByExchange: Boolean(target?.closest('[data-activity-tool-overlay]'))
+            }
+        })
+    }""", point)
+    close.click()
+    # A raw mouse click exercises hit testing during the closing animation.
+    # Locator.click() would wait for overlays to stop intercepting pointer events.
+    page.mouse.click(point['x'], point['y'])
+    hit = page.evaluate('window.afterExchangeClose')
+    assert hit == {'row': row.get_attribute('data-activity-id'), 'blockedByExchange': False}, hit
+
+
 def check_zones(page, identifier, heart_rate=True):
     page.goto(BASE + HISTORY + '?' + urlencode({'activity': identifier, 'view': 'detail'}))
     splits = page.locator('[data-activity-v3-tab=splits]')
@@ -206,18 +232,18 @@ def main():
         with page.expect_download() as download:
             immediate_row.get_by_role('link', name='Exportar TCX', exact=True).click()
         assert len(ElementTree.fromstring(download.value.path().read_bytes()).findall('.//tcx:Trackpoint', TCX_NS)) == 13
-        page.locator('.activity-tool-panel-header [data-close-activity-tool]').click()
+        new_rows = [page.locator('[data-activity-list] [data-history-row]').filter(has_text=name) for name in batch]
+        close_exchange_and_click_history(page, new_rows[0])
+        expect(page.locator('[data-detail-title]')).to_have_text(batch[0])
+        expect(page.locator('[data-detail-content] [data-activity-v3]')).to_be_visible()
+        assert page.evaluate('window.historyImportDocument === true')
         expect(page.locator('[data-activity-tool-overlay]')).to_be_hidden()
         expect(page.locator('[data-history-search]')).to_have_value('Corrida QA')
         expect(page.locator('[data-history-sport]')).to_have_value('corrida')
-        new_rows = [page.locator('[data-activity-list] [data-history-row]').filter(has_text=name) for name in batch]
-        for row, name, interaction in zip(new_rows, batch, ['click', 'Enter']):
+        for row, name in zip(new_rows, batch):
             button = row.get_by_role('button', name=re.compile(re.escape(name)))
             expect(button).to_be_visible()
-            if interaction == 'click':
-                button.click()
-            else:
-                button.press(interaction)
+            button.press('Enter')
             expect(row).to_have_class(re.compile(r'\bis-active-detail\b'))
             expect(page.locator('[data-detail-title]')).to_have_text(name)
             expect(page.locator('[data-detail-content] [data-activity-v3]')).to_be_visible()

@@ -3007,6 +3007,7 @@ html.activity-detail-open .floating-utility-dock{display:none!important}
 
 .activity-tool-overlay{position:fixed;inset:0;z-index:var(--z-modal);display:grid;grid-template-columns:1fr minmax(680px,1180px);align-items:stretch;opacity:0;transition:opacity .16s ease}
 .activity-tool-overlay[hidden]{display:none!important}
+.activity-tool-overlay[inert]{pointer-events:none}
 .activity-tool-overlay.is-open{opacity:1}
 .activity-tool-backdrop{grid-column:1/-1;grid-row:1;position:absolute;inset:0;border:0;background:rgba(10,18,31,.42);backdrop-filter:blur(2px);cursor:default}
 .activity-tool-panel{grid-column:2;grid-row:1;position:relative;display:grid;grid-template-rows:auto minmax(0,1fr);height:100dvh;background:var(--ui-panel-soft);border-left:1px solid var(--ui-border);box-shadow:-24px 0 60px rgba(15,23,42,.18);transform:translateX(20px);transition:transform .18s ease;overflow:hidden}

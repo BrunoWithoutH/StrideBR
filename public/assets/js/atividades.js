@@ -496,6 +496,8 @@ document.addEventListener('DOMContentLoaded', () => {
     const activityToolCache = new Map()
     let activityToolRequest = null
     let activeActivityTool = ''
+    let activityToolCloseTimer = 0
+    let activityToolTrigger = null
     const activityTools = {
         compare: {title: tr('activity.tool_compare'), selector: 'main.product-page'},
         exchange: {title: tr('activity.tool_exchange'), selector: 'main.exchange-page'},
@@ -559,9 +561,13 @@ document.addEventListener('DOMContentLoaded', () => {
     const openActivityTool = async (type, href, {historyMode = 'push'} = {}) => {
         const config = activityTools[type]
         if (!config || !activityToolOverlay || !activityToolContent) return
+        window.clearTimeout(activityToolCloseTimer)
         activeActivityTool = type
         activityToolOverlay.hidden = false
-        requestAnimationFrame(() => activityToolOverlay.classList.add('is-open'))
+        activityToolOverlay.inert = false
+        requestAnimationFrame(() => {
+            if (activeActivityTool) activityToolOverlay.classList.add('is-open')
+        })
         document.documentElement.classList.add('activity-tool-open')
         if (activityToolTitle) activityToolTitle.textContent = config.title
         activityToolContent.innerHTML = `<div class="activity-tool-loading"><span></span><strong>${escapeHtml(tr('common.loading'))}</strong></div>`
@@ -577,16 +583,18 @@ document.addEventListener('DOMContentLoaded', () => {
         }
     }
     const closeActivityTool = ({fromHistory = false} = {}) => {
-        if (!activityToolOverlay || activityToolOverlay.hidden) return
+        if (!activityToolOverlay || !activeActivityTool) return
+        const restoreFocus = activityToolOverlay.contains(document.activeElement)
         activeActivityTool = ''
         activityToolRequest?.abort()
+        activityToolOverlay.inert = true
         activityToolOverlay.classList.remove('is-open')
         document.documentElement.classList.remove('activity-tool-open')
-        window.setTimeout(() => {
-            if (!activeActivityTool) {
-                activityToolOverlay.hidden = true
-                if (activityToolContent) activityToolContent.replaceChildren()
-            }
+        if (restoreFocus) activityToolTrigger?.focus({preventScroll: true})
+        activityToolTrigger = null
+        activityToolCloseTimer = window.setTimeout(() => {
+            activityToolOverlay.hidden = true
+            activityToolContent?.replaceChildren()
         }, 180)
         if (!fromHistory) {
             if (history.state?.activityTool) history.back()
@@ -602,6 +610,7 @@ document.addEventListener('DOMContentLoaded', () => {
         if (toolLink && toolLink instanceof HTMLAnchorElement) {
             if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return
             event.preventDefault()
+            if (!activityToolOverlay?.contains(toolLink)) activityToolTrigger = toolLink
             openActivityTool(toolLink.dataset.activityTool || '', toolLink.href)
             return
         }

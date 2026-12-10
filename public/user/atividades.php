@@ -649,7 +649,7 @@ $recentes = array_slice($recentes, 0, 5);
     </section>
 </div>
 
-<div class="activity-tool-overlay" data-activity-tool-overlay hidden>
+<div class="activity-tool-overlay" data-activity-tool-overlay hidden inert>
     <button type="button" class="activity-tool-backdrop" data-close-activity-tool aria-label="<?php echo stridebr_e(stridebr_t('common.close')); ?>"></button>
     <section class="activity-tool-panel" role="dialog" aria-modal="true" aria-labelledby="activity-tool-title">
         <header class="activity-tool-panel-header"><div><span><?php echo stridebr_e(stridebr_t('activity.summary.activities')); ?></span><h2 id="activity-tool-title" data-activity-tool-title><?php echo stridebr_e(stridebr_t('activity.tool')); ?></h2></div><button type="button" data-close-activity-tool aria-label="<?php echo stridebr_e(stridebr_t('common.close')); ?>">×</button></header>
