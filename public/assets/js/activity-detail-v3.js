@@ -66,12 +66,23 @@
             if (state.controllers.get(key) === controller) state.controllers.delete(key)
         }
     }
-    const sourceLabel = value => ({
-        gps:t('activity.gps.source_app', 'GPS do app'), gps_web:t('activity.gps.source_web', 'GPS Web'), stridebr_android:t('activity.gps.source_app', 'GPS do app'),
-        manual:t('activity.source_manual', 'Registro manual'), web:'Web', strava:t('activity.source_import', 'Importação'),
-        import:t('activity.source_import', 'Importação'), importacao:t('activity.source_import', 'Importação'),
-        workout_session:t('activity.filter.workout', 'Treino'), quick_register:t('activity.source_quick', 'Registro rápido')
-    }[String(value || '').toLowerCase()] || String(value || '').replaceAll('_',' ') || '—')
+    const sourceLabel = activity => {
+        const source = String(activity.origin_provider || activity.origin_kind || activity.origem || '').toLowerCase()
+        const local = (pt, en) => document.documentElement.lang.startsWith('en') ? en : pt
+        if (source === 'stridebr_android') return activity.origem === 'gps'
+            ? t('activity.gps.source_app', local('GPS do app', 'App GPS'))
+            : t('activity.source_app', local('Aplicativo', 'App'))
+        if (activity.gps_web?.client_source === 'app') return t('activity.gps.source_app', local('GPS do app', 'App GPS'))
+        if (activity.gps_web?.client_source === 'web' || source === 'gps_web') return t('activity.gps.source_web', 'GPS Web')
+        const imported = t('activity.source_import', local('Importação', 'Import'))
+        return ({
+            gps: 'GPS', manual: t('activity.source_manual', local('Registro manual', 'Manual entry')), web: 'Web',
+            strava: 'Strava', import: imported, importacao: imported,
+            planned_workout_session: t('activity.source_workout', local('Sessão de treino planejado', 'Planned workout session')),
+            workout_session: t('activity.source_workout_session', local('Sessão de treino', 'Workout session')),
+            quick_register: t('activity.source_quick', local('Registro rápido', 'Quick log')),
+        }[source] || (activity.origem === 'importacao' ? imported : ''))
+    }
     const formatPerformance = (value, unit) => {
         if (value === null || value === undefined || !Number.isFinite(Number(value))) return '—'
         if (unit === 's_per_km') return pace(value)
@@ -87,11 +98,16 @@
     }
     const infoRows = activity => {
         const rows = []
-        if (activity.origem) rows.push(['Origem', sourceLabel(activity.origem)])
-        if (activity.competicao) rows.push(['Competição', activity.competicao])
-        if (activity.treino?.titulo) rows.push(['Treino', activity.treino.titulo])
-        if (Array.isArray(activity.equipamentos) && activity.equipamentos.length) rows.push(['Equipamento', activity.equipamentos.map(item => item.nome).filter(Boolean).join(' · ')])
-        if (activity.esforco !== null && activity.esforco !== undefined) rows.push(['Esforço percebido', `${activity.esforco}/10`])
+        const origin = sourceLabel(activity)
+        if (origin) rows.push([t('activity.filter.source', 'Source'), origin])
+        if (activity.competicao) rows.push([t('activity.filter.competition', 'Competition'), activity.competicao])
+        if (activity.treino?.titulo) rows.push([t('activity.filter.workout', 'Workout'), activity.treino.titulo])
+        if (activity.treino?.planned_date) {
+            rows.push([t('home.planned', 'Planned'), activity.treino.planned_date])
+            if (activity.data) rows.push([t('activity.performed_at', 'Recorded on'), [activity.data, activity.hora].filter(Boolean).join(' · ')])
+        }
+        if (Array.isArray(activity.equipamentos) && activity.equipamentos.length) rows.push([t('activity.equipment', 'Equipment'), activity.equipamentos.map(item => item.nome).filter(Boolean).join(' · ')])
+        if (activity.esforco !== null && activity.esforco !== undefined) rows.push([t('activity.perceived_effort', 'Perceived effort'), `${activity.esforco}/10`])
         return rows
     }
     const routeCollections = activity => {
@@ -166,7 +182,10 @@
             return true
         })
         const contextClass = rows.length >= 2 ? ' activity-v3-context is-rail-worthy' : ' activity-v3-context is-compact'
-        const context = rows.length ? `<section class="activity-v3-section${contextClass}"><div class="activity-v3-section-head"><div><span>${escapeHtml(t('activity.context', 'Contexto'))}</span></div></div><div class="activity-v3-info-list">${rows.map(([label,value]) => `<div><span>${escapeHtml(label)}</span><strong>${escapeHtml(value)}</strong></div>`).join('')}</div></section>` : ''
+        const planningUrl = activity.treino?.planning_url
+        const planningLink = planningUrl?.startsWith('/user/cronogramatreinos.php?')
+            ? `<a class="activity-secondary-button" href="${escapeHtml(planningUrl)}">${escapeHtml(t('schedule.view_planning', 'View in schedule'))}</a>` : ''
+        const context = rows.length ? `<section class="activity-v3-section${contextClass}"><div class="activity-v3-section-head"><div><span>${escapeHtml(t('activity.context', 'Contexto'))}</span></div>${planningLink}</div><div class="activity-v3-info-list">${rows.map(([label,value]) => `<div><span>${escapeHtml(label)}</span><strong>${escapeHtml(value)}</strong></div>`).join('')}</div></section>` : ''
         const extraData = data.length ? `<section class="activity-v3-section"><div class="activity-v3-section-head"><div><span>${escapeHtml(t('activity.data_section', 'Dados'))}</span></div></div>${metricCards(data)}</section>` : ''
         const segments = activity.usa_trechos && units.length ? `<section class="activity-v3-section activity-v3-segments"><div class="activity-v3-section-head"><div><span>${escapeHtml(t('activity.segments_recorded', 'Trechos registrados'))}</span></div></div><div class="activity-v3-unit-list">${units.map(unit => `<article><div class="activity-v3-unit-title"><strong>${escapeHtml(unit.rotulo || t('activity.segment','Trecho'))}</strong>${unit.modalidade ? `<small> · ${escapeHtml(unit.modalidade)}</small>` : ''}</div><div class="activity-v3-unit-metrics">${visibleMetrics(unit.valores).filter(item=>String(item?.rotulo||'').trim()&&String(item?.valor||'').trim()).map(item=>`<span><b>${escapeHtml(item.valor)}</b><small>${escapeHtml(item.rotulo)}</small></span>`).join('')}</div></article>`).join('')}</div></section>` : ''
         const notes = activity.observacoes ? `<section class="activity-v3-section activity-v3-notes-section"><div class="activity-v3-section-head"><div><span>${escapeHtml(t('activity.notes', 'Observações'))}</span></div></div><p class="activity-v3-notes">${escapeHtml(activity.observacoes).replace(/\n/g,'<br>')}</p></section>` : ''
@@ -531,7 +550,7 @@
     const plannedActualHtml = data => {
         const steps=Array.isArray(data?.steps)?data.steps:[]
         if(!steps.length)return ''
-        return `<section class="activity-v3-section activity-v3-planned-actual"><div class="activity-v3-section-head"><div><span>Planejado × realizado</span><strong>${escapeHtml(`${data.comparable_steps||0} de ${steps.length} blocos comparáveis`)}</strong></div></div><div class="activity-v3-table-wrap"><table class="activity-v3-table"><thead><tr><th>Bloco</th><th>Planejado</th><th>Realizado</th><th>Alvo</th><th>Resultado</th></tr></thead><tbody>${steps.map(step=>{const planned=[step.planned_distance_m?distance(step.planned_distance_m):'',step.planned_duration_s?duration(step.planned_duration_s):''].filter(Boolean).join(' · ')||'—';const actual=step.actual;const actualText=actual?[actual.distance_m?distance(actual.distance_m):'',actual.moving_duration_s?duration(actual.moving_duration_s):'',Number.isFinite(Number(actual.pace_s_per_km))?pace(actual.pace_s_per_km):'',Number.isFinite(Number(actual.speed_kmh))?speed(actual.speed_kmh):''].filter(Boolean).join(' · '):'—';const comparison=step.target_comparison;const result=comparison?.within_target===true?'Dentro da faixa':comparison?.within_target===false?'Fora da faixa':'—';const repetition=Number(step.repeat_count)>1?` ${step.repeat_index}/${step.repeat_count}`:'';return `<tr><th><span>${escapeHtml(step.name||step.type)}${escapeHtml(repetition)}</span><small>${escapeHtml(({warmup:'Aquecimento',work:'Trabalho',recovery:'Recuperação',cooldown:'Desaquecimento',interval_group:'Intervalo'}[step.type]||step.type))}</small></th><td>${escapeHtml(planned)}</td><td>${escapeHtml(actualText)}</td><td>${escapeHtml(targetLabel(step.target))}</td><td>${escapeHtml(result)}</td></tr>`}).join('')}</tbody></table></div><small class="activity-v3-table-note">Blocos sem duração ou distância delimitável não recebem métricas realizadas.</small></section>`
+        return `<section class="activity-v3-section activity-v3-planned-actual"><div class="activity-v3-section-head"><div><span>Planejado × realizado</span><strong>${escapeHtml(`${data.comparable_steps||0} de ${steps.length} blocos comparáveis`)}</strong></div></div><div class="activity-v3-table-wrap"><table class="activity-v3-table"><thead><tr><th>Bloco</th><th>Planejado</th><th>Realizado</th><th>Alvo</th><th>Resultado</th></tr></thead><tbody>${steps.map(step=>{const planned=[step.planned_distance_m?distance(step.planned_distance_m):'',step.planned_duration_s?duration(step.planned_duration_s):''].filter(Boolean).join(' · ')||'—';const actual=step.actual;const actualText=actual?[actual.distance_m?distance(actual.distance_m):'',actual.moving_duration_s?duration(actual.moving_duration_s):'',Number(actual.pace_s_per_km)>0?pace(actual.pace_s_per_km):'',Number(actual.speed_kmh)>0?speed(actual.speed_kmh):''].filter(Boolean).join(' · '):'—';const comparison=step.target_comparison;const result=comparison?.within_target===true?'Dentro da faixa':comparison?.within_target===false?'Fora da faixa':'—';const repetition=Number(step.repeat_count)>1?` ${step.repeat_index}/${step.repeat_count}`:'';return `<tr><th><span>${escapeHtml(step.name||step.type)}${escapeHtml(repetition)}</span><small>${escapeHtml(({warmup:'Aquecimento',work:'Trabalho',recovery:'Recuperação',cooldown:'Desaquecimento',interval_group:'Intervalo'}[step.type]||step.type))}</small></th><td>${escapeHtml(planned)}</td><td>${escapeHtml(actualText)}</td><td>${escapeHtml(targetLabel(step.target))}</td><td>${escapeHtml(result)}</td></tr>`}).join('')}</tbody></table></div><small class="activity-v3-table-note">Blocos sem duração ou distância delimitável não recebem métricas realizadas.</small></section>`
     }
     const loadAnalysis = async (state,panel) => {
         const [analysisResult,plannedResult]=await Promise.allSettled([getAnalysis(state),getPlannedActual(state)])
@@ -678,5 +697,5 @@
         requestAnimationFrame(() => mountMap(state))
         return true
     }
-    window.StrideBRActivityDetailV3=Object.freeze({render,destroy})
+    window.StrideBRActivityDetailV3=Object.freeze({render,destroy,sourceLabel})
 })()

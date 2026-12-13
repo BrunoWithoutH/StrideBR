@@ -53,7 +53,7 @@ MOCK = r'''() => {
       id:'1', titulo:'Corrida A', modalidade:'Corrida', modalidade_slug:'corrida', data:'05/09/2026', hora:'07:30', visibilidade:'privado',
       metricas:[{rotulo:'Distância',valor:'5,00 km'},{rotulo:'Duração',valor:'25:00'},{rotulo:'Ritmo',valor:'5:00/km'}],
       metricas_compartilhamento:[{key:'distance',rotulo:'Distância',valor:'5,00 km'},{key:'duration',rotulo:'Duração',valor:'25:00'},{key:'pace',rotulo:'Ritmo',valor:'5:00/km'}],
-      dados:[], equipamentos:[{nome:'Tênis A'}], unidades:[], usa_trechos:false, observacoes:'Treino leve', esforco:5, origem:'gps',
+      dados:[], equipamentos:[{nome:'Tênis A'}], unidades:[], usa_trechos:false, observacoes:'Treino leve', esforco:5, origem:'gps', origin_provider:'stridebr_android',
       rota:{geojson:{type:'LineString',coordinates:[[-53.390,-27.360],[-53.389,-27.361],[-53.388,-27.360],[-53.390,-27.360]]},distancia_m:5000,ganho_m:80,perfil:[100,104,102,106,101]}
     },
     '2': {

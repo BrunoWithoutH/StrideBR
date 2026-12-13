@@ -244,6 +244,7 @@ foreach ($unitFields as $field) {
             </div>
             <?php endif; ?>
 
+            <h3 class="activity-editor-section-title"><?php echo stridebr_e(stridebr_t('activity.editor_identity')); ?></h3>
             <?php $activityEditorTitle = $_SERVER['REQUEST_METHOD'] === 'POST' ? (string) ($_POST['titulo'] ?? '') : (string) ($registro['titulo'] ?? ''); $activityEditorTitleEmbedded = $embedded; require dirname(__DIR__, 2) . '/src/layout/activity_smart_title.php'; ?>
 
             <div class="activity-context-grid activity-edit-context-grid">
@@ -309,6 +310,7 @@ foreach ($unitFields as $field) {
                 </div>
             </div>
 
+            <h3 class="activity-editor-section-title"><?php echo stridebr_e(stridebr_t('activity.editor_results')); ?></h3>
             <?php
             $editPanelUnits = is_array($_POST['unidades'] ?? null) ? $_POST['unidades'] : (array) ($registro['unidades'] ?? []);
             $editPrimaryUnit = is_array($editPanelUnits[0] ?? null) ? $editPanelUnits[0] : $primaryUnit;
@@ -341,6 +343,7 @@ foreach ($unitFields as $field) {
 
             <?php echo atividadeForcaRenderEditor($strengthExercises, $exerciciosBiblioteca); ?>
 
+            <h3 class="activity-editor-section-title"><?php echo stridebr_e(stridebr_t('activity.editor_extras')); ?></h3>
             <?php
             $activityRouteAllowed = !empty($registro['permite_rota']);
             $activityRouteRaw = $registro['rota']['coordenadas'] ?? '';

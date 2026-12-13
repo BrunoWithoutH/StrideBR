@@ -175,12 +175,20 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         } catch (Throwable $analyticsError) {
             error_log('StrideBR analytics after activity save: ' . $analyticsError->getMessage());
         }
+        $savedSport = $selectedSport === null ? '' : stridebr_sport_name((string) $selectedSport['slug'], (string) $selectedSport['nome']);
+        $receipt = [
+            'id' => (string) $savedActivityId,
+            'visibility' => $savedVisibility,
+            'title' => $tituloAtividade !== '' ? $tituloAtividade : $savedSport,
+            'sport' => $savedSport,
+            'date' => stridebr_format_date(trim((string) ($_POST['data'] ?? ''))),
+        ];
         if ($activitySaveJson) {
             header('Content-Type: application/json; charset=UTF-8');
-            echo json_encode(['ok' => true, 'id' => (string) $savedActivityId, 'visibility' => $savedVisibility], JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES);
+            echo json_encode(['ok' => true] + $receipt, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES);
             exit;
         }
-        $_SESSION['activity_saved_notice'] = ['id' => (string) $savedActivityId, 'visibility' => $savedVisibility, 'manual' => true, 'expires' => time() + 90];
+        $_SESSION['activity_saved_notice'] = $receipt + ['manual' => true, 'expires' => time() + 90];
         header('Location: /user/atividades.php?saved=' . rawurlencode((string) $savedActivityId));
         exit;
     } catch (Throwable $e) {
@@ -304,17 +312,19 @@ $recentes = array_slice($recentes, 0, 5);
                 <span data-activity-history-status></span>
             </div>
             <div class="activities-toolbar-actions">
-                <button type="button" class="activity-primary-action" data-toggle-activity-form><?php echo stridebr_e(stridebr_t('activity.log_manual')); ?></button>
+                <button type="button" class="activity-primary-action" data-toggle-activity-form><?php echo stridebr_e(stridebr_t('activity.entry_manual')); ?></button>
                 <div class="activity-toolbar-gps-group">
                     <a href="/user/gravar-atividade.php" class="activity-toolbar-link activity-toolbar-essential"><?php echo stridebr_e(stridebr_t('activity.record_gps')); ?></a>
                     <a href="/user/gravar-atividade.php?quick=corrida&autostart=1" class="activity-toolbar-link activity-toolbar-gps activity-toolbar-quick-run"><?php echo stridebr_sport_icon_html('corrida', 'activity-toolbar-sport-icon'); ?><span><?php echo stridebr_e(stridebr_t('activity.quick_gps_run')); ?></span></a>
                 </div>
-                <a href="/user/importar-exportar.php#importar" class="activity-toolbar-link activity-toolbar-essential" data-activity-tool="exchange"><?php echo stridebr_e(stridebr_t('activity.import_activity')); ?></a>
+                <a href="/user/importar-exportar.php#importar" class="activity-toolbar-link activity-toolbar-essential" data-activity-tool="exchange"><?php echo stridebr_e(stridebr_t('activity.entry_import')); ?></a>
             </div>
         </header>
 
         <div class="activity-save-notice" data-activity-save-notice<?php echo $savedNotice === [] ? ' hidden' : ''; ?> data-manual-saved-id="<?php echo !empty($savedNotice['manual']) ? stridebr_e($savedNoticeId) : ''; ?>">
-            <div role="status"><strong><?php echo stridebr_e(stridebr_t('activity.saved')); ?></strong><span data-saved-visibility><?php echo $savedVisibilityKey !== '' ? stridebr_e(stridebr_t($savedVisibilityKey)) : ''; ?></span></div>
+            <div role="status" aria-atomic="true"><strong><?php echo stridebr_e(stridebr_t('activity.saved')); ?></strong>
+                <span data-saved-details><?php echo stridebr_e(implode(' · ', array_unique(array_filter([$savedNotice['title'] ?? '', $savedNotice['sport'] ?? '', $savedNotice['date'] ?? ''])))); ?></span>
+                <span data-saved-visibility><?php echo $savedVisibilityKey !== '' ? stridebr_e(stridebr_t($savedVisibilityKey)) : ''; ?></span></div>
             <a class="activity-secondary-button" data-view-saved-activity href="<?php echo $savedNotice !== [] ? '/user/atividades.php?view=detail&amp;activity=' . rawurlencode($savedNoticeId) : '/user/atividades.php'; ?>"><?php echo stridebr_e(stridebr_t('home.view_activity')); ?></a>
             <button type="button" class="activity-icon-button" data-dismiss-activity-save aria-label="<?php echo stridebr_e(stridebr_t('common.close')); ?>">×</button>
         </div>
@@ -341,6 +351,8 @@ $recentes = array_slice($recentes, 0, 5);
                     <button type="button" class="activity-icon-button" data-close-activity-form aria-label="<?php echo stridebr_e(stridebr_t('common.close')); ?>">×</button>
                 </div>
 
+                <h3 class="activity-editor-section-title"><?php echo stridebr_e(stridebr_t('activity.editor_identity')); ?></h3>
+                <?php $activityEditorTitle = $formTitle; require dirname(__DIR__, 2) . '/src/layout/activity_smart_title.php'; ?>
                 <div class="activity-context-grid">
                     <div class="input-field activity-sport-field">
                         <label for="activity-sport-search"><?php echo stridebr_e(stridebr_t('activity.sport_activity')); ?></label>
@@ -438,6 +450,7 @@ $recentes = array_slice($recentes, 0, 5);
 
                 </div>
 
+                <h3 class="activity-editor-section-title"><?php echo stridebr_e(stridebr_t('activity.editor_results')); ?></h3>
                 <div class="activity-model-panels-host" data-activity-model-panels-host data-details-loaded="<?php echo $editorDetailsLoaded ? '1' : '0'; ?>">
                     <?php if ($editorDetailsLoaded): ?>
                         <?php require dirname(__DIR__, 2) . '/src/layout/activity_model_panels.php'; ?>
@@ -445,6 +458,8 @@ $recentes = array_slice($recentes, 0, 5);
                         <div class="activity-editor-inline-loading" data-activity-editor-loading><?php echo stridebr_e(stridebr_t('activity.fields_load_help')); ?></div>
                     <?php endif; ?>
                 </div>
+                <?php echo atividadeForcaRenderEditor($formStrengthExercises, $exerciciosBiblioteca); ?>
+                <h3 class="activity-editor-section-title"><?php echo stridebr_e(stridebr_t('activity.editor_extras')); ?></h3>
                 <div class="input-field activity-workout-field" data-workout-field hidden>
                     <label for="idtreino_cronograma"><?php echo stridebr_e(stridebr_t('activity.workout_routine')); ?> <span class="field-hint"><?php echo stridebr_e(stridebr_t('common.optional')); ?></span></label>
                     <select id="idtreino_cronograma" name="idtreino_cronograma" data-workout-select data-selected-workout="<?php echo stridebr_e($formWorkout); ?>">
@@ -464,8 +479,6 @@ $recentes = array_slice($recentes, 0, 5);
                     <small><?php echo stridebr_e(stridebr_t('activity.link_workout_help')); ?></small>
                 </div>
 
-                <?php $activityEditorTitle = $formTitle; require dirname(__DIR__, 2) . '/src/layout/activity_smart_title.php'; ?>
-                <?php echo atividadeForcaRenderEditor($formStrengthExercises, $exerciciosBiblioteca); ?>
                 <?php
                 $activityRouteAllowed = false;
                 foreach ($catalogo as $modalidadeCatalogo) {
@@ -529,10 +542,10 @@ $recentes = array_slice($recentes, 0, 5);
                         <span><?php echo stridebr_e(stridebr_t('activity.recent_first')); ?></span>
                     </div>
                     <div class="activity-history-filters">
-                        <input type="search" name="q" value="<?php echo stridebr_e($historySearchValue); ?>" placeholder="<?php echo stridebr_e(stridebr_t('activity.search')); ?>" data-history-search autocomplete="off">
+                        <input type="search" name="q" value="<?php echo stridebr_e($historySearchValue); ?>" placeholder="<?php echo stridebr_e(stridebr_t('activity.search')); ?>" data-history-search autocomplete="off" aria-label="<?php echo stridebr_e(stridebr_t('activity.search')); ?>">
                         <?php echo sportPickerRenderSelect($catalogo, ['name' => 'sport', 'selected' => $historySportValue, 'value_key' => 'slug', 'empty_label' => stridebr_t('activity.all_sports'), 'native_attributes' => ['data-history-sport' => true]]); ?>
                         <details class="activity-history-more-filters" data-history-filter-menu>
-                            <summary class="activity-secondary-button"><?php echo stridebr_e(stridebr_t('activity.filter.filters')); ?></summary>
+                            <summary class="activity-secondary-button"><?php echo stridebr_e(stridebr_t('activity.filter.filters')); ?><span class="activity-filter-count" data-history-filter-count hidden></span></summary>
                             <div class="activity-history-filter-panel">
                                 <div class="activity-history-filter-grid">
                                     <label><?php echo stridebr_e(stridebr_t('activity.filter.from')); ?><input type="date" name="from" value="<?php echo stridebr_e($historyFilters['from']); ?>" data-history-filter></label>
@@ -557,6 +570,10 @@ $recentes = array_slice($recentes, 0, 5);
                         </details>
                         <button type="button" class="activity-secondary-button activity-bulk-toggle" data-bulk-toggle aria-pressed="false"><?php echo stridebr_e(stridebr_t('activity.select')); ?></button>
                     </div>
+                </div>
+                <div class="activity-active-filters" data-history-active-filters hidden>
+                    <div class="activity-filter-chips" data-history-filter-chips aria-label="<?php echo stridebr_e(stridebr_t('activity.filter.active')); ?>"></div>
+                    <button type="button" class="activity-inline-action" data-history-clear-all><?php echo stridebr_e(stridebr_t('activity.filter.clear')); ?></button>
                 </div>
                 <div class="activity-bulk-toolbar" data-bulk-toolbar hidden>
                     <strong data-bulk-count><?php echo stridebr_e(stridebr_t('activity.bulk_selected.none')); ?></strong>
@@ -597,12 +614,13 @@ $recentes = array_slice($recentes, 0, 5);
                 <?php endforeach; ?>
             </div>
             <div class="activity-empty-state" data-history-empty<?php echo $initialHistoryState === 'empty' ? '' : ' hidden'; ?>>
-                <strong><?php echo stridebr_e(stridebr_t($routePicker ? 'routes.no_gps_activity' : 'activity.none_found')); ?></strong>
+                <strong data-history-empty-title><?php echo stridebr_e(stridebr_t($routePicker ? 'routes.no_gps_activity' : 'activity.none_found')); ?></strong>
                 <span data-history-empty-text><?php echo stridebr_e(stridebr_t($routePicker ? 'routes.no_gps_activity_help' : 'activity.first_help')); ?></span>
+                <button type="button" class="activity-secondary-button" data-history-clear-all data-history-empty-reset hidden><?php echo stridebr_e(stridebr_t('activity.filter.clear')); ?></button>
                 <?php if ($routePicker): ?>
-                    <div class="activity-empty-actions"><a class="activity-primary-action" href="/user/gravar-atividade.php"><?php echo stridebr_e(stridebr_t('activity.record_gps')); ?></a><a class="activity-secondary-button" href="/user/importar-exportar.php#importar"><?php echo stridebr_e(stridebr_t('activity.import_activity')); ?></a></div>
+                    <div class="activity-empty-actions" data-history-first-actions><a class="activity-primary-action" href="/user/gravar-atividade.php"><?php echo stridebr_e(stridebr_t('activity.record_gps')); ?></a><a class="activity-secondary-button" href="/user/importar-exportar.php#importar"><?php echo stridebr_e(stridebr_t('activity.import_activity')); ?></a></div>
                 <?php else: ?>
-                <div class="activity-empty-actions"><button type="button" class="activity-primary-action" data-toggle-activity-form><?php echo stridebr_e(stridebr_t('activity.log_manual')); ?></button><a class="activity-secondary-button" href="/user/gravar-atividade.php"><?php echo stridebr_e(stridebr_t('activity.record_gps')); ?></a></div>
+                <div class="activity-empty-actions" data-history-first-actions><button type="button" class="activity-primary-action" data-toggle-activity-form><?php echo stridebr_e(stridebr_t('activity.log_manual')); ?></button><a class="activity-secondary-button" href="/user/gravar-atividade.php"><?php echo stridebr_e(stridebr_t('activity.record_gps')); ?></a></div>
                 <?php endif; ?>
             </div>
             <div class="activity-history-error" data-history-error<?php echo $initialHistoryState === 'error' ? '' : ' hidden'; ?>>
@@ -867,7 +885,8 @@ $recentes = array_slice($recentes, 0, 5);
                 </div>
             </div>
 
-            <p data-share-status></p>
+            <p class="activity-share-review-note"><?php echo stridebr_e(stridebr_t('activity.share.review_visibility')); ?></p>
+            <p data-share-status role="status" aria-atomic="true"></p>
             <footer>
                 <details class="activity-share-more-menu">
                     <summary aria-label="<?php echo stridebr_e(stridebr_t('activity.more_options')); ?>" title="<?php echo stridebr_e(stridebr_t('activity.more_options')); ?>">•••</summary>

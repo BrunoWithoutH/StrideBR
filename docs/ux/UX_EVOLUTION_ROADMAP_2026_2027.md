@@ -32,9 +32,9 @@ Primeiro comparar criar para amanhã com criar para reutilizar. Depois reduzir d
 
 ## Rodada 3 · Activities & Recording UX
 
-**PLANEJADO.** Registro manual, GPS, importação, histórico, filtros, prévia, detalhe completo, exportação, compartilhamento e edição. Revisar formulários por modalidade, feedback de salvamento, estados vazios e continuidade entre plano e atividade realizada.
+**IMPLEMENTADO.** Cadastro e edição seguem a mesma hierarquia por modalidade. O recibo abre o detalhe da atividade, o Histórico mostra filtros ativos e a prévia usa a origem do registro. O detalhe liga resultado e data planejada ao cronograma próprio. O GPS informa aquisição, gravação, pausa e conectividade e mantém a distância da revisão em PT-BR. Importação e compartilhamento receberam orientações próximas às decisões.
 
-O menu de exportação que aparecia atrás do cartão e o refinamento da largura dos botões mobile já passaram por correções. Reabrir esses pontos se houver reprodução.
+O [relatório da rodada](UX_ACTIVITIES_ROUND3_REPORT.md) registra os percursos, o fechamento de contraste da Rodada 2, os pares de imagens e a validação parcial. As pendências incluem verificação em dispositivo físico, auditoria com leitor de tela, gate Docker e as falhas herdadas do raio CSS e do Perfil na Rodada 1.
 
 ## Rodada 4 · Home, Library & Progress UX
 

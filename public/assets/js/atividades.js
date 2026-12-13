@@ -3542,7 +3542,7 @@ document.addEventListener('DOMContentLoaded', () => {
             const savedId = String(data.id)
             closeEditor()
             clearHistoryCache()
-            showSavedActivity(savedId, data.visibility)
+            showSavedActivity(savedId, data)
             loadHistory({background: true, preserveDetail: true}).then(() => highlightImportedActivities([savedId]))
             form.reset()
             if (effortValue) effortValue.value = ''
@@ -8332,6 +8332,13 @@ document.addEventListener('DOMContentLoaded', () => {
         historyFilterPanel.style.maxHeight = `${Math.max(180, Math.round(maxHeight))}px`
     }
     historyFilterMenu?.addEventListener('toggle', () => requestAnimationFrame(positionHistoryFilterPanel))
+    document.addEventListener('keydown', event => {
+        if (event.defaultPrevented || event.key !== 'Escape' || !historyFilterMenu?.open) return
+        event.preventDefault()
+        historyFilterMenu.open = false
+        historyFilterMenu.querySelector('summary')?.focus()
+    })
+
     window.addEventListener('resize', positionHistoryFilterPanel)
     window.addEventListener('scroll', positionHistoryFilterPanel, {capture: true, passive: true})
     const syncDetailScrollOwnership = () => {
@@ -8424,6 +8431,52 @@ document.addEventListener('DOMContentLoaded', () => {
         historyFilters.forEach(input => { if (input.name) values[input.name] = String(input.value || '').trim() })
         return values
     }
+    const activeHistoryFilters = historyRoot?.querySelector('[data-history-active-filters]')
+    const historyFilterChips = historyRoot?.querySelector('[data-history-filter-chips]')
+    const historyFilterCount = historyRoot?.querySelector('[data-history-filter-count]')
+    const emptyFilterReset = historyEmpty?.querySelector('[data-history-empty-reset]')
+    const firstHistoryActions = historyEmpty?.querySelector('[data-history-first-actions]')
+    const historyFilterInputs = [historySearch, historySport, ...historyFilters].filter(Boolean)
+
+    const syncHistoryFilters = () => {
+        const active = historyFilterInputs.filter(input => input.value.trim())
+        if (historyFilterCount) {
+            historyFilterCount.hidden = active.length === 0
+            historyFilterCount.textContent = String(active.length)
+            historyFilterCount.setAttribute('aria-label', tr('activity.filter.active_count', {count: active.length}))
+        }
+        if (activeHistoryFilters) activeHistoryFilters.hidden = active.length === 0
+        if (emptyFilterReset) emptyFilterReset.hidden = active.length === 0
+        if (firstHistoryActions) firstHistoryActions.hidden = active.length > 0
+        if (historyEmptyText) {
+            const key = active.length ? 'activity.history.no_filter_match' : routePicker ? 'routes.no_gps_activity_help' : 'activity.first_help'
+            historyEmptyText.textContent = tr(key)
+        }
+        const emptyTitle = historyEmpty?.querySelector('[data-history-empty-title]')
+        if (emptyTitle) emptyTitle.textContent = tr(active.length ? 'activity.filter.no_results' : routePicker ? 'routes.no_gps_activity' : 'activity.none_found')
+        if (!historyFilterChips) return
+        historyFilterChips.replaceChildren(...active.map(input => {
+            const chip = document.createElement('button')
+            const value = input.selectedOptions?.[0]?.textContent?.trim() || (input.type === 'date'
+                ? new Intl.DateTimeFormat(document.documentElement.lang || 'pt-BR', {dateStyle: 'short', timeZone: 'UTC'}).format(new Date(input.value + 'T00:00:00Z'))
+                : input.value.trim())
+            const label = input.labels?.[0]?.firstChild?.textContent?.trim()
+            const text = label ? `${label} · ${value}` : value
+            chip.type = 'button'
+            chip.className = 'activity-filter-chip'
+            chip.dataset.removeHistoryFilter = input.name
+            chip.setAttribute('aria-label', tr('activity.filter.remove', {filter: text}))
+            chip.textContent = `${text} ×`
+            return chip
+        }))
+    }
+
+    const clearHistoryFilters = () => {
+        historyFilterInputs.forEach(input => { input.value = '' })
+        if (historySport) historySport.dispatchEvent(new Event('change', {bubbles: true}))
+        else loadHistory()
+    }
+
     const historyCacheKey = () => `${HISTORY_CACHE_PREFIX}${document.documentElement.lang}|${routePicker}|${String(historySearch?.value || '').trim()}|${String(historySport?.value || '').trim()}|${JSON.stringify(historyFilterValues())}`
     const clearHistoryCache = () => {
         try {
@@ -8554,6 +8607,7 @@ document.addEventListener('DOMContentLoaded', () => {
 
     const loadHistory = async ({append = false, background = false, preserveDetail = false} = {}) => {
         if (!historyRoot || !historyList) return
+        if (!append) syncHistoryFilters()
         historyRequest?.abort()
         const request = new AbortController()
         historyRequest = request
@@ -8619,7 +8673,6 @@ document.addEventListener('DOMContentLoaded', () => {
             historyTotal = append ? historyTotal + (data.items || []).length : (data.items || []).length
             syncActiveDetailRow()
             if (historyTotal === 0) {
-                if (historyEmptyText) historyEmptyText.textContent = routePicker ? tr('routes.no_gps_activity_help') : (query || sport ? tr('activity.history.no_filter_match') : tr('activity.first_help'))
                 setHistoryState('empty')
             } else {
                 setHistoryState('ready')
@@ -8896,13 +8949,7 @@ document.addEventListener('DOMContentLoaded', () => {
             const visibilityLabel = {privado: tr('activity.only_me'), amigos: tr('common.friends'), publico: tr('common.public')}[String(activity.visibilidade || '')]
             if (visibilityLabel) items.push(visibilityLabel)
             if (activity.rota?.geojson?.coordinates?.length >= 2 || (activity.unidades || []).some(unit => unit?.rota?.geojson?.coordinates?.length >= 2)) items.push(tr('activity.route_title'))
-            const sourceKey = String(activity.origem || '').toLowerCase()
-            const sourceLabel = {
-                gps: tr('activity.gps.source_app'), stridebr_android: tr('activity.gps.source_app'), gps_web: tr('activity.gps.source_web'),
-                strava: tr('activity.source_import'), import: tr('activity.source_import'), importacao: tr('activity.source_import'),
-                manual: tr('activity.source_manual'), web: 'Web', quick_register: tr('activity.source_quick'),
-                workout_session: tr('activity.filter.workout')
-            }[sourceKey]
+            const sourceLabel = window.StrideBRActivityDetailV3?.sourceLabel?.(activity)
             if (sourceLabel) items.push(sourceLabel)
             if (activity.competicao) items.push(tr('activity.filter.competition'))
             else if (activity.treino) items.push(tr('activity.filter.workout'))
@@ -9213,19 +9260,24 @@ document.addEventListener('DOMContentLoaded', () => {
 
     const savedNotice = document.querySelector('[data-activity-save-notice]')
     const savedLink = savedNotice?.querySelector('[data-view-saved-activity]')
-    const showSavedActivity = (id, visibility) => {
+    const showSavedActivity = (id, receipt) => {
         if (!savedNotice || !savedLink) return
-        const label = {privado: tr('common.private'), amigos: tr('common.friends'), publico: tr('common.public')}[visibility] || ''
+        const label = {privado: tr('common.private'), amigos: tr('common.friends'), publico: tr('common.public')}[receipt.visibility] || ''
+        const detail = savedNotice.querySelector('[data-saved-details]')
+        if (detail) detail.textContent = [...new Set([receipt.title, receipt.sport, receipt.date].filter(Boolean))].join(' · ')
         savedNotice.querySelector('[data-saved-visibility]').textContent = label
         savedLink.href = `/user/atividades.php?view=detail&activity=${encodeURIComponent(id)}`
         savedNotice.hidden = false
+        savedLink.focus({preventScroll: true})
+        savedNotice.scrollIntoView({block: 'nearest'})
     }
-    savedLink?.addEventListener('click', event => {
+    savedLink?.addEventListener('click', async event => {
         if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return
         const id = new URL(savedLink.href).searchParams.get('activity')
         if (!id) return
         event.preventDefault()
-        openActivityDetail(id)
+        await openActivityDetail(id)
+        if (activeDetailId === id && activeDetailActivity) enterFullActivityDetail()
         detailDrawer?.querySelector('[data-close-activity-detail]')?.focus({preventScroll: true})
     })
     savedNotice?.querySelector('[data-dismiss-activity-save]')?.addEventListener('click', () => { savedNotice.hidden = true })
@@ -9444,7 +9496,22 @@ document.addEventListener('DOMContentLoaded', () => {
     })
     historySport?.addEventListener('change', () => loadHistory())
     historyFilters.forEach(input => input.addEventListener('change', () => loadHistory()))
-    historyClearFilters?.addEventListener('click', () => { historyFilters.forEach(input => { input.value = '' }); loadHistory() })
+    historyClearFilters?.addEventListener('click', clearHistoryFilters)
+    historyRoot?.querySelectorAll('[data-history-clear-all]').forEach(button => button.addEventListener('click', () => {
+        clearHistoryFilters()
+        historySearch?.focus()
+    }))
+    historyFilterChips?.addEventListener('click', event => {
+        const button = event.target.closest('[data-remove-history-filter]')
+        const input = historyFilterInputs.find(field => field.name === button?.dataset.removeHistoryFilter)
+        if (!input) return
+        input.value = ''
+        if (input === historySearch) loadHistory()
+        else input.dispatchEvent(new Event('change', {bubbles: true}))
+        const next = historyFilterChips.querySelector('button') || historySearch
+        next?.focus()
+    })
+    syncHistoryFilters()
     const initialHistoryState = String(historyRoot?.dataset.initialState || '')
     if (initialHistoryState === 'ready' || initialHistoryState === 'empty') {
         historyCursor = String(historyRoot?.dataset.initialCursor || '') || null

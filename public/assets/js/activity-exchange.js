@@ -350,6 +350,7 @@ const stridebrInitActivityExchange = () => {
             card.dataset.importable = '0'
             card.querySelector('.exchange-card-select')?.remove()
             const success = el('div', 'exchange-import-success')
+            success.setAttribute('role', 'status')
             success.append(el('strong', '', t('exchange.activity_imported', {}, 'Activity imported')))
             const link = el('a', '', t('exchange.open_activity', {}, 'Open activity'))
             link.href = result.url || '/user/atividades.php'
@@ -462,7 +463,9 @@ const stridebrInitActivityExchange = () => {
     }
     const uploadFile = async file => {
         const card = el('article', 'exchange-import-preview is-loading')
-        card.append(el('strong', '', file.name), el('span', '', t('exchange.analyzing_file', {}, 'Analyzing file…')))
+        const progress = el('span', '', t('exchange.analyzing_file', {}, 'Analyzing file…'))
+        progress.setAttribute('role', 'status')
+        card.append(el('strong', '', file.name), progress)
         list.prepend(card)
         const extension = file.name.split('.').pop()?.toLowerCase()
         if (!['fit', 'tcx', 'gpx'].includes(extension || '')) return renderError(card, t('exchange.supported_formats', {}, 'Use FIT, TCX, or GPX.'), file.name)

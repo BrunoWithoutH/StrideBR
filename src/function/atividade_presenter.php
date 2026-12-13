@@ -3,6 +3,7 @@
 declare(strict_types=1);
 
 require_once __DIR__ . '/activity_sport_context.php';
+require_once __DIR__ . '/cronograma.php';
 
 function atividadeCardFormatarValor(array $campo, mixed $valor, array $sportContext = []): string
 {
@@ -953,15 +954,37 @@ function atividadeDetalheApi(PDO $pdo, string $idRegistro, string $idUsuario): a
             error_log('StrideBR activity detail capabilities: ' . $streamError->getMessage());
         }
     }
+    $plannedDate = !$isSharedParticipant ? (string) ($registro['data_ocorrencia_planejada'] ?? '') : '';
+    $scheduleId = (string) ($registro['idcronograma'] ?? '');
+    $planningUrl = $plannedDate !== '' && $scheduleId !== '' && cronogramaBuscar($pdo, $scheduleId, $idUsuario) !== []
+        ? '/user/cronogramatreinos.php?' . http_build_query(['id' => $scheduleId, 'view' => 'agenda', 'date' => $plannedDate])
+        : null;
+    $sessionOrigin = null;
+    $workoutTitle = (string) ($registro['treino_titulo'] ?? '');
+    if (!$isSharedParticipant && stridebr_db_table_exists($pdo, 'sessoes_treino')) {
+        $sessionStmt = $pdo->prepare('SELECT titulo_snapshot, idtreino_origem IS NOT NULL OR idagendamento_origem IS NOT NULL AS planned
+            FROM sessoes_treino WHERE idregistro_atividade = :registro AND idusuario = :usuario LIMIT 1');
+        $sessionStmt->execute([':registro' => $idRegistro, ':usuario' => $idUsuario]);
+        if ($session = $sessionStmt->fetch()) {
+            $sessionOrigin = stridebr_db_bool($session['planned']) ? 'planned_workout_session' : 'workout_session';
+            if ($sessionOrigin === 'planned_workout_session' && !empty($session['titulo_snapshot'])) {
+                $workoutTitle = (string) $session['titulo_snapshot'];
+            }
+        }
+    }
     $result = [
         'id' => $idRegistro, 'titulo' => stridebr_present_activity_title((string) ($registro['titulo'] ?: $registro['modalidade_nome']), (string) $registro['modalidade_slug']), 'modalidade' => stridebr_sport_name((string) $registro['modalidade_slug'], (string) $registro['modalidade_nome']), 'modalidade_slug' => (string) $registro['modalidade_slug'], 'modalidade_familia_hub' => (string) ($registro['modalidade_familia_hub'] ?? ''), 'metrica_derivada' => (string) ($registro['metrica_derivada'] ?? 'nenhuma'), 'modalidade_icone' => function_exists('stridebr_sport_icon_id') ? stridebr_sport_icon_id((string) $registro['modalidade_slug']) : 'track_and_field', 'origem' => (string) ($registro['origem'] ?? ''),
+        'origin_provider' => trim((string) ($registro['origem_provedor'] ?? '')),
+        'origin_kind' => $sessionOrigin,
         'data' => stridebr_format_date($date), 'hora' => $date->format('H:i'), 'visibilidade' => (string) $registro['visibilidade'], 'esforco' => !$isSharedParticipant && $registro['esforco_percebido'] !== null ? (int) $registro['esforco_percebido'] : null, 'excluded_from_stats' => stridebr_db_bool($registro['excluir_estatisticas'] ?? false),
         'observacoes' => (string) ($registro['observacoes'] ?? ''), 'competicao' => trim((string) ($registro['competicao_nome'] ?? '')), 'idcompeticao' => trim((string) ($registro['idcompeticao'] ?? '')), 'usa_trechos' => !empty($registro['usa_trechos']), 'metricas' => atividadeCardMetricas($registro), 'metricas_compartilhamento' => $shareMetrics, 'energia' => $energy,
         'dados' => $formatValues($registro['record_values'] ?? [], $mainSportContext), 'unidades' => $units, 'serie_equivalente' => $seriesEquivalent, 'equipamentos' => array_map(static fn(array $e): array => ['id' => (string) $e['idequipamento'], 'nome' => (string) $e['nome']], $registro['equipamentos'] ?? []),
-        'treino' => (!empty($registro['treino_codigo']) || !empty($registro['treino_foco']) || !empty($registro['treino_titulo'])) ? [
+        'treino' => ($workoutTitle !== '' || $plannedDate !== '' || !empty($registro['treino_codigo']) || !empty($registro['treino_foco'])) ? [
             'codigo' => (string) ($registro['treino_codigo'] ?? ''),
             'foco' => (string) ($registro['treino_foco'] ?? ''),
-            'titulo' => (string) ($registro['treino_titulo'] ?? ''),
+            'titulo' => $workoutTitle,
+            'planned_date' => $plannedDate !== '' ? stridebr_format_date($plannedDate) : null,
+            'planning_url' => $planningUrl,
         ] : null,
         'rota' => $route,
         'gps_web' => $gpsWeb,

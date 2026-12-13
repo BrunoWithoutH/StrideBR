@@ -111,12 +111,13 @@ foreach ($catalogo as $modalidade) {
                     <button type="button" class="is-primary" data-import-selected><?php echo stridebr_e(stridebr_t('exchange.import_selected')); ?></button>
                 </div>
             </div>
+            <p class="exchange-import-next"><?php echo stridebr_e(stridebr_t('exchange.review_before_import')); ?></p>
             <div class="exchange-import-list" data-import-list></div>
         </section>
 
         <section class="exchange-card" id="exportar">
             <div class="exchange-card-heading">
-                <div><h2><?php echo stridebr_e(stridebr_t('exchange.export_activities')); ?></h2></div>
+                <div><h2><?php echo stridebr_e(stridebr_t('exchange.export_activities')); ?></h2><p><?php echo stridebr_e(stridebr_t('exchange.gpx_route_requirement')); ?></p></div>
             </div>
             <?php require $exportResults; ?>
         </section>

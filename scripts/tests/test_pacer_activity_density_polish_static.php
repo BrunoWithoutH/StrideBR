@@ -36,7 +36,11 @@ foreach ([null => 'active', 'active' => 'active', 'archived' => 'archived', 'ban
 }
 
 $assert(!str_contains($page, 'data-detail-visibility'), 'Privacidade não pode ser duplicada no kicker e nos badges.');
-$assert(str_contains($activitiesJs, "tr('activity.gps.source_app')") && str_contains($activitiesJs, "tr('activity.source_manual')") && str_contains($detailJs, "t('activity.gps.source_app'") && str_contains($detailJs, "t('activity.source_manual'"), 'Origem precisa usar labels de produto no header e no resumo.');
+$assert(str_contains($activitiesJs, 'StrideBRActivityDetailV3?.sourceLabel?.(activity)')
+    && str_contains($detailJs, 'const origin = sourceLabel(activity)')
+    && str_contains($detailJs, "t('activity.gps.source_app'")
+    && str_contains($detailJs, "t('activity.source_manual'")
+    && str_contains($detailJs, 'activity.origin_provider'), 'Header e resumo devem usar os mesmos rótulos de origem, de acordo com os dados canônicos.');
 $assert(str_contains($detailJs, "tabs.length > 1 ? `<nav class=\"activity-v3-tabs\""), 'Tab bar deve existir somente quando houver mais de uma capability/tab.');
 $assert(str_contains($detailJs, "tabs.length === 1 ? ' has-single-tab' : ''"), 'Detail precisa marcar o estado sem navegação quando só existe Resumo.');
 $assert(str_contains($detailJs, "contextRail = infoRows(activity).length >= 2") && str_contains($detailJs, "is-rail-worthy") && str_contains($detailJs, "is-compact"), 'Mapa/contexto precisa escolher layout conforme quantidade real de contexto.');

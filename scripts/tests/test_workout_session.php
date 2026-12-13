@@ -1,6 +1,7 @@
 <?php
 require_once dirname(__DIR__, 2) . '/src/function/workout_session_service.php';
 require_once dirname(__DIR__, 2) . '/src/function/progress_service.php';
+require_once dirname(__DIR__, 2) . '/src/function/atividade_presenter.php';
 
 return function (PDO $pdo): void {
     $user = alphaTestUser($pdo, 'session_a');
@@ -81,6 +82,11 @@ return function (PDO $pdo): void {
     AlphaTest::same(900, $finished['summary']['duracao_segundos'], 'Resumo deve manter os 15 minutos');
     $retried = sessaoFinalizar($pdo, $runner, $run['idsessao'], $times);
     AlphaTest::same($finished['activity_id'], $retried['activity_id'], 'Repetir a conclusão não deve duplicar a atividade');
+    $activity = atividadeDetalheApi($pdo, $finished['activity_id'], $runner);
+    AlphaTest::same('planned_workout_session', $activity['origin_kind'], 'A origem Web da atividade deve identificar a sessão planejada');
+    AlphaTest::same('Corrida revisada', $activity['treino']['titulo'], 'O contexto deve preservar o título executado da ocorrência');
+    AlphaTest::assert(!empty($activity['treino']['planned_date']), 'O detalhe deve mostrar a data planejada da ocorrência');
+    AlphaTest::assert(!empty($activity['treino']['planning_url']), 'O proprietário deve poder abrir o cronograma a partir do detalhe');
 
     $range = progressResolveRange(['from' => $date, 'to' => $date]);
     $rows = progressLoadActivities($pdo, $runner, $range, progressResolveSport($pdo, $runner, 'corrida'));

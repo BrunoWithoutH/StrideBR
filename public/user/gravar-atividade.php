@@ -113,7 +113,7 @@ $autostart = isset($_GET['autostart']) && (string) $_GET['autostart'] !== '0';
         <section class="gps-live" data-gps-live hidden>
             <header class="gps-live-header">
                 <div><span class="gps-recording-dot"></span><strong data-gps-live-sport><?php echo stridebr_e(stridebr_t('gps.activity')); ?></strong><small>GPS Web</small></div>
-                <div class="gps-live-statuses"><span data-gps-network><?php echo stridebr_e(stridebr_t('gps.online')); ?></span><span data-gps-quality data-quality="waiting"><?php echo stridebr_e(stridebr_t('gps.waiting')); ?></span><span data-gps-accuracy>— m</span></div>
+                <div class="gps-live-statuses"><strong class="gps-live-phase" data-gps-phase role="status"><?php echo stridebr_e(stridebr_t('gps.phase_waiting')); ?></strong><span data-gps-network><?php echo stridebr_e(stridebr_t('gps.online')); ?></span><span data-gps-quality data-quality="waiting"><?php echo stridebr_e(stridebr_t('gps.waiting')); ?></span><span data-gps-accuracy>— m</span></div>
             </header>
             <div class="gps-live-warning" data-gps-live-warning><?php echo stridebr_e(stridebr_t('gps.live_warning')); ?></div>
             <div class="gps-wakelock-fallback" data-gps-wakelock-fallback hidden role="status"><?php echo stridebr_e(stridebr_t('gps.wake_lock_unavailable')); ?></div>

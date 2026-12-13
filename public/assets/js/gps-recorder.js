@@ -27,6 +27,7 @@
     const accuracyEl = $('[data-gps-accuracy]')
     const accuracyLargeEl = $('[data-gps-accuracy-large]')
     const qualityEl = $('[data-gps-quality]')
+    const recordingPhase = $('[data-gps-phase]')
     const networkEl = $('[data-gps-network]')
     const liveSportEl = $('[data-gps-live-sport]')
     const goalCard = $('[data-gps-goal-card]')
@@ -708,6 +709,13 @@
         if (accuracyEl) accuracyEl.textContent = Number.isFinite(state.currentAccuracy) ? `${Math.round(state.currentAccuracy)} m` : '— m'
         if (accuracyLargeEl) accuracyLargeEl.textContent = Number.isFinite(state.currentAccuracy) ? `± ${Math.round(state.currentAccuracy)} m` : '—'
         if (liveSportEl) liveSportEl.textContent = localizedSport(state.sportSlug, state.sportName || t('gps.sport_fallback'))
+        if (recordingPhase) {
+            const phase = state.status === 'paused' ? 'paused' : quality.key === 'waiting' ? 'waiting' : 'recording'
+            if (recordingPhase.dataset.phase !== phase) {
+                recordingPhase.dataset.phase = phase
+                recordingPhase.textContent = t(`gps.phase_${phase}`)
+            }
+        }
         if (pauseButton) pauseButton.textContent = state.status === 'paused' ? t('gps.continue') : t('gps.pause')
         const currentLap = state.segments.length + 1
         if (currentLapEl) currentLapEl.textContent = String(currentLap)
@@ -959,7 +967,7 @@
     const fillReview = () => {
         const durationS = Math.max(0.001, Math.round(activeElapsedMs(state.endedAtMs || Date.now())) / 1000)
         reviewTitle.value = localizedSport(state.sportSlug, state.sportName || t('gps.sport_fallback'))
-        reviewDistance.value = formatNumber(state.distanceM / 1000, 2)
+        reviewDistance.value = (state.distanceM / 1000).toFixed(2)
         reviewDuration.value = formatPreciseDuration(durationS)
         reviewElevation.value = state.elevationSource ? String(Math.max(0, Math.round(state.elevationGainM))) : ''
         reviewQuality.textContent = qualityText()
