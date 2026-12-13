@@ -3,6 +3,7 @@ const agendaT = (key, values = {}, fallback = key) => window.StrideBRI18n?.t?.(k
     const cache = new Map();
     let request = null;
     let navToken = 0;
+    let addDayTrigger = null;
 
     const normalizeUrl = value => {
         const url = new URL(value, window.location.href);
@@ -114,6 +115,19 @@ const agendaT = (key, values = {}, fallback = key) => window.StrideBRI18n?.t?.(k
             return;
         }
 
+        const addDay = event.target.closest('[data-monthly-add-date]');
+        if (addDay) {
+            const add = currentShell()?.querySelector('[data-monthly-add]');
+            const input = add?.querySelector('input[name="data_treino"]');
+            if (add && input) {
+                addDayTrigger = addDay;
+                add.open = true;
+                input.value = addDay.dataset.monthlyAddDate;
+                add.querySelector('input[name="titulo"]')?.focus();
+            }
+            return;
+        }
+
         const planned = event.target.closest('[data-edit-schedule-history]');
         if (planned) {
             const modal = document.querySelector('[data-planned-date-modal]');
@@ -152,7 +166,9 @@ const agendaT = (key, values = {}, fallback = key) => window.StrideBRI18n?.t?.(k
         const monthlyAdd = document.querySelector('[data-monthly-add][open]');
         if (monthlyAdd) {
             monthlyAdd.open = false;
-            monthlyAdd.querySelector('summary')?.focus();
+            const trigger = addDayTrigger?.isConnected ? addDayTrigger : monthlyAdd.querySelector('summary');
+            trigger?.focus();
+            addDayTrigger = null;
             return;
         }
         const modal = document.querySelector('[data-planned-date-modal]:not([hidden])');

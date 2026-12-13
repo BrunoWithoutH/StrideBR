@@ -229,11 +229,13 @@
         if (completeModal) completeModal.hidden = true;
     };
 
-    const showComplete = (summary, activityId) => {
+    const showComplete = (summary, activityId, scheduleName) => {
         if (!completeModal) return;
         const data = summary || {};
         if (completeTitle) completeTitle.textContent = data.titulo || t('workout_session.completed', {}, 'Workout completed');
-        if (completeLead) completeLead.textContent = t('workout_session.completed_lead', {}, 'Your workout was saved as an activity.');
+        if (completeLead) completeLead.textContent = scheduleName
+            ? t('workout_session.completed_schedule', {schedule: scheduleName})
+            : t('workout_session.completed_lead', {}, 'Your workout was saved as an activity.');
         if (completeDuration) completeDuration.textContent = formatDuration(data.duracao_segundos);
         if (completeExercises) completeExercises.textContent = `${Number(data.exercicios_concluidos || 0)}/${Number(data.exercicios_total || 0)}`;
         if (completeSets) completeSets.textContent = `${Number(data.series_concluidas || 0)}/${Number(data.series_total || 0)}`;
@@ -245,6 +247,7 @@
         if (completeActivity) completeActivity.href = activityId ? `/user/atividades.php?view=detail&activity=${encodeURIComponent(activityId)}` : '/user/atividades.php';
         completeModal.hidden = false;
         document.documentElement.classList.add('workout-session-open');
+        completeActivity?.focus();
     };
 
     const renderExercise = (exercise, index, seriesOverride = null, options = {}) => {
@@ -360,8 +363,18 @@
         elapsedTicker = window.setInterval(update, 1000);
     };
 
+    const matchesOccurrence = (workoutId, originalDate) => Boolean(
+        session && !session.idagendamento_origem && workoutId && originalDate
+        && session.idtreino_origem === workoutId && session.data_ocorrencia_origem === originalDate
+    );
+    let renderedSessionId = '';
     const render = () => {
         const has = Boolean(session);
+        const activeId = session?.idsessao || '';
+        if (activeId !== renderedSessionId) {
+            renderedSessionId = activeId;
+            document.dispatchEvent(new Event('stridebr:active-workout-change'));
+        }
         syncElapsedTicker();
         root.classList.toggle('has-active-workout', has);
         if (pill) pill.hidden = !has;
@@ -569,6 +582,7 @@
         const button = event.currentTarget;
         button.disabled = true;
         try {
+            const scheduleName = session?.cronograma_nome || '';
             const data = await post({action: 'finish', intensidade: finishIntensity, feeling: finishFeeling, observacoes: finishNotes?.value || '', inicio_real: finishStart?.value || '', fim_real: finishEnd?.value || ''});
             session = null;
             historyLoaded = false;
@@ -576,7 +590,7 @@
             hideFinish();
             render();
             button.disabled = false;
-            showComplete(data.summary || {}, data.activity_id || '');
+            showComplete(data.summary || {}, data.activity_id || '', scheduleName);
         } catch (error) {
             notify(error.message);
             button.disabled = false;
@@ -622,7 +636,7 @@
     window.visualViewport?.addEventListener('resize', syncKeyboardViewport);
     window.visualViewport?.addEventListener('scroll', syncKeyboardViewport);
     exercisesContainer?.addEventListener('focusin', syncKeyboardViewport);
-    window.StrideBRWorkout = {start, startScheduled, startInstitutional, quickRegister, open, refresh: () => fetchCurrent({force: true, includeHistory: Boolean(modal && !modal.hidden)})};
+    window.StrideBRWorkout = {start, startScheduled, startInstitutional, quickRegister, open, matchesOccurrence, refresh: () => fetchCurrent({force: true, includeHistory: Boolean(modal && !modal.hidden)})};
     const hydrateCurrent = () => fetchCurrent();
     if ('requestIdleCallback' in window) window.requestIdleCallback(hydrateCurrent, {timeout: 1400});
     else window.setTimeout(hydrateCurrent, 450);

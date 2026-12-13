@@ -57,7 +57,15 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             $idNovo = cronogramaCriar($pdo, $idUsuario, (string) ($_POST['nome'] ?? ''), $_POST['descricao'] ?? null);
             productAnalyticsRegistrar($pdo, $idUsuario, 'schedule_created', ['source' => 'schedule_page']);
             stridebr_flash('success', stridebr_t('schedule.created_success'));
-            header('Location: /user/cronogramatreinos.php?id=' . urlencode($idNovo));
+            $returnParams = ['id' => $idNovo];
+            $continue = (string) ($_POST['continue_planning'] ?? '');
+            if (in_array($continue, ['workout', 'saved-workout'], true)) {
+                $returnParams['new'] = $continue;
+                foreach (['model', 'route', 'date'] as $key) {
+                    if (!empty($_POST['continue_' . $key])) $returnParams[$key] = (string) $_POST['continue_' . $key];
+                }
+            }
+            header('Location: /user/cronogramatreinos.php?' . http_build_query($returnParams));
             exit;
         }
         if ($action === 'delete_schedule') {
@@ -508,7 +516,7 @@ $initialView = in_array($requestedInitialView, $allowedInitialViews, true)
     <title><?php echo stridebr_e(stridebr_t('schedule.page_html_title')); ?></title>
     <link rel="stylesheet" href="<?php echo stridebr_e(stridebr_asset('/assets/css/ui-refresh.css')); ?>">
 </head>
-<body class="schedule-body" data-schedule-view="<?php echo stridebr_e($initialView); ?>">
+<body class="schedule-body" data-schedule-view="<?php echo stridebr_e($initialView); ?>" data-workout-sessions-enabled="<?php echo $workoutSessionsEnabled ? '1' : '0'; ?>">
 <div class="container-fluid">
     <?php require dirname(__DIR__, 2) . '/src/layout/header.php'; ?>
     <main class="main-content cronograma-page">
@@ -520,7 +528,7 @@ $initialView = in_array($requestedInitialView, $allowedInitialViews, true)
                         <p><?php echo stridebr_e(stridebr_t('schedule.page_description')); ?></p>
                     </div>
                     <div class="schedule-heading-actions">
-                        <button type="button" class="primary-button" data-open-schedule-create><?php echo stridebr_e(stridebr_t('schedule.new_schedule')); ?></button>
+                        <button type="button" class="<?php echo $cronogramas === [] ? 'primary-button' : 'secondary-button'; ?>" data-open-schedule-create><?php echo stridebr_e(stridebr_t('schedule.new_schedule')); ?></button>
                     </div>
                 </div>
 
@@ -580,6 +588,12 @@ $initialView = in_array($requestedInitialView, $allowedInitialViews, true)
                     <form method="POST" class="compact-form" data-draft-key="schedule-create">
                         <?php echo stridebr_csrf_field(); ?>
                         <input type="hidden" name="action" value="create_schedule">
+                        <?php if ($cronogramas === [] && in_array($_GET['new'] ?? '', ['workout', 'saved-workout'], true)): ?>
+                            <input type="hidden" name="continue_planning" value="<?php echo stridebr_e((string) $_GET['new']); ?>">
+                            <?php foreach (['model', 'route', 'date'] as $key): ?>
+                                <?php if (!empty($_GET[$key]) && is_string($_GET[$key])): ?><input type="hidden" name="continue_<?php echo $key; ?>" value="<?php echo stridebr_e($_GET[$key]); ?>"><?php endif; ?>
+                            <?php endforeach; ?>
+                        <?php endif; ?>
                         <label><?php echo stridebr_e(stridebr_t('common.name')); ?>
                             <input type="text" name="nome" maxlength="120" placeholder="<?php echo stridebr_e(stridebr_t('schedule.name_placeholder')); ?>" required>
                         </label>
@@ -638,7 +652,7 @@ $initialView = in_array($requestedInitialView, $allowedInitialViews, true)
             <?php else: ?>
                 <section class="schedule-toolbar" data-schedule-toolbar>
                     <label class="schedule-select-label"><span><?php echo stridebr_e(stridebr_t('nav.schedule')); ?></span>
-                        <select data-schedule-selector>
+                        <select data-schedule-selector aria-label="<?php echo stridebr_e(stridebr_t('nav.schedule')); ?>">
                             <?php foreach ($cronogramas as $item): ?>
                                 <option value="<?php echo stridebr_e($item['idcronograma']); ?>"<?php echo $item['idcronograma'] === $idSelecionado ? ' selected' : ''; ?>><?php echo stridebr_e($item['nome']); ?></option>
                             <?php endforeach; ?>
@@ -649,7 +663,6 @@ $initialView = in_array($requestedInitialView, $allowedInitialViews, true)
                         <button type="button" class="view-button<?php echo $initialView === 'month' ? ' is-active' : ''; ?>" data-view="month" aria-label="<?php echo stridebr_e(stridebr_t('schedule.schedule_month')); ?>" aria-pressed="<?php echo $initialView === 'month' ? 'true' : 'false'; ?>"><?php echo stridebr_e(stridebr_t('common.month')); ?></button>
                         <button type="button" class="view-button<?php echo $initialView === 'agenda' ? ' is-active' : ''; ?>" data-view="agenda" aria-pressed="<?php echo $initialView === 'agenda' ? 'true' : 'false'; ?>"><?php echo stridebr_e(stridebr_t('common.list')); ?></button>
                     </div>
-                    <button type="button" class="primary-button schedule-new-workout" data-new-workout><?php echo stridebr_e(stridebr_t('schedule.add_workout')); ?></button>
                     <div class="schedule-toolbar-spacer"></div>
                     <div class="zoom-controls" data-zoom-controls aria-label="<?php echo stridebr_e(stridebr_t('schedule.zoom_week')); ?>">
                         <button type="button" class="view-button" data-zoom-out aria-label="<?php echo stridebr_e(stridebr_t('schedule.zoom_out')); ?>">−</button>
@@ -657,6 +670,7 @@ $initialView = in_array($requestedInitialView, $allowedInitialViews, true)
                         <button type="button" class="view-button" data-zoom-in aria-label="<?php echo stridebr_e(stridebr_t('schedule.zoom_in')); ?>">+</button>
                         <button type="button" class="view-button zoom-fit-button" data-zoom-fit title="<?php echo stridebr_e(stridebr_t('schedule.fit_visible')); ?>"><?php echo stridebr_e(stridebr_t('schedule.fit')); ?></button>
                     </div>
+                    <button type="button" class="primary-button schedule-new-workout" data-new-workout><?php echo stridebr_e(stridebr_t('schedule.add_workout')); ?></button>
                     <details class="schedule-actions-menu">
                         <summary class="secondary-button icon-only-button" aria-label="<?php echo stridebr_e(stridebr_t('schedule.more_actions')); ?>" title="<?php echo stridebr_e(stridebr_t('schedule.more_actions')); ?>">•••</summary>
                         <button type="button" class="schedule-actions-backdrop" data-close-schedule-actions aria-label="<?php echo stridebr_e(stridebr_t('schedule.close_actions')); ?>"></button>
@@ -701,6 +715,14 @@ $initialView = in_array($requestedInitialView, $allowedInitialViews, true)
                     </details>
                 </section>
 
+                <div class="schedule-save-confirmation content-card" data-quick-confirmation hidden>
+                    <div role="status" aria-atomic="true">
+                        <strong><?php echo stridebr_e(stridebr_t('schedule.workout_scheduled')); ?></strong>
+                        <p data-quick-confirmation-details></p>
+                    </div>
+                    <a class="secondary-button" data-quick-view-plan><?php echo stridebr_e(stridebr_t('schedule.view_planning')); ?></a>
+                </div>
+
                 <?php if ($friendsEnabled): ?>
                 <section class="schedule-share-panel" data-share-panel hidden>
                     <div><strong><?php echo stridebr_e(stridebr_t('schedule.share_copy')); ?></strong><p><?php echo stridebr_e(stridebr_t('schedule.share_copy_help')); ?></p></div>
@@ -733,58 +755,69 @@ $initialView = in_array($requestedInitialView, $allowedInitialViews, true)
                         <input type="hidden" name="idtreino" value="<?php echo stridebr_e($treinoEdicao['idtreino'] ?? ''); ?>" data-workout-id>
                         <input type="hidden" name="data_original" value="" data-editor-occurrence-original>
                         <input type="hidden" name="return_to" value="" data-editor-return-to>
-                        <label class="editor-title-field"><?php echo stridebr_e(stridebr_t('common.title')); ?>
-                            <input type="text" name="titulo" maxlength="120" value="<?php echo stridebr_e($treinoEdicao['titulo'] ?? ''); ?>" placeholder="<?php echo stridebr_e(stridebr_t('schedule.workout_title_placeholder')); ?>" required>
-                        </label>
-                        <label class="editor-code-field"><?php echo stridebr_e(stridebr_t('schedule.code')); ?>
-                            <input type="text" name="codigo" maxlength="24" value="<?php echo stridebr_e($treinoEdicao['codigo'] ?? ''); ?>" placeholder="<?php echo stridebr_e(stridebr_t('schedule.code_placeholder')); ?>" list="workout-code-suggestions">
-                        </label>
-                        <label class="editor-focus-field"><?php echo stridebr_e(stridebr_t('schedule.focus')); ?>
-                            <input type="text" name="foco" maxlength="80" value="<?php echo stridebr_e($treinoEdicao['foco'] ?? ''); ?>" placeholder="<?php echo stridebr_e(stridebr_t('schedule.focus_placeholder')); ?>" list="workout-focus-suggestions">
-                        </label>
-                        <div class="editor-sport-field"><span class="form-field-label"><?php echo stridebr_e(stridebr_t('schedule.sport_activity')); ?></span>
-                            <?php echo sportPickerRenderSelect($modalidadesTreino, ['name' => 'idmodalidade', 'selected' => (string) ($treinoEdicao['idmodalidade'] ?? ''), 'empty_label' => 'Detectar automaticamente', 'native_attributes' => ['data-editor-sport' => true]]); ?>
-                        </div>
-                        <label class="editor-pacer-field" data-pacer-plan-field><span><?php echo stridebr_e(stridebr_t('schedule.pace_strategy')); ?></span><select name="pacer_plan_id" data-editor-pacer><option value="">Sem Pacer</option><?php foreach ($pacerPlans as $plan): ?><option value="<?php echo stridebr_e((string) $plan['id']); ?>" data-sport="<?php echo stridebr_e((string) $plan['sport']['id']); ?>"<?php echo (string) ($treinoEdicao['idpacerplan'] ?? '') === (string) $plan['id'] ? ' selected' : ''; ?>><?php echo stridebr_e((string) $plan['name']); ?> · <?php echo stridebr_e(number_format((float) $plan['target_distance_m'] / 1000, 2, ',', '.')); ?> km</option><?php endforeach; ?></select><small><a href="/user/pacer.php" target="_blank" rel="noopener">Gerenciar Pacer</a></small></label>
-                        <label class="editor-route-field" data-route-field><span>Rota</span><select name="route_id" data-editor-route><option value="">Sem rota</option><?php foreach ($savedRoutes as $route): ?><option value="<?php echo stridebr_e((string) $route['idrota_salva']); ?>" data-sport="<?php echo stridebr_e((string) ($route['idmodalidade'] ?? '')); ?>"<?php echo (string) ($treinoEdicao['idrota_salva'] ?? '') === (string) $route['idrota_salva'] ? ' selected' : ''; ?>><?php echo stridebr_e((string) $route['nome']); ?><?php echo is_numeric($route['distancia_m'] ?? null) ? ' · ' . stridebr_e(number_format((float) $route['distancia_m'] / 1000, 2, ',', '.')) . ' km' : ''; ?></option><?php endforeach; ?></select><small><a href="/user/rotas.php" target="_blank" rel="noopener">Minhas Rotas</a></small></label>
-                        <datalist id="workout-code-suggestions"><option value="A"><option value="B"><option value="C"><option value="D"><option value="Push"><option value="Pull"><option value="Legs"></datalist>
-                        <datalist id="workout-focus-suggestions"><option value="<?php echo stridebr_e(stridebr_t('schedule.focus_legs')); ?>"><option value="<?php echo stridebr_e(stridebr_t('schedule.focus_upper')); ?>"><option value="<?php echo stridebr_e(stridebr_t('schedule.focus_full_body')); ?>"><option value="<?php echo stridebr_e(stridebr_t('schedule.focus_chest')); ?>"><option value="<?php echo stridebr_e(stridebr_t('schedule.focus_back')); ?>"><option value="<?php echo stridebr_e(stridebr_t('schedule.focus_shoulders')); ?>"><option value="<?php echo stridebr_e(stridebr_t('schedule.focus_arms')); ?>"><option value="<?php echo stridebr_e(stridebr_t('schedule.focus_push')); ?>"><option value="<?php echo stridebr_e(stridebr_t('schedule.focus_pull')); ?>"><option value="<?php echo stridebr_e(stridebr_t('schedule.focus_legs')); ?>"><option value="<?php echo stridebr_e(stridebr_t('schedule.focus_core')); ?>"><option value="<?php echo stridebr_e(stridebr_t('schedule.focus_cardio')); ?>"><option value="<?php echo stridebr_e(stridebr_t('schedule.focus_mobility')); ?>"></datalist>
-                        <label class="editor-day-field"><?php echo stridebr_e(stridebr_t('schedule.day')); ?>
-                            <select name="dia_semana" required>
-                                <?php foreach ($dias as $index => $dia): ?>
-                                    <option value="<?php echo $index; ?>"<?php echo (int) ($treinoEdicao['dia_semana'] ?? 1) === $index ? ' selected' : ''; ?>><?php echo stridebr_e($dia); ?></option>
-                                <?php endforeach; ?>
-                            </select>
-                        </label>
-                        <label class="editor-start-field time24-field-label"><?php echo stridebr_e(stridebr_t('schedule.start')); ?>
-                            <div class="time24-control" data-time24>
-                                <div class="time24-input-row"><input type="text" inputmode="numeric" maxlength="2" required data-time24-hours aria-label="<?php echo stridebr_e(stridebr_t('schedule.start_time')); ?>"><span class="time24-separator">:</span><input type="text" inputmode="numeric" maxlength="2" required data-time24-minutes aria-label="<?php echo stridebr_e(stridebr_t('schedule.start_minutes')); ?>"><button type="button" class="time24-toggle" data-time24-toggle aria-expanded="false" aria-label="<?php echo stridebr_e(stridebr_t('schedule.choose_start_time')); ?>">⌄</button></div>
-                                <div class="time24-menu" data-time24-menu hidden><div class="time24-menu-head"><span><?php echo stridebr_e(stridebr_t('schedule.time_24h')); ?></span><button type="button" data-time24-now><?php echo stridebr_e(stridebr_t('common.now')); ?></button></div><div class="time24-hours-grid" data-time24-hours-grid></div><div class="time24-minutes-grid" data-time24-minutes-grid></div></div>
-                                <input type="hidden" name="hora_inicio" value="<?php echo stridebr_e(isset($treinoEdicao['hora_inicio']) ? substr($treinoEdicao['hora_inicio'], 0, 5) : '18:00'); ?>" data-time24-value>
+                        <fieldset class="workout-editor-fields">
+                            <legend><?php echo stridebr_e(stridebr_t('schedule.workout_identity')); ?></legend>
+                            <label class="editor-title-field"><?php echo stridebr_e(stridebr_t('library.workout_name')); ?>
+                                <input type="text" name="titulo" maxlength="120" value="<?php echo stridebr_e($treinoEdicao['titulo'] ?? ''); ?>" placeholder="<?php echo stridebr_e(stridebr_t('schedule.workout_title_placeholder')); ?>" required>
+                            </label>
+                            <div class="editor-sport-field"><span class="form-field-label"><?php echo stridebr_e(stridebr_t('schedule.sport_activity')); ?></span>
+                                <?php echo sportPickerRenderSelect($modalidadesTreino, ['name' => 'idmodalidade', 'selected' => (string) ($treinoEdicao['idmodalidade'] ?? ''), 'empty_label' => 'Detectar automaticamente', 'native_attributes' => ['data-editor-sport' => true]]); ?>
                             </div>
-                        </label>
-                        <label class="editor-end-field time24-field-label"><?php echo stridebr_e(stridebr_t('schedule.end')); ?>
-                            <div class="time24-control" data-time24>
-                                <div class="time24-input-row"><input type="text" inputmode="numeric" maxlength="2" required data-time24-hours aria-label="<?php echo stridebr_e(stridebr_t('schedule.end_hour')); ?>"><span class="time24-separator">:</span><input type="text" inputmode="numeric" maxlength="2" required data-time24-minutes aria-label="<?php echo stridebr_e(stridebr_t('schedule.end_minutes')); ?>"><button type="button" class="time24-toggle" data-time24-toggle aria-expanded="false" aria-label="<?php echo stridebr_e(stridebr_t('schedule.choose_end_time')); ?>">⌄</button></div>
-                                <div class="time24-menu" data-time24-menu hidden><div class="time24-menu-head"><span><?php echo stridebr_e(stridebr_t('schedule.time_24h')); ?></span><button type="button" data-time24-now><?php echo stridebr_e(stridebr_t('common.now')); ?></button></div><div class="time24-hours-grid" data-time24-hours-grid></div><div class="time24-minutes-grid" data-time24-minutes-grid></div></div>
-                                <input type="hidden" name="hora_fim" value="<?php echo stridebr_e(isset($treinoEdicao['hora_fim']) ? substr($treinoEdicao['hora_fim'], 0, 5) : '19:00'); ?>" data-time24-value>
+                        </fieldset>
+                        <fieldset class="workout-editor-fields">
+                            <legend><?php echo stridebr_e(stridebr_t('schedule.when')); ?></legend>
+                            <label class="editor-day-field"><?php echo stridebr_e(stridebr_t('schedule.day')); ?>
+                                <select name="dia_semana" required>
+                                    <?php foreach ($dias as $index => $dia): ?>
+                                        <option value="<?php echo $index; ?>"<?php echo (int) ($treinoEdicao['dia_semana'] ?? 1) === $index ? ' selected' : ''; ?>><?php echo stridebr_e($dia); ?></option>
+                                    <?php endforeach; ?>
+                                </select>
+                            </label>
+                            <label class="editor-start-field time24-field-label"><?php echo stridebr_e(stridebr_t('schedule.start')); ?>
+                                <div class="time24-control" data-time24>
+                                    <div class="time24-input-row"><input type="text" inputmode="numeric" maxlength="2" required data-time24-hours aria-label="<?php echo stridebr_e(stridebr_t('schedule.start_time')); ?>"><span class="time24-separator">:</span><input type="text" inputmode="numeric" maxlength="2" required data-time24-minutes aria-label="<?php echo stridebr_e(stridebr_t('schedule.start_minutes')); ?>"><button type="button" class="time24-toggle" data-time24-toggle aria-expanded="false" aria-label="<?php echo stridebr_e(stridebr_t('schedule.choose_start_time')); ?>">⌄</button></div>
+                                    <div class="time24-menu" data-time24-menu hidden><div class="time24-menu-head"><span><?php echo stridebr_e(stridebr_t('schedule.time_24h')); ?></span><button type="button" data-time24-now><?php echo stridebr_e(stridebr_t('common.now')); ?></button></div><div class="time24-hours-grid" data-time24-hours-grid></div><div class="time24-minutes-grid" data-time24-minutes-grid></div></div>
+                                    <input type="hidden" name="hora_inicio" value="<?php echo stridebr_e(isset($treinoEdicao['hora_inicio']) ? substr($treinoEdicao['hora_inicio'], 0, 5) : '18:00'); ?>" data-time24-value>
+                                </div>
+                            </label>
+                            <label class="editor-end-field time24-field-label"><?php echo stridebr_e(stridebr_t('schedule.end')); ?>
+                                <div class="time24-control" data-time24>
+                                    <div class="time24-input-row"><input type="text" inputmode="numeric" maxlength="2" required data-time24-hours aria-label="<?php echo stridebr_e(stridebr_t('schedule.end_hour')); ?>"><span class="time24-separator">:</span><input type="text" inputmode="numeric" maxlength="2" required data-time24-minutes aria-label="<?php echo stridebr_e(stridebr_t('schedule.end_minutes')); ?>"><button type="button" class="time24-toggle" data-time24-toggle aria-expanded="false" aria-label="<?php echo stridebr_e(stridebr_t('schedule.choose_end_time')); ?>">⌄</button></div>
+                                    <div class="time24-menu" data-time24-menu hidden><div class="time24-menu-head"><span><?php echo stridebr_e(stridebr_t('schedule.time_24h')); ?></span><button type="button" data-time24-now><?php echo stridebr_e(stridebr_t('common.now')); ?></button></div><div class="time24-hours-grid" data-time24-hours-grid></div><div class="time24-minutes-grid" data-time24-minutes-grid></div></div>
+                                    <input type="hidden" name="hora_fim" value="<?php echo stridebr_e(isset($treinoEdicao['hora_fim']) ? substr($treinoEdicao['hora_fim'], 0, 5) : '19:00'); ?>" data-time24-value>
+                                </div>
+                            </label>
+                            <label class="check-label editor-next-day-field">
+                                <input type="checkbox" name="termina_dia_seguinte" value="1"<?php echo stridebr_db_bool($treinoEdicao['termina_dia_seguinte'] ?? false) ? ' checked' : ''; ?>>
+                                <?php echo stridebr_e(stridebr_t('schedule.ends_next_day')); ?>
+                            </label>
+                            <label class="editor-series-start" data-series-only><?php echo stridebr_e(stridebr_t('schedule.repeat_from')); ?>
+                                <input type="date" name="vigencia_inicio" value="<?php echo stridebr_e((string) ($treinoEdicao['vigencia_inicio'] ?? date('Y-m-d'))); ?>" required>
+                                <small class="field-help"><?php echo stridebr_e(stridebr_t('schedule.repeat_from_help')); ?></small>
+                            </label>
+                            <label class="editor-series-end" data-series-only><?php echo stridebr_e(stridebr_t('schedule.repeat_until')); ?>
+                                <input type="date" name="vigencia_fim" value="<?php echo stridebr_e((string) ($treinoEdicao['vigencia_fim'] ?? '')); ?>">
+                                <small class="field-help"><?php echo stridebr_e(stridebr_t('schedule.repeat_until_help')); ?></small>
+                            </label>
+                        </fieldset>
+                        <details class="workout-editor-complements">
+                            <summary><?php echo stridebr_e(stridebr_t('schedule.more_details')); ?></summary>
+                            <div class="workout-editor-fields">
+                                <label class="editor-code-field"><?php echo stridebr_e(stridebr_t('schedule.code')); ?>
+                                    <input type="text" name="codigo" maxlength="24" value="<?php echo stridebr_e($treinoEdicao['codigo'] ?? ''); ?>" placeholder="<?php echo stridebr_e(stridebr_t('schedule.code_placeholder')); ?>" list="workout-code-suggestions">
+                                </label>
+                                <label class="editor-focus-field"><?php echo stridebr_e(stridebr_t('schedule.focus')); ?>
+                                    <input type="text" name="foco" maxlength="80" value="<?php echo stridebr_e($treinoEdicao['foco'] ?? ''); ?>" placeholder="<?php echo stridebr_e(stridebr_t('schedule.focus_placeholder')); ?>" list="workout-focus-suggestions">
+                                </label>
+                                <label class="editor-pacer-field" data-pacer-plan-field><span><?php echo stridebr_e(stridebr_t('schedule.pace_strategy')); ?></span><select name="pacer_plan_id" data-editor-pacer><option value="">Sem Pacer</option><?php foreach ($pacerPlans as $plan): ?><option value="<?php echo stridebr_e((string) $plan['id']); ?>" data-sport="<?php echo stridebr_e((string) $plan['sport']['id']); ?>"<?php echo (string) ($treinoEdicao['idpacerplan'] ?? '') === (string) $plan['id'] ? ' selected' : ''; ?>><?php echo stridebr_e((string) $plan['name']); ?> · <?php echo stridebr_e(number_format((float) $plan['target_distance_m'] / 1000, 2, ',', '.')); ?> km</option><?php endforeach; ?></select><small><a href="/user/pacer.php" target="_blank" rel="noopener">Gerenciar Pacer</a></small></label>
+                                <label class="editor-route-field" data-route-field><span>Rota</span><select name="route_id" data-editor-route><option value="">Sem rota</option><?php foreach ($savedRoutes as $route): ?><option value="<?php echo stridebr_e((string) $route['idrota_salva']); ?>" data-sport="<?php echo stridebr_e((string) ($route['idmodalidade'] ?? '')); ?>"<?php echo (string) ($treinoEdicao['idrota_salva'] ?? '') === (string) $route['idrota_salva'] ? ' selected' : ''; ?>><?php echo stridebr_e((string) $route['nome']); ?><?php echo is_numeric($route['distancia_m'] ?? null) ? ' · ' . stridebr_e(number_format((float) $route['distancia_m'] / 1000, 2, ',', '.')) . ' km' : ''; ?></option><?php endforeach; ?></select><small><a href="/user/rotas.php" target="_blank" rel="noopener">Minhas Rotas</a></small></label>
+                                <datalist id="workout-code-suggestions"><option value="A"><option value="B"><option value="C"><option value="D"><option value="Push"><option value="Pull"><option value="Legs"></datalist>
+                                <datalist id="workout-focus-suggestions"><option value="<?php echo stridebr_e(stridebr_t('schedule.focus_legs')); ?>"><option value="<?php echo stridebr_e(stridebr_t('schedule.focus_upper')); ?>"><option value="<?php echo stridebr_e(stridebr_t('schedule.focus_full_body')); ?>"><option value="<?php echo stridebr_e(stridebr_t('schedule.focus_chest')); ?>"><option value="<?php echo stridebr_e(stridebr_t('schedule.focus_back')); ?>"><option value="<?php echo stridebr_e(stridebr_t('schedule.focus_shoulders')); ?>"><option value="<?php echo stridebr_e(stridebr_t('schedule.focus_arms')); ?>"><option value="<?php echo stridebr_e(stridebr_t('schedule.focus_push')); ?>"><option value="<?php echo stridebr_e(stridebr_t('schedule.focus_pull')); ?>"><option value="<?php echo stridebr_e(stridebr_t('schedule.focus_legs')); ?>"><option value="<?php echo stridebr_e(stridebr_t('schedule.focus_core')); ?>"><option value="<?php echo stridebr_e(stridebr_t('schedule.focus_cardio')); ?>"><option value="<?php echo stridebr_e(stridebr_t('schedule.focus_mobility')); ?>"></datalist>
+                                <label class="editor-description"><?php echo stridebr_e(stridebr_t('common.description')); ?>
+                                    <textarea name="descricao" rows="2" placeholder="<?php echo stridebr_e(stridebr_t('schedule.optional_placeholder')); ?>"><?php echo stridebr_e($treinoEdicao['descricao'] ?? ''); ?></textarea>
+                                </label>
                             </div>
-                        </label>
-                        <label class="check-label editor-next-day-field">
-                            <input type="checkbox" name="termina_dia_seguinte" value="1"<?php echo stridebr_db_bool($treinoEdicao['termina_dia_seguinte'] ?? false) ? ' checked' : ''; ?>>
-                            <?php echo stridebr_e(stridebr_t('schedule.ends_next_day')); ?>
-                        </label>
-                        <label class="editor-series-start" data-series-only><?php echo stridebr_e(stridebr_t('schedule.repeat_from')); ?>
-                            <input type="date" name="vigencia_inicio" value="<?php echo stridebr_e((string) ($treinoEdicao['vigencia_inicio'] ?? date('Y-m-d'))); ?>" required>
-                            <small class="field-help"><?php echo stridebr_e(stridebr_t('schedule.repeat_from_help')); ?></small>
-                        </label>
-                        <label class="editor-series-end" data-series-only><?php echo stridebr_e(stridebr_t('schedule.repeat_until')); ?>
-                            <input type="date" name="vigencia_fim" value="<?php echo stridebr_e((string) ($treinoEdicao['vigencia_fim'] ?? '')); ?>">
-                            <small class="field-help"><?php echo stridebr_e(stridebr_t('schedule.repeat_until_help')); ?></small>
-                        </label>
-                        <label class="editor-description"><?php echo stridebr_e(stridebr_t('common.description')); ?>
-                            <textarea name="descricao" rows="2" placeholder="<?php echo stridebr_e(stridebr_t('schedule.optional_placeholder')); ?>"><?php echo stridebr_e($treinoEdicao['descricao'] ?? ''); ?></textarea>
-                        </label>
+                        </details>
                         <div class="form-actions">
                             <button type="submit" class="primary-button"><?php echo stridebr_e(stridebr_t('schedule.save_workout')); ?></button>
                             <a class="secondary-button" data-workout-exercises-link href="<?php echo $treinoEdicao !== [] ? '/user/exercicioscronograma.php?idtreino=' . rawurlencode((string) $treinoEdicao['idtreino']) : '#'; ?>"<?php echo $treinoEdicao === [] ? ' hidden' : ''; ?>><?php echo stridebr_e(stridebr_t('schedule.edit_exercises')); ?></a>
@@ -795,7 +828,7 @@ $initialView = in_array($requestedInitialView, $allowedInitialViews, true)
                 <div class="workout-save-scope-modal" data-workout-save-scope hidden>
                     <button type="button" class="workout-save-scope-backdrop" data-close-workout-scope aria-label="<?php echo stridebr_e(stridebr_t('common.cancel')); ?>"></button>
                     <section class="workout-save-scope-dialog" role="dialog" aria-modal="true" aria-labelledby="workout-save-scope-title">
-                        <header><div><span class="eyebrow"><?php echo stridebr_e(stridebr_t('schedule.repetition')); ?></span><h2 id="workout-save-scope-title"><?php echo stridebr_e(stridebr_t('schedule.save_scope_title')); ?></h2><p><?php echo stridebr_e(stridebr_t('schedule.save_scope_help')); ?></p></div><button type="button" class="icon-button" data-close-workout-scope aria-label="<?php echo stridebr_e(stridebr_t('common.close')); ?>">×</button></header>
+                        <header><div><span class="eyebrow"><?php echo stridebr_e(stridebr_t('schedule.repetition')); ?></span><h2 id="workout-save-scope-title"><?php echo stridebr_e(stridebr_t('schedule.save_scope_title')); ?></h2><p data-workout-scope-context><?php echo stridebr_e(stridebr_t('schedule.save_scope_help')); ?></p></div><button type="button" class="icon-button" data-close-workout-scope aria-label="<?php echo stridebr_e(stridebr_t('common.close')); ?>">×</button></header>
                         <div class="workout-save-scope-options">
                             <button type="button" data-workout-scope-choice="this"><strong><?php echo stridebr_e(stridebr_t('schedule.this_only')); ?></strong><span><?php echo stridebr_e(stridebr_t('schedule.this_only_help')); ?></span></button>
                             <button type="button" data-workout-scope-choice="future"><strong><?php echo stridebr_e(stridebr_t('schedule.this_future')); ?></strong><span><?php echo stridebr_e(stridebr_t('schedule.this_future_help')); ?></span></button>
@@ -1018,13 +1051,12 @@ $initialView = in_array($requestedInitialView, $allowedInitialViews, true)
                 </div>
 
                 <div class="calendar-quick-create" data-calendar-quick-create hidden>
-                    <button type="button" class="calendar-quick-create-backdrop" data-close-quick-create aria-label="<?php echo stridebr_e(stridebr_t('common.close')); ?>"></button>
+                    <button type="button" class="calendar-quick-create-backdrop" tabindex="-1" data-close-quick-create aria-label="<?php echo stridebr_e(stridebr_t('common.close')); ?>"></button>
                     <section class="calendar-quick-create-popover" role="dialog" aria-modal="true" aria-labelledby="calendar-quick-create-title" data-quick-popover>
-                        <header class="calendar-quick-create-header"><div><span class="eyebrow" data-quick-eyebrow><?php echo stridebr_e(stridebr_t('schedule.new_workout')); ?></span><h2 id="calendar-quick-create-title" data-quick-title><?php echo stridebr_e(stridebr_t('schedule.add_workout')); ?></h2><p><?php echo stridebr_e(stridebr_t('schedule.new_workout_help')); ?></p></div><button type="button" class="icon-button" data-close-quick-create aria-label="<?php echo stridebr_e(stridebr_t('common.close')); ?>">×</button></header>
+                        <header class="calendar-quick-create-header"><div><span class="eyebrow" data-quick-eyebrow><?php echo stridebr_e(stridebr_t('schedule.new_workout')); ?></span><h2 id="calendar-quick-create-title" data-quick-title><?php echo stridebr_e(stridebr_t('schedule.add_workout')); ?></h2><p data-quick-help><?php echo stridebr_e(stridebr_t('schedule.new_workout_help')); ?></p></div><button type="button" class="icon-button" data-close-quick-create aria-label="<?php echo stridebr_e(stridebr_t('common.close')); ?>">×</button></header>
                         <form data-calendar-quick-form>
                             <?php echo stridebr_csrf_field(); ?>
                             <input type="hidden" name="mode" value="schedule" data-quick-mode>
-                            <input type="hidden" name="idcronograma" value="<?php echo stridebr_e($idSelecionado); ?>" data-quick-schedule>
                             <section class="quick-create-source" data-quick-source-row>
                                 <div class="quick-create-section-heading"><div><strong><?php echo stridebr_e(stridebr_t('schedule.start_with')); ?></strong><span><?php echo stridebr_e(stridebr_t('schedule.start_with_help')); ?></span></div></div>
                                 <select name="idtreino_modelo" data-quick-source class="quick-create-source-select" aria-label="<?php echo stridebr_e(stridebr_t('schedule.saved_workout')); ?>">
@@ -1032,7 +1064,7 @@ $initialView = in_array($requestedInitialView, $allowedInitialViews, true)
                                     <?php foreach ($treinosModelo as $modelo): ?><option value="<?php echo stridebr_e((string) $modelo['idtreino_modelo']); ?>" data-title="<?php echo stridebr_e((string) $modelo['titulo']); ?>" data-code="<?php echo stridebr_e((string) ($modelo['codigo'] ?? '')); ?>" data-focus="<?php echo stridebr_e((string) ($modelo['foco'] ?? '')); ?>" data-description="<?php echo stridebr_e((string) ($modelo['descricao'] ?? '')); ?>" data-modality="<?php echo stridebr_e((string) ($modelo['idmodalidade'] ?? '')); ?>" data-exercises="<?php echo (int) ($modelo['exercicios_total'] ?? 0); ?>"><?php echo stridebr_e((string) $modelo['titulo']); ?></option><?php endforeach; ?>
                                 </select>
                                 <div class="quick-create-source-cards" data-quick-source-cards>
-                                    <button type="button" class="quick-create-source-card is-active" data-quick-source-card="">
+                                    <button type="button" class="quick-create-source-card is-active" data-quick-source-card="" data-quick-blank-source>
                                         <span class="quick-create-source-icon">+</span><span><strong><?php echo stridebr_e(stridebr_t('schedule.new_workout')); ?></strong><small><?php echo stridebr_e(stridebr_t('schedule.start_blank')); ?></small></span>
                                     </button>
                                     <?php foreach ($treinosModelo as $modelo): ?>
@@ -1043,21 +1075,29 @@ $initialView = in_array($requestedInitialView, $allowedInitialViews, true)
                                     <?php endforeach; ?>
                                 </div>
                             </section>
-                            <label class="quick-create-title-field"><?php echo stridebr_e(stridebr_t('common.title')); ?><input type="text" name="titulo" maxlength="120" placeholder="<?php echo stridebr_e(stridebr_t('schedule.library_title_placeholder')); ?>" required data-quick-workout-title></label>
+                            <p class="quick-create-source-selected" data-quick-selected-workout hidden></p>
+                            <label class="quick-create-title-field"><?php echo stridebr_e(stridebr_t('library.workout_name')); ?><input type="text" name="titulo" maxlength="120" placeholder="<?php echo stridebr_e(stridebr_t('schedule.library_title_placeholder')); ?>" required data-quick-workout-title></label>
                             <div class="quick-create-section-heading quick-create-when-heading"><div><strong><?php echo stridebr_e(stridebr_t('schedule.when')); ?></strong></div></div>
                             <div class="quick-create-schedule-fields" data-quick-schedule-fields>
+                                <label><?php echo stridebr_e(stridebr_t('nav.schedule')); ?>
+                                    <select name="idcronograma" data-quick-schedule required>
+                                        <?php foreach ($cronogramas as $item): ?>
+                                            <option value="<?php echo stridebr_e($item['idcronograma']); ?>"<?php echo $item['idcronograma'] === $idSelecionado ? ' selected' : ''; ?>><?php echo stridebr_e($item['nome']); ?></option>
+                                        <?php endforeach; ?>
+                                    </select>
+                                </label>
                                 <label><?php echo stridebr_e(stridebr_t('common.date')); ?><input type="date" name="data_treino" required data-quick-date></label>
                                 <div class="quick-create-time-row">
                                     <label class="time24-field-label"><?php echo stridebr_e(stridebr_t('schedule.start')); ?><div class="time24-control" data-time24><div class="time24-input-row"><input type="text" inputmode="numeric" maxlength="2" required data-time24-hours><span class="time24-separator">:</span><input type="text" inputmode="numeric" maxlength="2" required data-time24-minutes><button type="button" class="time24-toggle" data-time24-toggle aria-label="<?php echo stridebr_e(stridebr_t('agenda.choose_time')); ?>">⌄</button></div><div class="time24-menu" data-time24-menu hidden><div class="time24-menu-head"><span><?php echo stridebr_e(stridebr_t('schedule.time_24h')); ?></span><button type="button" data-time24-now><?php echo stridebr_e(stridebr_t('common.now')); ?></button></div><div class="time24-hours-grid" data-time24-hours-grid></div><div class="time24-minutes-grid" data-time24-minutes-grid></div></div><input type="hidden" name="hora_inicio" value="18:00" data-time24-value data-quick-start></div></label>
                                     <label class="time24-field-label"><?php echo stridebr_e(stridebr_t('schedule.end')); ?><div class="time24-control" data-time24><div class="time24-input-row"><input type="text" inputmode="numeric" maxlength="2" required data-time24-hours><span class="time24-separator">:</span><input type="text" inputmode="numeric" maxlength="2" required data-time24-minutes><button type="button" class="time24-toggle" data-time24-toggle aria-label="<?php echo stridebr_e(stridebr_t('agenda.choose_time')); ?>">⌄</button></div><div class="time24-menu" data-time24-menu hidden><div class="time24-menu-head"><span><?php echo stridebr_e(stridebr_t('schedule.time_24h')); ?></span><button type="button" data-time24-now><?php echo stridebr_e(stridebr_t('common.now')); ?></button></div><div class="time24-hours-grid" data-time24-hours-grid></div><div class="time24-minutes-grid" data-time24-minutes-grid></div></div><input type="hidden" name="hora_fim" value="19:00" data-time24-value data-quick-end></div></label>
                                 </div>
                                 <label class="quick-create-next-day"><input type="checkbox" name="termina_dia_seguinte" value="1" data-quick-next-day> <?php echo stridebr_e(stridebr_t('schedule.ends_next_day')); ?></label>
-                                <div class="quick-create-recurrence-row"><label><?php echo stridebr_e(stridebr_t('schedule.repetition')); ?><select name="recorrencia" data-quick-repeat><option value="once"><?php echo stridebr_e(stridebr_t('schedule.specific_day')); ?></option><option value="weekly"><?php echo stridebr_e(stridebr_t('schedule.every_week')); ?></option></select></label><label data-quick-until hidden><?php echo stridebr_e(stridebr_t('schedule.until')); ?><input type="date" name="vigencia_fim" data-quick-until-input></label></div>
+                                <div class="quick-create-recurrence-row"><label><?php echo stridebr_e(stridebr_t('schedule.repetition')); ?><select name="recorrencia" data-quick-repeat><option value="once"><?php echo stridebr_e(stridebr_t('schedule.specific_day')); ?></option><option value="weekly"><?php echo stridebr_e(stridebr_t('schedule.every_week')); ?></option></select></label><label data-quick-until hidden><?php echo stridebr_e(stridebr_t('schedule.until')); ?><input type="date" name="vigencia_fim" data-quick-until-input><small><?php echo stridebr_e(stridebr_t('schedule.repeat_until_help')); ?></small></label></div>
                             </div>
-                            <details class="quick-create-details"><summary><?php echo stridebr_e(stridebr_t('schedule.more_details')); ?></summary><div class="quick-create-details-grid"><label><?php echo stridebr_e(stridebr_t('schedule.code')); ?><input type="text" name="codigo" maxlength="24" placeholder="<?php echo stridebr_e(stridebr_t('schedule.library_code_placeholder')); ?>" data-quick-code></label><label><?php echo stridebr_e(stridebr_t('schedule.focus')); ?><input type="text" name="foco" maxlength="80" placeholder="<?php echo stridebr_e(stridebr_t('schedule.library_focus_placeholder')); ?>" data-quick-focus></label><div class="quick-create-sport-field"><span class="form-field-label"><?php echo stridebr_e(stridebr_t('schedule.sport_activity')); ?></span><?php echo sportPickerRenderSelect($modalidadesTreino, ['name' => 'idmodalidade', 'empty_label' => 'Detectar automaticamente', 'native_attributes' => ['data-quick-modality' => true]]); ?></div><label data-quick-route-field>Rota<select name="route_id" data-quick-route><option value="">Sem rota</option><?php foreach ($savedRoutes as $route): ?><option value="<?php echo stridebr_e((string) $route['idrota_salva']); ?>" data-sport="<?php echo stridebr_e((string) ($route['idmodalidade'] ?? '')); ?>"><?php echo stridebr_e((string) $route['nome']); ?></option><?php endforeach; ?></select></label><label class="quick-create-description"><?php echo stridebr_e(stridebr_t('common.description')); ?><textarea name="descricao" rows="2" maxlength="500" data-quick-description></textarea></label></div></details>
+                            <details class="quick-create-details" data-quick-details><summary><?php echo stridebr_e(stridebr_t('schedule.more_details')); ?></summary><div class="quick-create-details-grid"><label><?php echo stridebr_e(stridebr_t('schedule.code')); ?><input type="text" name="codigo" maxlength="24" placeholder="<?php echo stridebr_e(stridebr_t('schedule.library_code_placeholder')); ?>" data-quick-code></label><label><?php echo stridebr_e(stridebr_t('schedule.focus')); ?><input type="text" name="foco" maxlength="80" placeholder="<?php echo stridebr_e(stridebr_t('schedule.library_focus_placeholder')); ?>" data-quick-focus></label><div class="quick-create-sport-field"><span class="form-field-label"><?php echo stridebr_e(stridebr_t('schedule.sport_activity')); ?></span><?php echo sportPickerRenderSelect($modalidadesTreino, ['name' => 'idmodalidade', 'empty_label' => 'Detectar automaticamente', 'native_attributes' => ['data-quick-modality' => true]]); ?></div><label data-quick-route-field>Rota<select name="route_id" data-quick-route><option value="">Sem rota</option><?php foreach ($savedRoutes as $route): ?><option value="<?php echo stridebr_e((string) $route['idrota_salva']); ?>" data-sport="<?php echo stridebr_e((string) ($route['idmodalidade'] ?? '')); ?>"><?php echo stridebr_e((string) $route['nome']); ?></option><?php endforeach; ?></select></label><label class="quick-create-description"><?php echo stridebr_e(stridebr_t('common.description')); ?><textarea name="descricao" rows="2" maxlength="500" data-quick-description></textarea></label></div></details>
                             <div class="quick-create-exercises"><div><strong><?php echo stridebr_e(stridebr_t('common.exercises')); ?></strong><span data-quick-exercise-summary><?php echo stridebr_e(stridebr_t('schedule.no_exercises_added')); ?></span></div><button type="button" class="secondary-button" data-quick-edit-exercises><?php echo stridebr_e(stridebr_t('schedule.edit_exercises')); ?></button></div>
                             <label class="quick-create-save-library" data-quick-save-library-row><input type="checkbox" name="salvar_biblioteca" value="1" data-quick-save-library> <?php echo stridebr_e(stridebr_t('schedule.save_reusable')); ?></label>
-                            <p class="quick-create-error" data-quick-error hidden></p>
+                            <p class="quick-create-error" role="alert" data-quick-error hidden></p>
                             <div class="quick-create-actions"><button type="button" class="secondary-button" data-close-quick-create><?php echo stridebr_e(stridebr_t('common.cancel')); ?></button><button type="submit" class="primary-button" data-quick-submit><?php echo stridebr_e(stridebr_t('schedule.save_workout')); ?></button></div>
                         </form>
                     </section>
@@ -1066,7 +1106,7 @@ $initialView = in_array($requestedInitialView, $allowedInitialViews, true)
                 <div class="occurrence-editor" data-occurrence-modal hidden>
                     <button type="button" class="occurrence-editor-backdrop" data-close-occurrence aria-label="<?php echo stridebr_e(stridebr_t('common.close')); ?>"></button>
                     <section class="occurrence-editor-dialog" role="dialog" aria-modal="true" aria-labelledby="occurrence-editor-title">
-                        <header><div><span class="eyebrow"><?php echo stridebr_e(stridebr_t('schedule.planning')); ?></span><h2 id="occurrence-editor-title" data-occurrence-title><?php echo stridebr_e(stridebr_t('schedule.reschedule_workout')); ?></h2></div><button type="button" class="icon-button" data-close-occurrence aria-label="<?php echo stridebr_e(stridebr_t('common.close')); ?>">×</button></header>
+                        <header><div><span class="eyebrow"><?php echo stridebr_e(stridebr_t('schedule.planning')); ?></span><h2 id="occurrence-editor-title" data-occurrence-title><?php echo stridebr_e(stridebr_t('schedule.reschedule_workout')); ?></h2><p data-occurrence-date-context></p></div><button type="button" class="icon-button" data-close-occurrence aria-label="<?php echo stridebr_e(stridebr_t('common.close')); ?>">×</button></header>
                         <form data-occurrence-form><?php echo stridebr_csrf_field(); ?><input type="hidden" name="idtreino" data-occurrence-id><input type="hidden" name="data_original" data-occurrence-original>
                             <div class="occurrence-when-grid">
                                 <label><?php echo stridebr_e(stridebr_t('schedule.planned_date')); ?><input type="date" name="nova_data" required data-occurrence-new-date></label>

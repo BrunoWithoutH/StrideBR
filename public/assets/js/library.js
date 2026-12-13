@@ -69,16 +69,20 @@
     const workoutModal = document.querySelector('[data-workout-library-modal]');
     const workoutForm = workoutModal?.querySelector('[data-workout-library-form]');
     const workoutData = parseJson('[data-workout-library-data]');
+    let workoutTrigger = null;
 
     const closeWorkoutModal = () => {
         if (!workoutModal) return;
         workoutModal.hidden = true;
         lockBody(false);
         removeQuery('edit');
+        if (workoutTrigger?.isConnected) workoutTrigger.focus({preventScroll: true});
+        workoutTrigger = null;
     };
 
-    const openWorkoutModal = id => {
+    const openWorkoutModal = (id, trigger = null) => {
         if (!workoutModal || !workoutForm) return;
+        workoutTrigger = trigger;
         const item = id ? workoutData[String(id)] : null;
         workoutForm.reset();
         const set = (name, value) => {
@@ -99,7 +103,15 @@
 
         const propagate = workoutModal.querySelector('[data-workout-propagate]');
         const propagateCheck = workoutForm.elements.namedItem('propagar_vinculados');
-        if (propagate) propagate.hidden = !item;
+        if (propagate) propagate.hidden = !item || Number(item.usos_total) < 1;
+        const saveOnly = workoutForm.querySelector('[data-library-save-only]');
+        const saveAndContinue = workoutForm.querySelector('[data-library-save-continue]');
+        saveOnly?.classList.toggle('primary-button', Boolean(item));
+        saveOnly?.classList.toggle('secondary-button', !item);
+        if (saveAndContinue) {
+            saveAndContinue.hidden = Boolean(item);
+            saveAndContinue.disabled = Boolean(item);
+        }
         if (propagateCheck) propagateCheck.checked = Boolean(item);
         const uses = workoutModal.querySelector('[data-workout-uses]');
         if (uses) uses.textContent = String(item?.usos_total || 0);
@@ -126,12 +138,13 @@
         const editWorkout = event.target.closest('[data-edit-workout-library]');
         if (editWorkout) {
             event.preventDefault();
-            openWorkoutModal(editWorkout.dataset.editWorkoutLibrary || '');
+            openWorkoutModal(editWorkout.dataset.editWorkoutLibrary || '', editWorkout);
             return;
         }
-        if (event.target.closest('[data-new-workout-library]')) {
+        const newWorkout = event.target.closest('[data-new-workout-library]');
+        if (newWorkout) {
             event.preventDefault();
-            openWorkoutModal('');
+            openWorkoutModal('', newWorkout);
             return;
         }
         if (event.target.closest('[data-close-workout-library]')) {

@@ -1190,7 +1190,7 @@ html.schedule-actions-open {
     .schedule-body .schedule-heading h1 { margin: 0; font-size: 1.35rem; }
     .schedule-body .schedule-heading p { display: none; }
     .schedule-heading-actions { margin-left: auto; flex-wrap: nowrap; gap: 6px; }
-    .schedule-heading-actions .secondary-button:first-child { display: none; }
+    .schedule-heading-actions .secondary-button:first-child:not([data-open-schedule-create]) { display: none; }
     .schedule-heading-actions .primary-button,
     .schedule-heading-actions .secondary-button { min-height: 40px; padding: 7px 9px; font-size: .76rem; }
 
@@ -2903,3 +2903,130 @@ html.calendar-quick-open .floating-utility-dock{display:none!important}
 }
 .workout-card.is-recently-saved{z-index:5}
 .workout-card:focus-visible{z-index:6}
+
+.schedule-save-confirmation:not([hidden]) {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--space-2);
+    margin-block-end: var(--space-3);
+    padding: var(--space-3);
+    overflow-wrap: anywhere;
+}
+
+.schedule-save-confirmation p,
+.quick-create-source-selected {
+    margin: 0;
+}
+
+.workout-library-card-actions .library-schedule-workout {
+    color: var(--ui-accent);
+}
+
+.quick-create-source-selected {
+    color: var(--ui-text-strong);
+    font-weight: 750;
+    overflow-wrap: anywhere;
+}
+
+.workout-editor .workout-form > :is(.workout-editor-fields, .workout-editor-complements) {
+    grid-column: 1 / -1;
+    min-inline-size: 0;
+    margin: 0;
+    border: 1px solid var(--ui-border);
+    border-radius: var(--radius-control);
+    padding: var(--space-3);
+}
+
+.workout-editor-fields {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: var(--space-3);
+    align-items: end;
+}
+
+.workout-editor-fields legend,
+.workout-editor-complements summary {
+    color: var(--ui-text-strong);
+    font-weight: 750;
+}
+
+.workout-editor-complements summary {
+    cursor: pointer;
+}
+
+.workout-editor-complements[open] .workout-editor-fields {
+    margin-block-start: var(--space-3);
+}
+
+.workout-editor-fields > [hidden] {
+    display: none !important;
+}
+
+.workout-editor-fields > :is(.editor-description, .editor-next-day-field) {
+    grid-column: 1 / -1;
+}
+
+.workout-editor-fields :is(input, textarea, select) {
+    min-width: 0;
+}
+
+.workout-builder-card .wb-prescription-section {
+    padding-block-start: var(--space-2);
+    border-block-start: 1px solid var(--ui-border);
+}
+
+.wb-prescription-section h3 {
+    margin: 0 0 var(--space-2);
+    color: var(--ui-text-strong);
+    font-size: .9rem;
+}
+
+.workout-builder-group .wb-group-members {
+    min-inline-size: 0;
+    border-inline-start: 2px solid var(--ui-border-strong);
+    padding-inline-start: var(--space-2);
+}
+
+@media (max-width: 760px) {
+    .calendar-quick-create .calendar-quick-create-popover {
+        bottom: var(--quick-viewport-bottom, 0px) !important;
+        max-height: min(calc(var(--quick-viewport-height, 100dvh) - max(12px, env(safe-area-inset-top))), 720px);
+        scroll-padding-block-end: 72px;
+    }
+
+    .calendar-quick-create .quick-create-time-row {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+}
+
+@media (max-width: 720px) {
+    .schedule-shell .schedule-toolbar .view-switch {
+        grid-column: 1 / -1;
+    }
+
+    .schedule-shell .schedule-toolbar .schedule-actions-menu {
+        grid-row: 3;
+    }
+
+    .schedule-shell .schedule-toolbar .zoom-controls {
+        min-width: 0;
+        justify-self: start;
+    }
+
+    .workout-library-card-actions :is(.secondary-button, .library-more-menu > summary) {
+        min-height: 40px;
+    }
+
+    .workout-editor-fields > :is(.editor-title-field, .editor-sport-field, .editor-day-field, .editor-route-field, .editor-pacer-field, .editor-series-start, .editor-series-end) {
+        grid-column: 1 / -1;
+    }
+}
+
+@media (max-width: 360px) {
+    .calendar-quick-create .quick-create-time-row,
+    .workout-editor-fields {
+        grid-template-columns: minmax(0, 1fr);
+    }
+}

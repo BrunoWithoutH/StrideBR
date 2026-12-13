@@ -71,6 +71,7 @@ document.addEventListener('DOMContentLoaded', () => {
         ? window.StrideBRUI.confirm(message, options)
         : Promise.resolve(window.confirm(message))
     const pageParams = new URLSearchParams(window.location.search);
+    const workoutSessionsEnabled = document.body.dataset.workoutSessionsEnabled !== '0';
     const requestedView = pageParams.get('view');
     const storedView = localStorage.getItem('stridebr.schedule.view') || 'week';
     const allowedViews = ['week', 'month', 'agenda'];
@@ -244,11 +245,13 @@ document.addEventListener('DOMContentLoaded', () => {
 
     const views = document.querySelectorAll('[data-calendar-view]');
     const viewButtons = document.querySelectorAll('[data-view]');
-    const activateView = (name, updateUrl = true, historyMode = 'replace') => {
+    const activateView = (name, updateUrl = true, historyMode = 'replace', remember = true) => {
         if (![...views].some(view => view.dataset.calendarView === name)) name = 'week';
         currentView = name;
-        localStorage.setItem('stridebr.schedule.view', name);
-        document.cookie = `stridebr_schedule_view=${encodeURIComponent(name)}; path=/; max-age=31536000; samesite=lax`;
+        if (remember) {
+            localStorage.setItem('stridebr.schedule.view', name);
+            document.cookie = `stridebr_schedule_view=${encodeURIComponent(name)}; path=/; max-age=31536000; samesite=lax`;
+        }
         views.forEach(view => {
             view.hidden = view.dataset.calendarView !== name;
         });
@@ -274,7 +277,7 @@ document.addEventListener('DOMContentLoaded', () => {
         activateView(button.dataset.view, true, 'push');
         if (currentView === 'week') requestAnimationFrame(() => positionWeekAtUsefulHour());
     }));
-    if (views.length) activateView(currentView, false);
+    if (views.length) activateView(currentView, false, 'replace', !pageParams.has('scheduled_workout'));
 
     const calendar = document.querySelector('[data-calendar-scroll]');
     const zoomLabel = document.querySelector('[data-zoom-label]');
@@ -424,6 +427,7 @@ document.addEventListener('DOMContentLoaded', () => {
         editorPacer.closest('[data-pacer-plan-field]')?.classList.toggle('is-unavailable', sport === '' || ![...editorPacer.options].some(option => option.value && !option.disabled));
     };
     const editorReturnTo = editor?.querySelector('[data-editor-return-to]');
+    let editorPlannedDate = '';
     const saveScopeModal = document.querySelector('[data-workout-save-scope]');
     let pendingWorkoutPayload = null;
     let pendingWorkoutSubmit = null;
@@ -473,7 +477,8 @@ document.addEventListener('DOMContentLoaded', () => {
             if (title) title.textContent = [nextItem.codigo, nextItem.titulo || tr('schedule.workout_fallback')].filter(Boolean).join(' · ');
         });
     };
-    let savedWorkout = null;
+    const savedWorkoutId = pageParams.get('scheduled_workout');
+    let savedWorkout = savedWorkoutId ? {id: savedWorkoutId, date: pageParams.get('date') || ''} : null;
     const highlightSavedWorkout = (view, scroll = false) => {
         if (!view || !savedWorkout) return;
         const candidates = [...view.querySelectorAll(`[data-occurrence-workout="${CSS.escape(savedWorkout.id)}"]:not(.is-plan-ghost):not(.is-continuation)`)];
@@ -627,6 +632,7 @@ document.addEventListener('DOMContentLoaded', () => {
             if (parts.length === 3) set('dia_semana', String(new Date(parts[0], parts[1] - 1, parts[2]).getDay()));
         }
         if (editorOccurrenceOriginal) editorOccurrenceOriginal.value = occurrence;
+        editorPlannedDate = plannedDate;
         if (editorReturnTo) editorReturnTo.value = `${location.pathname}${location.search}${location.hash}`;
         editorForm.querySelectorAll('[data-series-only]').forEach(field => { field.hidden = !!occurrence; });
         const nextDay = editorForm.elements.namedItem('termina_dia_seguinte');
@@ -660,7 +666,10 @@ document.addEventListener('DOMContentLoaded', () => {
         if (!saveScopeModal) return;
         saveScopeModal.hidden = true;
         pendingWorkoutPayload = null;
-        if (pendingWorkoutSubmit) pendingWorkoutSubmit.disabled = false;
+        if (pendingWorkoutSubmit) {
+            pendingWorkoutSubmit.disabled = false;
+            pendingWorkoutSubmit.focus();
+        }
         pendingWorkoutSubmit = null;
     };
     const isSingleDayWorkout = item => Boolean(item?.vigencia_inicio && item.vigencia_inicio === item.vigencia_fim);
@@ -714,6 +723,9 @@ document.addEventListener('DOMContentLoaded', () => {
         if (pendingWorkoutSubmit) pendingWorkoutSubmit.disabled = true;
         const occurrence = String(editorOccurrenceOriginal?.value || '');
         if (occurrence && saveScopeModal && !isSingleDayWorkout(editorWorkoutMap.get(id))) {
+            const context = saveScopeModal.querySelector('[data-workout-scope-context]');
+            const date = editorPlannedDate || occurrence;
+            if (context) context.textContent = tr('schedule.scope_for_date', {date: scheduleDateLabel(date)});
             saveScopeModal.hidden = false;
             saveScopeModal.querySelector('[data-workout-scope-choice="this"]')?.focus();
             return;
@@ -742,6 +754,15 @@ document.addEventListener('DOMContentLoaded', () => {
     let previewActivityId = '';
     let previewCompleted = false;
     const previewContents = () => previewHost ? [...previewHost.querySelectorAll('[data-workout-preview-content]')] : [];
+    const syncPreviewStartLabel = () => {
+        if (!previewModal || previewModal.hidden) return;
+        previewHost?.querySelectorAll('[data-start-workout]:not([hidden])').forEach(button => {
+            const ongoing = window.StrideBRWorkout?.matchesOccurrence?.(button.dataset.startWorkout, previewOccurrenceOriginal);
+            button.dataset.startLabel ??= button.textContent;
+            button.textContent = ongoing ? tr('schedule.resume_workout') : button.dataset.startLabel;
+        });
+    };
+    document.addEventListener('stridebr:active-workout-change', syncPreviewStartLabel);
     const shortDate = value => window.StrideBRI18n?.date?.(value, {day:'2-digit', month:'2-digit'}) || value || '';
     const capturePreviewContext = trigger => {
         const source = trigger.closest('[data-occurrence-workout],[data-planned-date],[data-completed]') || trigger;
@@ -899,7 +920,7 @@ document.addEventListener('DOMContentLoaded', () => {
             : '';
         const capabilities = data.capabilities || data.presentation?.capabilities || {};
         const quickMode = String(capabilities.quick_complete_mode || 'partial');
-        const canStart = capabilities.can_start_session !== false;
+        const canStart = workoutSessionsEnabled && capabilities.can_start_session !== false;
         const canQuick = capabilities.can_quick_complete !== false && Boolean(document.querySelector('[data-quick-register-modal]'));
         const sessionActions = previewMode !== 'performed'
             ? `${canStart ? `<button type="button" class="primary-button" data-start-workout="${escapeHtml(workout.idtreino)}">${escapeHtml(tr('schedule.start_live'))}</button>` : ''}${canQuick ? `<button type="button" class="secondary-button" data-quick-register-workout="${escapeHtml(workout.idtreino)}" data-quick-complete-mode="${escapeHtml(quickMode)}" data-workout-title="${escapeHtml(workout.titulo)}" data-workout-time="${escapeHtml(workout.hora_inicio)}" data-workout-duration="${escapeHtml(workout.duracao_minutos || 60)}">${escapeHtml(quickMode === 'ambiguous' ? tr('schedule.complete_without_details') : tr('schedule.log'))}</button>` : ''}`
@@ -964,6 +985,16 @@ document.addEventListener('DOMContentLoaded', () => {
             if (!previewRequestIsCurrent(request)) return;
             const performed = activeContent.dataset.previewMode === 'performed';
             activeContent.querySelectorAll('[data-quick-register-workout],[data-start-workout]').forEach(action => { action.hidden = performed; });
+            syncPreviewStartLabel();
+            const primaryActions = activeContent.querySelector('.workout-preview-primary-actions');
+            if (performed && previewActivityId && primaryActions) {
+                const result = document.createElement('a');
+                result.className = 'primary-button';
+                result.dataset.previewResult = '';
+                result.href = `/user/atividades.php?view=detail&activity=${encodeURIComponent(previewActivityId)}`;
+                result.textContent = tr('home.view_activity');
+                primaryActions.prepend(result);
+            }
             activeContent.querySelectorAll('[data-preview-move],[data-preview-skip]').forEach(action => { action.hidden = !context.occurrenceOriginal || performed; });
             activeContent.querySelectorAll('[data-preview-adjust-history]').forEach(action => { action.hidden = !performed || !previewActivityId; });
             activeContent.querySelectorAll('[data-return-current]').forEach(input => { input.value = `${location.pathname}${location.search}${location.hash}`; });
@@ -1281,6 +1312,10 @@ document.addEventListener('DOMContentLoaded', () => {
         button.disabled = true;
         try {
             closePreview();
+            if (window.StrideBRWorkout.matchesOccurrence?.(id, previewOccurrenceOriginal)) {
+                window.StrideBRWorkout.open();
+                return;
+            }
             await window.StrideBRWorkout.start(id, {
                 data_ocorrencia_origem: previewOccurrenceOriginal || '',
                 data_ocorrencia_planejada: previewPlannedDate || previewWorkoutDate || '',
@@ -1426,9 +1461,19 @@ document.addEventListener('DOMContentLoaded', () => {
     const quickSubmit = quickForm?.querySelector('[data-quick-submit]');
     const quickTitle = quickModal?.querySelector('[data-quick-title]');
     const quickEyebrow = quickModal?.querySelector('[data-quick-eyebrow]');
+    const quickHelp = quickModal?.querySelector('[data-quick-help]');
+    const quickSelectedWorkout = quickForm?.querySelector('[data-quick-selected-workout]');
+    const quickDetails = quickForm?.querySelector('[data-quick-details]');
+    const quickConfirmation = document.querySelector('[data-quick-confirmation]');
+    const quickConfirmationDetails = quickConfirmation?.querySelector('[data-quick-confirmation-details]');
+    const quickViewPlan = quickConfirmation?.querySelector('[data-quick-view-plan]');
+    const scheduleDateLabel = date => new Intl.DateTimeFormat(localeTag(), {dateStyle: 'long', timeZone: 'UTC'}).format(new Date(date + 'T00:00:00Z'));
     const quickDraftKey = 'stridebr.schedule.quickDraft';
     let quickAnchor = null;
     let quickDraft = null;
+    let quickReturnFocus = null;
+    let quickSaving = false;
+    let quickSubmissionKey = '';
 
     if (quickModal && quickModal.parentElement !== document.body) document.body.appendChild(quickModal);
 
@@ -1465,6 +1510,8 @@ document.addEventListener('DOMContentLoaded', () => {
         const previousExercises = Array.isArray(quickDraft?.exercises) ? quickDraft.exercises : [];
         quickDraft = {
             mode: quickMode?.value || 'schedule',
+            savedEntry: Boolean(quickDraft?.savedEntry),
+            fixedSource: Boolean(quickDraft?.fixedSource),
             scheduleId: quickSchedule?.value || monthShell?.dataset.scheduleId || '',
             sourceModel: quickSource?.value || '',
             title: quickTitleInput?.value || '',
@@ -1495,6 +1542,34 @@ document.addEventListener('DOMContentLoaded', () => {
         if (quickEyebrow) quickEyebrow.textContent = isLibrary ? tr('schedule.my_workouts') : tr('schedule.new_workout');
         if (quickSubmit) quickSubmit.textContent = isLibrary ? tr('schedule.save_my_workouts') : tr('schedule.save_workout');
     };
+    const syncQuickIntent = () => {
+        const savedEntry = Boolean(quickDraft?.savedEntry);
+        const option = quickSource?.value ? quickOption(quickSource.value) : null;
+        if (quickMode?.value === 'library') return;
+        if (quickSourceRow) quickSourceRow.hidden = savedEntry && quickDraft.fixedSource && Boolean(option);
+        if (quickSelectedWorkout) {
+            quickSelectedWorkout.hidden = !savedEntry || !option;
+            quickSelectedWorkout.textContent = option?.dataset.title || '';
+        }
+        const blankCard = quickSourceCards?.querySelector('[data-quick-blank-source]');
+        if (blankCard) blankCard.hidden = savedEntry;
+        const titleField = quickTitleInput?.closest('label');
+        if (titleField) titleField.hidden = savedEntry;
+        if (quickTitleInput) quickTitleInput.required = !savedEntry;
+        if (quickDetails) quickDetails.hidden = savedEntry;
+        if (quickEditExercises) {
+            quickEditExercises.hidden = savedEntry;
+            quickEditExercises.textContent = tr(option ? 'schedule.edit_saved_exercises' : 'schedule.add_exercises');
+        }
+        if (quickSubmit) {
+            quickSubmit.textContent = tr(savedEntry ? 'library.schedule_workout' : 'schedule.workout_schedule_action');
+            quickSubmit.disabled = quickSaving || (savedEntry && !option);
+        }
+        if (quickTitle && savedEntry) quickTitle.textContent = tr('library.schedule_saved_workout');
+        if (quickEyebrow && savedEntry) quickEyebrow.textContent = tr('nav.library');
+        if (quickHelp) quickHelp.textContent = tr(savedEntry ? 'schedule.choose_when_where' : 'schedule.new_workout_help');
+        if (quickSaveLibraryRow && savedEntry) quickSaveLibraryRow.hidden = true;
+    };
     const applyQuickSource = (value, fill = true) => {
         if (quickSource && quickSource.value !== value) quickSource.value = value;
         const option = value ? quickOption(value) : null;
@@ -1518,6 +1593,7 @@ document.addEventListener('DOMContentLoaded', () => {
             card.setAttribute('aria-pressed', (card.dataset.quickSourceCard || '') === (value || '') ? 'true' : 'false');
         });
         updateQuickExerciseSummary();
+        syncQuickIntent();
     };
     const hydrateQuickForm = draft => {
         if (!quickForm || !draft) return;
@@ -1553,6 +1629,7 @@ document.addEventListener('DOMContentLoaded', () => {
         });
         if (quickError) quickError.hidden = true;
         updateQuickExerciseSummary();
+        syncQuickIntent();
     };
     const positionQuickPopover = anchor => {
         if (!quickPopover) return;
@@ -1561,8 +1638,14 @@ document.addEventListener('DOMContentLoaded', () => {
         quickPopover.style.right = '';
         quickPopover.style.transform = '';
         quickPopover.style.maxHeight = '';
-        if (window.innerWidth <= 760) return;
         const viewport = window.visualViewport;
+        if (window.innerWidth <= 760) {
+            const visibleHeight = viewport?.height || window.innerHeight;
+            const bottomInset = Math.max(0, window.innerHeight - visibleHeight - (viewport?.offsetTop || 0));
+            quickPopover.style.setProperty('--quick-viewport-height', `${visibleHeight}px`);
+            quickPopover.style.setProperty('--quick-viewport-bottom', `${bottomInset}px`);
+            return;
+        }
         const viewportLeft = viewport?.offsetLeft || 0;
         const viewportTop = viewport?.offsetTop || 0;
         const viewportWidth = viewport?.width || window.innerWidth;
@@ -1590,15 +1673,19 @@ document.addEventListener('DOMContentLoaded', () => {
         quickPopover.style.top = `${top}px`;
         quickPopover.style.transform = 'none';
     };
-    const openQuickCreate = ({mode='schedule', date='', sourceModel='', anchor=null, restore=false}={}) => {
+    const openQuickCreate = ({mode='schedule', date='', sourceModel='', savedEntry=false, anchor=null, restore=false}={}) => {
         if (!quickModal || !quickForm) return;
         quickAnchor = anchor;
+        quickReturnFocus = anchor || document.querySelector('[data-new-workout]');
+        quickSubmissionKey = '';
         let draft = restore ? readQuickDraft() : null;
         if (!draft) {
             draft = {
                 mode,
                 scheduleId: monthShell?.dataset.scheduleId || quickSchedule?.value || '',
                 sourceModel,
+                savedEntry,
+                fixedSource: savedEntry && Boolean(quickOption(sourceModel)?.value),
                 title: '', code: '', focus: '', description: '',
                 date: date || localDate(), start: '18:00', end: '19:00', nextDay: false,
                 repeat: 'once', until: '', saveLibrary: false, exercises: [], routeId: '',
@@ -1610,23 +1697,34 @@ document.addEventListener('DOMContentLoaded', () => {
             draft.sourceModel = sourceModel || '';
         }
         hydrateQuickForm(draft);
-        if (sourceModel) applyQuickSource(sourceModel, true);
-        writeQuickDraft(collectQuickState());
+        if (sourceModel && quickOption(sourceModel)) applyQuickSource(sourceModel, true);
+        if (sourceModel && !quickOption(sourceModel) && quickError) {
+            quickError.textContent = tr('schedule.saved_workout_not_found');
+            quickError.hidden = false;
+        }
+        collectQuickState();
         quickModal.hidden = false;
         document.documentElement.classList.add('calendar-quick-open');
         requestAnimationFrame(() => {
             positionQuickPopover(anchor);
-            quickTitleInput?.focus();
+            const focus = quickDraft?.savedEntry
+                ? (quickSource.value ? quickSchedule : quickSourceCards?.querySelector('[data-quick-source-card]:not([hidden])'))
+                : quickTitleInput;
+            (focus || quickPopover?.querySelector('[data-close-quick-create]'))?.focus();
         });
     };
-    const closeQuickCreate = (clear=false) => {
+    const closeQuickCreate = (clear=false, focusTarget=quickReturnFocus) => {
         if (!quickModal) return;
         quickModal.hidden = true;
         document.documentElement.classList.remove('calendar-quick-open');
         quickAnchor = null;
         if (clear) clearQuickDraft();
+        if (focusTarget?.isConnected) focusTarget.focus({preventScroll: true});
+        quickReturnFocus = null;
     };
-    quickModal?.querySelectorAll('[data-close-quick-create]').forEach(button => button.addEventListener('click', () => closeQuickCreate(true)));
+    quickModal?.querySelectorAll('[data-close-quick-create]').forEach(button => button.addEventListener('click', () => {
+        if (!quickSaving) closeQuickCreate(true);
+    }));
     window.addEventListener('resize', () => {
         if (quickModal && !quickModal.hidden) positionQuickPopover(quickAnchor);
     });
@@ -1637,7 +1735,18 @@ document.addEventListener('DOMContentLoaded', () => {
         if (quickModal && !quickModal.hidden) positionQuickPopover(quickAnchor);
     });
     document.addEventListener('keydown', event => {
-        if (event.key === 'Escape' && quickModal && !quickModal.hidden) closeQuickCreate(true);
+        if (!quickPopover || quickModal.hidden || event.defaultPrevented) return;
+        if (event.key === 'Escape' && !quickSaving && !quickPopover.querySelector('[data-time24-menu]:not([hidden])')) closeQuickCreate(true);
+        if (event.key !== 'Tab') return;
+        const focusable = [...quickPopover.querySelectorAll('button, input, select, textarea, summary, a[href], [tabindex]')]
+            .filter(element => element.tabIndex >= 0 && !element.matches(':disabled') && element.getClientRects().length);
+        if (!focusable.length) return;
+        const first = focusable[0];
+        const last = focusable.at(-1);
+        if (!quickPopover.contains(document.activeElement) || document.activeElement === (event.shiftKey ? first : last)) {
+            event.preventDefault();
+            (event.shiftKey ? last : first).focus();
+        }
     });
     quickForm?.addEventListener('input', () => writeQuickDraft(collectQuickState()));
     const syncQuickRoute = () => {
@@ -1663,8 +1772,9 @@ document.addEventListener('DOMContentLoaded', () => {
         const card = event.target.closest('[data-quick-source-card]');
         if (!card) return;
         applyQuickSource(card.dataset.quickSourceCard || '', true);
-        writeQuickDraft(collectQuickState());
-        quickTitleInput?.focus();
+        if (quickError) quickError.hidden = true;
+        collectQuickState();
+        (quickDraft?.savedEntry ? quickDate : quickTitleInput)?.focus();
     });
     quickEditExercises?.addEventListener('click', () => {
         const state = collectQuickState();
@@ -1706,14 +1816,18 @@ document.addEventListener('DOMContentLoaded', () => {
     };
     quickForm?.addEventListener('submit', async event => {
         event.preventDefault();
+        if (quickSaving || quickSubmit?.disabled) return;
         const state = collectQuickState();
         if (quickError) quickError.hidden = true;
+        quickSaving = true;
         if (quickSubmit) quickSubmit.disabled = true;
         const payload = new URLSearchParams();
         payload.set('csrf_token', csrfToken);
-        const submissionBytes = new Uint8Array(16);
-        crypto.getRandomValues(submissionBytes);
-        payload.set('_idempotency_key', Array.from(submissionBytes, byte => byte.toString(16).padStart(2, '0')).join(''));
+        if (!quickSubmissionKey) {
+            const submissionBytes = crypto.getRandomValues(new Uint8Array(16));
+            quickSubmissionKey = Array.from(submissionBytes, byte => byte.toString(16).padStart(2, '0')).join('');
+        }
+        payload.set('_idempotency_key', quickSubmissionKey);
         payload.set('action', state.mode === 'library' ? 'create_library' : 'create_schedule');
         payload.set('titulo', state.title.trim());
         payload.set('codigo', state.code.trim());
@@ -1733,6 +1847,7 @@ document.addEventListener('DOMContentLoaded', () => {
             if (state.nextDay) payload.set('termina_dia_seguinte', '1');
             if (state.saveLibrary && !state.sourceModel) payload.set('salvar_biblioteca', '1');
         }
+        const scheduleName = quickSchedule?.selectedOptions[0]?.textContent || '';
         try {
             const response = await (window.StrideBRNet?.fetch || fetch)('/api/cronograma-quick-create.php', {
                 method: 'POST',
@@ -1740,22 +1855,43 @@ document.addEventListener('DOMContentLoaded', () => {
                 body: payload,
             }, 15000);
             const data = await response.json();
-            if (!response.ok || !data.ok) throw new Error(data.error || tr('schedule.save_error'));
+            if (!response.ok || !data.ok) {
+                if (response.status === 400) {
+                    quickSubmissionKey = '';
+                    throw new Error(data.error || tr('schedule.save_error'));
+                }
+                throw new Error(tr('schedule.check_before_retry'));
+            }
             if (state.mode === 'library') {
                 addLibraryOption(data.modelo);
                 closeQuickCreate(true);
             } else {
-                closeQuickCreate(true);
-                await refreshAfterWorkoutSave(data.idtreino, state.date);
-                showScheduleToast(tr('schedule.workout_added'));
+                if (quickConfirmation && quickConfirmationDetails && quickViewPlan) {
+                    const params = new URLSearchParams({
+                        id: state.scheduleId, view: 'month', month: state.date.slice(0, 7),
+                        date: state.date, scheduled_workout: data.idtreino,
+                    });
+                    quickViewPlan.href = `/user/cronogramatreinos.php?${params}`;
+                    quickConfirmation.hidden = false;
+                    quickConfirmationDetails.textContent = tr('schedule.scheduled_details', {
+                        workout: state.title.trim(), schedule: scheduleName.trim(), date: scheduleDateLabel(state.date), time: state.start,
+                    });
+                }
+                closeQuickCreate(true, quickViewPlan);
+                quickConfirmation?.scrollIntoView({block:'nearest'});
+                if (state.scheduleId === monthShell?.dataset.scheduleId) {
+                    refreshAfterWorkoutSave(data.idtreino, state.date).catch(() => uiNotify(tr('schedule.update_error')));
+                }
             }
         } catch (error) {
             if (quickError) {
-                quickError.textContent = error?.message || tr('schedule.save_error');
+                quickError.textContent = quickSubmissionKey ? tr('schedule.check_before_retry') : error.message;
                 quickError.hidden = false;
             }
         } finally {
+            quickSaving = false;
             if (quickSubmit) quickSubmit.disabled = false;
+            if (!quickModal.hidden) syncQuickIntent();
         }
     });
     if (pageParams.get('resume_quick') === '1' && readQuickDraft()) {
@@ -1765,13 +1901,23 @@ document.addEventListener('DOMContentLoaded', () => {
         openQuickCreate({restore:true});
     }
     const requestedCreate = pageParams.get('new');
-    if (requestedCreate === 'workout') {
+    if (requestedCreate === 'workout' || requestedCreate === 'saved-workout') {
         const requestedRoute = pageParams.get('route') || '';
+        const requestedDate = pageParams.get('date') || '';
+        const requestedModel = pageParams.get('model') || '';
+        if (!quickModal) showCreateMode('blank');
         const url = new URL(window.location.href);
         url.searchParams.delete('new');
         url.searchParams.delete('route');
-        history.replaceState({}, '', `${url.pathname}${url.search}${url.hash}`);
-        openQuickCreate({mode:'schedule', date:localDate()});
+        url.searchParams.delete('model');
+        if (quickModal) {
+            history.replaceState({}, '', `${url.pathname}${url.search}${url.hash}`);
+            openQuickCreate({
+                date: /^\d{4}-\d{2}-\d{2}$/.test(requestedDate) ? requestedDate : localDate(),
+                sourceModel: requestedModel,
+                savedEntry: requestedCreate === 'saved-workout',
+            });
+        }
         if (requestedRoute && quickRoute) {
             quickRoute.value=requestedRoute;
             const selected=quickRoute.selectedOptions[0];
@@ -1830,7 +1976,7 @@ document.addEventListener('DOMContentLoaded', () => {
         const kind = item.origem === 'treinador' ? tr('schedule.prescription') : tr('schedule.scheduled');
         const completed = item.status === 'concluido';
         const status = completed ? tr('schedule.month_completed') : kind;
-        const action = item.status === 'publicado' ? `<button type="button" class="schedule-month-event-action" data-start-scheduled-workout="${escapeHtml(item.idagendamento)}">${escapeHtml(tr('schedule.month_start'))}</button>` : '';
+        const action = workoutSessionsEnabled && item.status === 'publicado' ? `<button type="button" class="schedule-month-event-action" data-start-scheduled-workout="${escapeHtml(item.idagendamento)}">${escapeHtml(tr('schedule.month_start'))}</button>` : '';
         return `<article class="monthly-event is-scheduled schedule-month-static${item.origem === 'treinador' ? ' is-trainer' : ''}${completed ? ' is-completed' : ''}"><span class="schedule-month-event-meta">${completed ? '✓ ' : ''}${escapeHtml(time)}</span><strong><span class="schedule-month-event-title">${escapeHtml(item.titulo)}</span></strong><small class="schedule-month-event-status">${escapeHtml(status)}</small>${action}</article>`;
     };
     const occurrenceMarkup = item => {
@@ -2055,7 +2201,7 @@ document.addEventListener('DOMContentLoaded', () => {
         const completed = item.status === 'concluido';
         const kind = item.origem === 'treinador' ? tr('schedule.prescription') : tr('schedule.scheduled');
         const status = completed ? tr('schedule.month_completed') : kind;
-        const action = item.status === 'publicado' ? `<button type="button" class="schedule-agenda-start" data-start-scheduled-workout="${escapeHtml(item.idagendamento)}">${escapeHtml(tr('schedule.month_start'))}</button>` : '';
+        const action = workoutSessionsEnabled && item.status === 'publicado' ? `<button type="button" class="schedule-agenda-start" data-start-scheduled-workout="${escapeHtml(item.idagendamento)}">${escapeHtml(tr('schedule.month_start'))}</button>` : '';
         return `<article class="schedule-agenda-occurrence is-scheduled${item.origem === 'treinador' ? ' is-trainer' : ''}${completed ? ' is-complete' : ''}"><div class="schedule-agenda-occurrence-main is-static"><time>${escapeHtml(item.hora_inicio || '—')}</time><span><strong>${escapeHtml(item.titulo)}</strong><small>${escapeHtml(status)}${item.criador_nome ? ` · ${escapeHtml(item.criador_nome)}` : ''}</small></span></div>${action}</article>`;
     };
     const agendaCombinedByDate = () => {
@@ -2251,6 +2397,11 @@ document.addEventListener('DOMContentLoaded', () => {
         if (timeInput) { timeInput.value = payload.time || '18:00'; window.StrideBRTime24?.set?.(timeInput, timeInput.value); }
         const title = occurrenceModal.querySelector('[data-occurrence-title]');
         if (title) title.textContent = payload.title ? tr('schedule.reschedule_named', {name: payload.title}) : tr('schedule.reschedule_short');
+        const context = occurrenceModal.querySelector('[data-occurrence-date-context]');
+        if (context) {
+            const date = payload.date || payload.original;
+            context.textContent = date ? tr('schedule.reschedule_current_date', {date: scheduleDateLabel(date)}) : '';
+        }
         occurrenceForm.querySelector('input[name="scope"][value="this"]').checked = true;
         const item = editorWorkoutMap.get(payload.id || '');
         occurrenceForm.querySelector('.occurrence-scope').hidden = isSingleDayWorkout(item);

@@ -26,7 +26,7 @@ O [Layout Standard V1](LAYOUT_STANDARD_V1.md) estabelece o alinhamento de cabeç
 
 ## Rodada 2 · Training Planning & Workout Creation
 
-**PLANEJADO.** Cronogramas e Agenda, criação de treino, adição a cronograma, Biblioteca e reutilização, Workout Builder e modais de criação e edição. Avaliar a hierarquia dos controles, a densidade do calendário e as visões Semana, Mês e Lista. Tornar claros planejado × realizado, recorrência, reagendamento e conclusão.
+**IMPLEMENTADO.** A Rodada 2 reorganiza Cronogramas e o editor, liga treinos salvos da Biblioteca ao planejamento e torna explícitos o escopo de recorrência e a continuidade da execução. O [relatório da rodada](UX_TRAINING_ROUND2_REPORT.md) registra a validação e as pendências. Avaliar a hierarquia dos controles, a densidade do calendário e as visões Semana, Mês e Lista. Tornar claros planejado × realizado, recorrência, reagendamento e conclusão.
 
 Primeiro comparar criar para amanhã com criar para reutilizar. Depois reduzir decisões no uso de treino salvo, revisar a confirmação da data e do cronograma e distinguir o plano de uma ocorrência executada. Preservar o modelo canônico de treinos, as prescrições e os estados existentes.
 

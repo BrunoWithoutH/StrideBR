@@ -6572,3 +6572,25 @@ html.is-standalone .pwa-install-hint-shell,html.ui-modal-scroll-locked .pwa-inst
     background: var(--ui-surface-hover);
     box-shadow: inset 3px 0 var(--ui-accent);
 }
+
+.monthly-day-add {
+    min-block-size: 28px;
+    min-inline-size: 28px;
+    margin-inline-start: auto;
+    border: 0;
+    border-radius: var(--radius-control);
+    background: transparent;
+    color: var(--ui-accent);
+    font: inherit;
+    cursor: pointer;
+}
+
+.monthly-day-add:is(:hover, :focus-visible) {
+    background: var(--ui-accent-soft);
+}
+
+.monthly-mobile-start {
+    grid-column: 2;
+    justify-self: start;
+    min-height: 40px;
+}

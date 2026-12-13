@@ -183,7 +183,9 @@
             const methodOut = q(card, '[data-wb-method-output]')
             const summaryOut = q(card, '[data-wb-summary]')
             const nameOut = q(card, '[data-wb-name-output]')
-            if (nameOut) nameOut.textContent = cardName(card)
+            const name = cardName(card)
+            if (nameOut) nameOut.textContent = name
+            q(card, '[data-wb-actions-label]')?.setAttribute('aria-label', t('workout_builder.exercise_actions', {name}, `Actions for ${name}`))
             if (step !== 'exercise') {
                 if (methodOut) methodOut.textContent = t(`workout_builder.step.${step}`, {}, step)
                 const duration = text(q(card, 'input[name$="[duracao]"]')?.value)

@@ -166,6 +166,7 @@ $monthKey = $monthStart->format('Y-m');
 $monthTitle = stridebr_format_month_year($monthStart);
 $savedScheduled = $isSelf ? (string) ($_GET['saved'] ?? '') : '';
 
+$workoutSessionsEnabled = stridebr_feature_enabled($pdo, 'workout_sessions.enabled', false);
 $scheduleFilter = trim((string) ($_GET['cronograma'] ?? ''));
 $schedulesStmt = $pdo->prepare('SELECT idcronograma, nome FROM cronogramas WHERE idusuario = :usuario AND ativo = TRUE ORDER BY data_atualizacao DESC');
 $schedulesStmt->execute([':usuario' => $targetId]);
@@ -265,7 +266,7 @@ $flashes = stridebr_take_flashes();
     <main class="main-content">
         <div class="page-shell monthly-shell layout-frame layout-expanded">
             <div class="layout-standard">
-                <div class="page-heading monthly-heading layout-heading"><div><span class="eyebrow"><?php echo stridebr_e(stridebr_t('agenda.planning')); ?></span><h1 data-monthly-page-title><?php echo $selectedScheduleName !== '' ? stridebr_e($selectedScheduleName) : stridebr_e(stridebr_t('agenda.page_title')); ?></h1><p><?php echo stridebr_e($isSelf ? stridebr_t('agenda.subtitle_self') : stridebr_t('agenda.subtitle_other', ['name' => stridebr_person_name_for_display((string) $targetUser['nome_exibicao'], (string) ($targetUser['username'] ?? ''), stridebr_t('trainer.athlete'), 60)])); ?></p></div></div>
+                <div class="page-heading monthly-heading layout-heading"><div><span class="eyebrow"><?php echo stridebr_e(stridebr_t('agenda.planning')); ?></span><h1 data-monthly-page-title><?php echo stridebr_e(stridebr_t('agenda.page_title')); ?></h1><p><?php echo stridebr_e($isSelf ? stridebr_t('agenda.subtitle_self') : stridebr_t('agenda.subtitle_other', ['name' => stridebr_person_name_for_display((string) $targetUser['nome_exibicao'], (string) ($targetUser['username'] ?? ''), stridebr_t('trainer.athlete'), 60)])); ?></p></div></div>
                 <?php stridebr_planning_navigation(
                     'agenda',
                     schedulesUrl: '/user/cronogramatreinos.php' . (!$isSelf ? '?atleta=' . rawurlencode($targetId) : ''),
@@ -290,7 +291,7 @@ $flashes = stridebr_take_flashes();
                 <form method="GET" class="monthly-filter">
                     <?php if (!$isSelf): ?><input type="hidden" name="atleta" value="<?php echo stridebr_e($targetId); ?>"><?php endif; ?>
                     <input type="hidden" name="month" value="<?php echo stridebr_e($monthKey); ?>">
-                    <label><span><?php echo stridebr_e(stridebr_t('nav.schedule')); ?></span><select name="cronograma"><option value=""><?php echo stridebr_e(stridebr_t('agenda.all')); ?></option><?php foreach ($schedules as $schedule): ?><option value="<?php echo stridebr_e($schedule['idcronograma']); ?>"<?php echo $scheduleFilter === $schedule['idcronograma'] ? ' selected' : ''; ?>><?php echo stridebr_e($schedule['nome']); ?></option><?php endforeach; ?></select></label>
+                    <label><span><?php echo stridebr_e(stridebr_t('agenda.filter_schedule')); ?></span><select name="cronograma"><option value=""><?php echo stridebr_e(stridebr_t('agenda.all_schedules')); ?></option><?php foreach ($schedules as $schedule): ?><option value="<?php echo stridebr_e($schedule['idcronograma']); ?>"<?php echo $scheduleFilter === $schedule['idcronograma'] ? ' selected' : ''; ?>><?php echo stridebr_e($schedule['nome']); ?></option><?php endforeach; ?></select></label>
                 </form>
 <?php if ($isSelf): ?>
                     <details class="monthly-add monthly-add-toolbar" data-monthly-add>
@@ -338,7 +339,9 @@ $flashes = stridebr_take_flashes();
                     $dayInstitutional = $institutionalByDate[$dateKey] ?? [];
                     ?>
                     <article class="monthly-day<?php echo $dateKey === $today ? ' is-today' : ''; ?>">
-                        <header><strong><?php echo $day; ?></strong><?php if ($dateKey === $today): ?><span><?php echo stridebr_e(stridebr_t('common.today')); ?></span><?php endif; ?></header>
+                        <header><strong><?php echo $day; ?></strong><?php if ($dateKey === $today): ?><span><?php echo stridebr_e(stridebr_t('common.today')); ?></span><?php endif; ?>
+                            <?php if ($isSelf): ?><button type="button" class="monthly-day-add" data-monthly-add-date="<?php echo stridebr_e($dateKey); ?>" aria-label="<?php echo stridebr_e(stridebr_t('agenda.add_on_date', ['date' => stridebr_format_date_short($dateKey)])); ?>">+</button><?php endif; ?>
+                        </header>
                         <div class="monthly-events">
                             <?php foreach ($dayScheduled as $item): ?>
                                 <?php $scheduledDone = (string) ($item['status'] ?? '') === 'concluido'; ?>
@@ -346,7 +349,7 @@ $flashes = stridebr_take_flashes();
                                     <div class="monthly-event-kicker"><span><?php echo $scheduledDone ? '✓ ' : ''; ?><?php echo $item['hora_inicio'] ? stridebr_e(substr((string) $item['hora_inicio'], 0, 5)) : stridebr_e(stridebr_t('schedule.by_date')); ?></span><em><?php echo stridebr_e($item['origem'] === 'treinador' ? stridebr_t('agenda.trainer') : stridebr_t('agenda.specific')); ?></em></div>
                                     <strong><?php echo stridebr_e($item['titulo']); ?></strong>
                                     <?php if ($canViewActivityFacts): ?><small><?php echo stridebr_e(stridebr_t('planning.status.' . planejamentoEstado($item))); ?></small><?php endif; ?>
-                                    <?php if ($isSelf && $item['status'] === 'publicado'): ?><details class="monthly-event-more"><summary aria-label="<?php echo stridebr_e(stridebr_t('schedule.more_actions')); ?>">•••</summary><div class="monthly-event-more-menu"><button type="button" data-start-scheduled-workout="<?php echo stridebr_e($item['idagendamento']); ?>"><?php echo stridebr_e(stridebr_t('agenda.start')); ?></button><form method="POST" data-confirm="<?php echo stridebr_e(stridebr_t('agenda.cancel_confirm')); ?>"><?php echo stridebr_csrf_field(); ?><input type="hidden" name="action" value="cancel_scheduled"><input type="hidden" name="idagendamento" value="<?php echo stridebr_e($item['idagendamento']); ?>"><input type="hidden" name="month" value="<?php echo stridebr_e($monthKey); ?>"><button type="submit"><?php echo stridebr_e(stridebr_t('common.cancel')); ?></button></form></div></details><?php endif; ?>
+                                    <?php if ($isSelf && $item['status'] === 'publicado'): ?><details class="monthly-event-more"><summary aria-label="<?php echo stridebr_e(stridebr_t('schedule.more_actions')); ?>">•••</summary><div class="monthly-event-more-menu"><?php if ($workoutSessionsEnabled): ?><button type="button" data-start-scheduled-workout="<?php echo stridebr_e($item['idagendamento']); ?>"><?php echo stridebr_e(stridebr_t('agenda.start')); ?></button><?php endif; ?><form method="POST" data-confirm="<?php echo stridebr_e(stridebr_t('agenda.cancel_confirm')); ?>"><?php echo stridebr_csrf_field(); ?><input type="hidden" name="action" value="cancel_scheduled"><input type="hidden" name="idagendamento" value="<?php echo stridebr_e($item['idagendamento']); ?>"><input type="hidden" name="month" value="<?php echo stridebr_e($monthKey); ?>"><button type="submit"><?php echo stridebr_e(stridebr_t('common.cancel')); ?></button></form></div></details><?php endif; ?>
                                 </div>
                             <?php endforeach; ?>
                             <?php foreach ($dayInstitutional as $item): ?>
@@ -398,14 +401,17 @@ $flashes = stridebr_take_flashes();
                                 <div class="monthly-mobile-event is-scheduled<?php echo $savedScheduled === (string) $item['idagendamento'] ? ' is-recently-saved' : ''; ?><?php echo $item['origem'] === 'treinador' ? ' is-trainer' : ''; ?><?php echo (string) ($item['status'] ?? '') === 'concluido' ? ' is-completed' : ''; ?>">
                                     <span><?php echo $item['hora_inicio'] ? stridebr_e(substr((string) $item['hora_inicio'], 0, 5)) : stridebr_e(stridebr_t('schedule.by_date')); ?></span>
                                     <strong><?php echo stridebr_e((string) $item['titulo']); ?></strong>
-                                    <small><?php echo stridebr_e($item['origem'] === 'treinador' ? stridebr_t('agenda.trainer') : stridebr_t('agenda.specific')); ?></small>
+                                    <small><?php echo stridebr_e($item['origem'] === 'treinador' ? stridebr_t('agenda.trainer') : stridebr_t('agenda.specific')); ?><?php if ($canViewActivityFacts): ?> · <?php echo stridebr_e(stridebr_t('planning.status.' . planejamentoEstado($item))); ?><?php endif; ?></small>
+                                    <?php if ($isSelf && $item['status'] === 'publicado' && $workoutSessionsEnabled): ?>
+                                        <button type="button" class="secondary-button monthly-mobile-start" data-start-scheduled-workout="<?php echo stridebr_e($item['idagendamento']); ?>"><?php echo stridebr_e(stridebr_t('agenda.start')); ?></button>
+                                    <?php endif; ?>
                                 </div>
                             <?php endforeach; ?>
                             <?php foreach ($mobileInstitutional as $item): ?>
                                 <a class="monthly-mobile-event is-institutional" href="/user/treino-institucional.php?id=<?php echo rawurlencode((string) $item['training_ref']); ?>"><span><?php echo stridebr_e((string) ($item['time'] ?? '')); ?></span><strong><?php echo stridebr_e((string) $item['title']); ?></strong><small><?php echo stridebr_e(stridebr_t('teams.institutional')); ?></small></a>
                             <?php endforeach; ?>
                             <?php foreach ($mobileRecurring as $workout): ?>
-                                <a class="monthly-mobile-event is-recurring<?php echo !empty($workout['concluido']) ? ' is-completed' : ''; ?>" href="/user/cronogramatreinos.php?id=<?php echo rawurlencode((string) $workout['idcronograma']); ?>&amp;treino=<?php echo rawurlencode((string) $workout['idtreino']); ?>"><span><?php echo stridebr_e(substr((string) $workout['hora_inicio'], 0, 5)); ?></span><strong><?php echo !empty($workout['codigo']) ? stridebr_e((string) $workout['codigo']) . ' · ' : ''; ?><?php echo stridebr_e((string) $workout['titulo']); ?></strong><small><?php echo $canViewActivityFacts ? stridebr_e(stridebr_t('planning.status.' . planejamentoEstado($workout))) : stridebr_e((string) $workout['cronograma_nome']); ?></small></a>
+                                <a class="monthly-mobile-event is-recurring<?php echo !empty($workout['concluido']) ? ' is-completed' : ''; ?>" href="/user/cronogramatreinos.php?id=<?php echo rawurlencode((string) $workout['idcronograma']); ?>&amp;treino=<?php echo rawurlencode((string) $workout['idtreino']); ?>"><span><?php echo stridebr_e(substr((string) $workout['hora_inicio'], 0, 5)); ?></span><strong><?php echo !empty($workout['codigo']) ? stridebr_e((string) $workout['codigo']) . ' · ' : ''; ?><?php echo stridebr_e((string) $workout['titulo']); ?></strong><small><?php echo stridebr_e((string) $workout['cronograma_nome']); ?><?php if ($canViewActivityFacts): ?> · <?php echo stridebr_e(stridebr_t('planning.status.' . planejamentoEstado($workout))); ?><?php endif; ?></small></a>
                             <?php endforeach; ?>
                             <?php if ($mobileRecurring === [] && $mobileScheduled === [] && $mobileInstitutional === []): ?><span class="monthly-mobile-empty">—</span><?php endif; ?>
                         </div>
