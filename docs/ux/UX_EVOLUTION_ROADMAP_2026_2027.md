@@ -34,7 +34,11 @@ Primeiro comparar criar para amanhã com criar para reutilizar. Depois reduzir d
 
 **IMPLEMENTADO.** Cadastro e edição seguem a mesma hierarquia por modalidade. O recibo abre o detalhe da atividade, o Histórico mostra filtros ativos e a prévia usa a origem do registro. O detalhe liga resultado e data planejada ao cronograma próprio. O GPS informa aquisição, gravação, pausa e conectividade e mantém a distância da revisão em PT-BR. Importação e compartilhamento receberam orientações próximas às decisões.
 
-O [relatório da rodada](UX_ACTIVITIES_ROUND3_REPORT.md) registra os percursos, o fechamento de contraste da Rodada 2, os pares de imagens e a validação parcial. As pendências incluem verificação em dispositivo físico, auditoria com leitor de tela, gate Docker e as falhas herdadas do raio CSS e do Perfil na Rodada 1.
+O [relatório da rodada](UX_ACTIVITIES_ROUND3_REPORT.md) registra os percursos, o fechamento de contraste da Rodada 2, os pares de imagens e a validação parcial.
+
+## Fechamento de QA das Rodadas 1–3
+
+O gate estático e a cobertura i18n passaram. As suítes de navegador das três rodadas e do Layout Standard V1 passaram em Chromium. A falha de Perfil vinha da ausência do rewrite de `/u/` no servidor PHP de QA. A integração nativa passou com 42 suítes e 1.671 asserções. A etapa Docker, a densidade móvel que depende de Compose, a validação física e a auditoria com leitor de tela continuam pendentes. As três rodadas mantêm o estado **IMPLEMENTADO**. O [relatório de fechamento](UX_ROUNDS_1_3_CLOSURE_REPORT.md) reúne resultados, evidências e inventário para revisão.
 
 ## Rodada 4 · Home, Library & Progress UX
 

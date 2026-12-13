@@ -1,4 +1,5 @@
 (() => {
+    const t = (key) => window.StrideBRI18n.t(key)
     const key = document.querySelector('[data-donation-pix]')
     const payload = document.querySelector('[data-donation-pix-payload]')
     const status = document.querySelector('#support-project-copy-status')
@@ -16,11 +17,11 @@
             status.textContent = ''
             try {
                 await navigator.clipboard.writeText(value.textContent)
-                button.textContent = status.textContent = 'Copiado'
+                button.textContent = status.textContent = t('common.copied')
             } catch {
                 window.getSelection()?.selectAllChildren(value)
                 button.textContent = label
-                status.textContent = 'Texto selecionado. Copie manualmente.'
+                status.textContent = t('common.copy_selected_manually')
             }
             resetLabel = window.setTimeout(() => { button.textContent = label }, 1600)
         })

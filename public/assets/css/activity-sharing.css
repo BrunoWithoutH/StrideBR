@@ -83,6 +83,12 @@ html.activity-share-open body {
     white-space: nowrap;
 }
 
+.activity-share-review-note {
+    margin: 0;
+    color: var(--ui-text-secondary);
+    font-size: .8rem;
+}
+
 .activity-share-preview-layout {
     display: grid;
     grid-template-rows: minmax(0, 1fr) auto;

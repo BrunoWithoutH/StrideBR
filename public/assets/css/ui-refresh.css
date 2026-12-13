@@ -1462,7 +1462,7 @@ textarea {
     margin-block: 16px;
     padding: clamp(12px, 4vw, 20px);
     border: 1px solid var(--ui-border);
-    border-radius: 12px;
+    border-radius: var(--radius-card);
 }
 
 .static-content .support-project-method h2 {

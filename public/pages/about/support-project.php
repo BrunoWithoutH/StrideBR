@@ -13,6 +13,7 @@ $pixName = $donationsEnabled ? stridebr_donation_pix_name() : '';
 $donationUrl = $donationsEnabled ? stridebr_donation_url() : '';
 
 $pixPayload = stridebr_donation_pix_payload($pixKey);
+$copyLocale = stridebr_html_lang();
 
 ob_start();
 ?>
@@ -26,18 +27,18 @@ ob_start();
         <?php endif; ?>
         <p class="support-project-copy">
             <code data-donation-pix><?php echo stridebr_e($pixKey); ?></code>
-            <button type="button" class="secondary-button" data-copy-donation-pix aria-describedby="support-project-copy-status">Copiar chave</button>
+            <button type="button" class="secondary-button" data-copy-donation-pix lang="<?php echo stridebr_e($copyLocale); ?>" aria-describedby="support-project-copy-status"><?php echo stridebr_e(stridebr_t('support_project.copy_key')); ?></button>
         </p>
         <?php if ($pixPayload !== ''): ?>
             <canvas data-donation-pix-qr hidden role="img" aria-label="QR Code Pix de valor livre"></canvas>
             <h3>Pix Copia e Cola</h3>
             <p class="support-project-copy">
                 <code data-donation-pix-payload><?php echo stridebr_e($pixPayload); ?></code>
-                <button type="button" class="secondary-button" data-copy-donation-pix-payload aria-describedby="support-project-copy-status">Copiar código Pix</button>
+                <button type="button" class="secondary-button" data-copy-donation-pix-payload lang="<?php echo stridebr_e($copyLocale); ?>" aria-describedby="support-project-copy-status"><?php echo stridebr_e(stridebr_t('support_project.copy_pix_code')); ?></button>
             </p>
             <script src="<?php echo stridebr_e(stridebr_asset('/assets/vendor/qrcode-generator.js')); ?>" defer></script>
         <?php endif; ?>
-        <p id="support-project-copy-status" class="visually-hidden" role="status"></p>
+        <p id="support-project-copy-status" class="visually-hidden" lang="<?php echo stridebr_e($copyLocale); ?>" role="status"></p>
         <script src="<?php echo stridebr_e(stridebr_asset('/assets/js/support-project.js')); ?>" defer></script>
     </section>
 <?php endif; ?>

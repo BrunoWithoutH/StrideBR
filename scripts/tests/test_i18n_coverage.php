@@ -140,7 +140,7 @@ $ok(str_contains($runtime, 'data-i18n-legacy'), 'fallback legado exige marcaçã
 $ok(!str_contains($runtime, 'const translations = {') && !str_contains($runtime, 'const map = {'), 'runtime não mantém segundo dicionário de frases');
 
 $header = (string) file_get_contents($root . '/src/layout/header.php');
-$ok(str_contains($header, "stridebr_t('common.open_profile_menu')"), 'aria do perfil usa chave');
+$ok(str_contains($header, "<summary aria-label=\"<?php echo stridebr_e(stridebr_t('nav.account')); ?>\">"), 'aria do menu Minha conta usa a chave localizada da Rodada 1');
 $ok(str_contains($header, "stridebr_t('nav.create')") || str_contains($header, "stridebr_t('common.create')"), 'Criar do header usa chave');
 
 printf("✓ i18n coverage: %d assertions; %d keys/locale\n", $assertions, count($pt));

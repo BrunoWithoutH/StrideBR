@@ -126,3 +126,7 @@ A entrega reaproveita os formulários por modalidade, Activity Detail V3, o comp
 - **Falhas herdadas.** Raio CSS no gate estático, teste de Perfil da Rodada 1 e cobertura i18n da página de apoio. Execução Docker indisponível.
 - **Falhas novas.** Nenhuma confirmada nas verificações concluídas.
 - **Rodadas seguintes.** Home, Biblioteca e Progresso permanecem na Rodada 4. Verificação global de acessibilidade, ergonomia de teclado e pesquisa de compreensão permanecem no trabalho de qualidade visual e acessibilidade. A Rodada 4 permanece planejada.
+
+## Revalidação no fechamento das Rodadas 1–3
+
+O gate estático e a cobertura i18n agora passam. O raio do cartão de Apoio usa o token do design system. Os chips de filtro declaram a geometria prevista para pills, e o estilo da nota de compartilhamento fica na folha do compositor. A suíte da Rodada 3 e a integração nativa passaram novamente, com 42 suítes e 1.671 asserções. Perfil → Preferências também passou com o rewrite de QA. A validação física e a etapa Docker continuam pendentes. Os resultados originais acima ficam como histórico. Consulte o [fechamento de QA](UX_ROUNDS_1_3_CLOSURE_REPORT.md).

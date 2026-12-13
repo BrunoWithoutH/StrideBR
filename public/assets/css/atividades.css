@@ -3851,6 +3851,7 @@ html.activity-detail-expanded,html.activity-detail-expanded body,html.activity-d
 .activity-filter-count {
     border: 1px solid var(--ui-border);
     border-radius: var(--radius-full);
+    corner-shape: round;
     background: var(--ui-accent-soft);
     color: var(--ui-text-strong);
 }
@@ -3874,12 +3875,6 @@ html.activity-detail-expanded,html.activity-detail-expanded body,html.activity-d
     margin-inline-start: .45em;
     padding: 0 .4em;
     font-size: .75em;
-}
-
-.activity-share-review-note {
-    margin: 0;
-    color: var(--ui-text-secondary);
-    font-size: .8rem;
 }
 
 @media (max-width: 720px) {

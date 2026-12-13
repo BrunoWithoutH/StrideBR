@@ -1,4 +1,4 @@
-"""Run on a local app with a disposable database and a fixture passed by path."""
+"""Run on a local app with a disposable database, a fixture, and the /u/ profile rewrite."""
 import json
 import os
 import sys
@@ -147,8 +147,14 @@ def check_mobile(page, fixture):
             expect(trigger).to_be_focused()
             expect(trigger).to_have_attribute('aria-expanded', 'false')
     page.set_viewport_size({'width': 390, 'height': 844})
-    page.locator('.mobile-profile-tab').click()
-    anchor(page.locator('.profile-primary-action'), SETTINGS).click()
+    profile_tab = page.locator('.mobile-profile-tab')
+    profile_path = profile_tab.get_attribute('href')
+    with page.expect_navigation(wait_until='domcontentloaded') as profile:
+        profile_tab.click()
+    assert profile.value.ok and urlsplit(page.url).path == profile_path, 'A aba Conta deve carregar o perfil próprio, inclusive pela rota /u/. Confira o rewrite do servidor de QA.'
+    preferences = anchor(page.locator('.profile-primary-action'), SETTINGS)
+    expect(preferences).to_have_accessible_name('Preferences')
+    preferences.click()
     expect(page.locator('.mobile-profile-tab')).to_have_attribute('aria-current', 'location')
     expect(page.locator('#atividade-privacidade')).to_be_attached()
     anchor(page.locator('.settings-tabs'), SECURITY).click()

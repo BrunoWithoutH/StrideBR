@@ -147,3 +147,7 @@ O roadmap registra **IMPLEMENTADO**. A validação permanece parcial devido às 
 A rodada manteve três destinos de planejamento, os serviços atuais e o Workout Builder canônico. Foram descartados um assistente para perguntar a intenção quando a origem já a indica e um novo objeto para ligar ocorrências e modelos. Ainda cabe validar recuperação de conexão depois de recarregar um formulário com envio inconclusivo.
 
 A Rodada 3 permanece planejada. Registro manual, GPS, importação, filtros, edição e análise do Histórico seguem no escopo dela.
+
+## Revalidação no fechamento das Rodadas 1–3
+
+A regressão de navegador da Rodada 2 e o Layout Standard V1 passaram novamente. O gate estático passou com o raio de Apoio corrigido, e a cobertura i18n passou após localizar a cópia. O percurso de Perfil da Rodada 1 também passou com o rewrite de QA. As falhas isoladas de Progresso/Comparação mantiveram a mesma saída. O [fechamento de QA](UX_ROUNDS_1_3_CLOSURE_REPORT.md) registra os resultados atuais e a etapa Docker pendente. A tabela acima preserva o resultado histórico da entrega.

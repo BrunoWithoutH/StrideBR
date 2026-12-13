@@ -112,3 +112,7 @@ Diff incluindo novos arquivos · 26 arquivos, +637 / −98 linhas. Nenhuma migra
 ## P–R. Continuidade e decisões
 
 [Roadmap permanente](UX_EVOLUTION_ROADMAP_2026_2027.md). A Rodada 2 começa pela distinção entre planejar para uma data e criar para reutilizar, seguida pela transição Biblioteca → cronograma e clareza dos estados planejado e realizado. A arquitetura definitiva da barra, o nome Conta e a duplicidade de Treinador devem ser revistos após o primeiro teste humano. Nenhuma migration nesta rodada.
+
+## Revalidação no fechamento das Rodadas 1–3
+
+A falha registrada posteriormente em Perfil → Preferências ocorreu no PHP embutido sem o rewrite de `/u/`. A mesma versão do Perfil passou quando o ambiente nativo reproduziu a regra do Apache. A suíte atual verifica a rota carregada e o nome acessível de Preferências. As regressões Chromium e o percurso dedicado em desktop e mobile passaram. O [fechamento de QA](UX_ROUNDS_1_3_CLOSURE_REPORT.md) reúne as evidências e pendências.
