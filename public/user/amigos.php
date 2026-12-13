@@ -164,8 +164,8 @@ function friendAvatar(array $user): string {
     <?php if (function_exists('stridebr_ui_boot_script')) echo stridebr_ui_boot_script(); ?><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover"><link rel="stylesheet" href="<?php echo stridebr_e(stridebr_asset('/assets/css/style.css')); ?>"><title><?php echo stridebr_e(stridebr_t('friends.page_title')); ?> | StrideBR</title><link rel="stylesheet" href="<?php echo stridebr_e(stridebr_asset('/assets/css/product-insights.css')); ?>"><link rel="stylesheet" href="<?php echo stridebr_e(stridebr_asset('/assets/css/ui-refresh.css')); ?>">
 </head>
 <body><div class="container-fluid"><?php require dirname(__DIR__, 2) . '/src/layout/header.php'; ?>
-<main class="main-content"><div class="page-shell friends-shell">
-    <div class="page-heading"><h1><?php echo stridebr_e(stridebr_t('friends.page_title')); ?></h1><a class="secondary-button" href="#friend-q"><?php echo stridebr_e(stridebr_t('friends.search_people')); ?></a></div>
+<main class="main-content"><div class="page-shell friends-shell layout-frame layout-standard">
+    <div class="page-heading layout-heading"><h1><?php echo stridebr_e(stridebr_t('friends.page_title')); ?></h1><a class="secondary-button" href="#friend-q"><?php echo stridebr_e(stridebr_t('friends.search_people')); ?></a></div>
     <?php foreach ($flashes as $flash): ?><div class="alert alert-<?php echo stridebr_e($flash['type'] ?? 'info'); ?>"><?php echo stridebr_e($flash['message'] ?? ''); ?></div><?php endforeach; ?>
     <?php foreach ($errors as $error): ?><div class="alert alert-danger"><?php echo stridebr_e($error); ?></div><?php endforeach; ?>
 

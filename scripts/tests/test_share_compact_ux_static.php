@@ -46,8 +46,11 @@ $assert(!str_contains($js, 'shareRoundedRect(context, x, y, tileWidth, tileHeigh
 $assert(str_contains($js, 'const metricLayout = compactMetricLayout(format, metrics.length, side, contentWidth, metricTop, metricRowHeight, compactDefinition)') && str_contains($js, "const metricRows = compactLayoutMode === 'vertical' ? metrics.length : shareMetricRowCount(metrics.length)"), 'compactos devem usar layout vertical em Story/Retrato e grid dinâmico em Quadrado.');
 $assert(str_contains($js, "supportsMap: false") && str_contains($js, "const hidden = candidate.id === 'map' && !mapCompatible") && str_contains($js, 'card.hidden = hidden'), 'fundo de mapa deve desaparecer na composição Compacto.');
 $assert(str_contains($js, "const layoutTop = Math.max(0, (height - layoutHeight) / 2)"), 'Story + Compacto deve centralizar a composição vertical sem esticar o conteúdo.');
-$assert(str_contains($ui, '.workout-library-page { width: min(1260px, calc(100% - 28px)); max-width: none; padding: 24px 0 54px; }'), 'Biblioteca precisa usar o espaçamento vertical padrão do app.');
-$assert(str_contains($ui, '.activities-page { padding-top: 24px; }') && str_contains($ui, '.draft-exercise-page,') && str_contains($ui, '.model-exercise-page { width: min(1220px, calc(100% - 28px));'), 'páginas de trabalho precisam manter topo e gutters consistentes.');
+$assert(str_contains($library, 'workout-library-page layout-frame layout-standard') && str_contains($ui, 'padding: var(--layout-start) 0 var(--layout-end);'), 'Biblioteca precisa usar o espaçamento vertical padrão do app.');
+$assert(str_contains($page, 'activities-page layout-frame layout-standard')
+    && str_contains($read('public/user/exerciciosrascunho.php'), 'draft-exercise-page layout-frame layout-standard')
+    && str_contains($read('public/user/exerciciostreinomodelo.php'), 'model-exercise-page layout-frame layout-standard')
+    && str_contains($ui, '--layout-gutter: var(--space-6);'), 'páginas de trabalho precisam manter topo e gutters consistentes.');
 $assert((str_contains($header, "stridebr_t('nav.progress')") || str_contains($header, '>Progresso</a>')) && !preg_match('/href="\/user\/metas\.php"[^>]*>Metas<\/a>/', $header), 'Metas não deve ser item principal no desktop.');
 $assert((str_contains($footer, "stridebr_t('nav.progress')") || str_contains($footer, '<span>Progresso</span>')) && !str_contains($footer, '<span>Exercícios</span>'), 'mobile principal deve usar Progresso no lugar de Exercícios.');
 $assert(str_contains($header, '/user/biblioteca.php') && !str_contains($footer, '/user/biblioteca.php?tab=treinos') && !str_contains($footer, "stridebr_t('nav.library_exercises')"), 'Biblioteca e Exercícios devem pertencer à área de Treinos, sem voltar ao menu global mobile.');

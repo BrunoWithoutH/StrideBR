@@ -296,9 +296,9 @@ $recentes = array_slice($recentes, 0, 5);
 <body>
 <div class="container-fluid">
     <?php require dirname(__DIR__, 2) . '/src/layout/header.php'; ?>
-    <main class="main-content activities-page" data-activities-page data-csrf-token="<?php echo stridebr_e(stridebr_csrf_token()); ?>">
+    <main class="main-content activities-page layout-frame layout-standard" data-activities-page data-csrf-token="<?php echo stridebr_e(stridebr_csrf_token()); ?>">
         <section class="activities-history-view" data-activities-history-view>
-        <header class="activities-toolbar">
+        <header class="activities-toolbar layout-heading">
             <div class="activities-toolbar-title">
                 <h1><?php echo stridebr_e(stridebr_t('activity.page_title')); ?></h1>
                 <span data-activity-history-status></span>

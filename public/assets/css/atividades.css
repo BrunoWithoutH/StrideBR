@@ -1161,7 +1161,7 @@ html[data-theme="dark"] .activity-detail-energy small {
         padding: 8px 0 28px;
     }
 
-    .activities-toolbar {
+    .activities-toolbar:not(.layout-heading) {
         padding: 0 10px;
     }
 

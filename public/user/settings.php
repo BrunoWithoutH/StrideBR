@@ -533,12 +533,12 @@ $settingsHeading = match ($settingsView) {
 <div class="container-fluid">
     <?php require dirname(__DIR__, 2) . '/src/layout/header.php'; ?>
     <main class="main-content">
-        <div class="page-shell settings-shell">
+        <div class="page-shell settings-shell layout-frame layout-standard">
             <?php stridebr_settings_workspace_heading(stridebr_t($settingsHeading[0]), stridebr_t($settingsHeading[1]), $profileBackUrl); ?>
             <?php stridebr_settings_workspace_navigation($settingsHeading[2]); ?>
             <?php foreach ($flashes as $flash): ?><div class="alert alert-<?php echo stridebr_e($flash['type'] ?? 'info'); ?>"><?php echo stridebr_e($flash['message'] ?? ''); ?></div><?php endforeach; ?>
             <?php foreach ($errors as $error): ?><div class="alert alert-danger"><?php echo stridebr_e($error); ?></div><?php endforeach; ?>
-            <form method="POST" enctype="multipart/form-data" class="content-card settings-form settings-view-<?php echo stridebr_e($settingsView); ?>">
+            <form method="POST" enctype="multipart/form-data" class="content-card settings-form layout-narrow settings-view-<?php echo stridebr_e($settingsView); ?>">
                 <?php echo stridebr_csrf_field(); ?>
                 <section class="settings-section settings-appearance-section" data-settings-area="profile">
                     <div><h2><?php echo stridebr_e(stridebr_t('settings.profile_appearance')); ?></h2><p><?php echo stridebr_e(stridebr_t('settings.cover_help')); ?></p></div>

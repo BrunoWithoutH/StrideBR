@@ -71,8 +71,8 @@ $currentQuery = $_SERVER['REQUEST_URI'] ?? '/calendario.php';
 <div class="container-fluid">
     <?php require dirname(__DIR__) . '/src/layout/header.php'; ?>
     <main class="main-content">
-        <div class="page-shell events-page">
-            <header class="page-heading events-heading">
+        <div class="page-shell events-page layout-frame layout-standard">
+            <header class="page-heading events-heading layout-heading">
                 <div><span class="eyebrow"><?php echo stridebr_e(stridebr_t('events.page_title')); ?></span><h1><?php echo stridebr_e(stridebr_t('common.events')); ?></h1><p><?php echo stridebr_e(stridebr_t('events.subtitle')); ?></p></div>
                 <?php if ($userId !== null): ?><a class="secondary-button" href="/calendario.php?salvos=1"><?php echo stridebr_e(stridebr_t('events.saved')); ?></a><?php endif; ?>
             </header>

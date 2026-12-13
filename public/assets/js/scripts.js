@@ -445,7 +445,7 @@ document.addEventListener('DOMContentLoaded', () => {
         });
     });
 
-    document.querySelectorAll('.monthly-planning-subnav').forEach(nav => {
+    document.querySelectorAll('.monthly-planning-subnav, .settings-tabs.layout-context').forEach(nav => {
         const revealLink = link => {
             if (!link || nav.scrollWidth <= nav.clientWidth) return;
             const viewport = nav.getBoundingClientRect();

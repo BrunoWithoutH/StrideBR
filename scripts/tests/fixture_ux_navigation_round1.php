@@ -34,6 +34,28 @@ foreach (['user', 'admin'] as $role) {
                 'dia_semana' => 1, 'hora_inicio' => '08:00', 'hora_fim' => '09:00',
             ]);
         }
+        if (in_array('--with-layout-content', $argv, true)) {
+            $route = ['type' => 'LineString', 'coordinates' => [[-51.23, -30.03], [-51.22, -30.02]]];
+            $routeId = atividadeGerarId();
+            $insertRoute = $pdo->prepare("INSERT INTO rotas_salvas
+                (idrota_salva, idusuario, nome, idmodalidade, coordenadas, privacidade)
+                VALUES (:id, :user, 'Rota de QA', 'm_corrida', CAST(:coordinates AS jsonb), 'privado')");
+            $insertRoute->execute([':id' => $routeId, ':user' => $id, ':coordinates' => json_encode($route, JSON_THROW_ON_ERROR)]);
+            $fixture['route'] = $routeId;
+            $fixture['activities'] = [];
+            foreach (['08:00', '10:00'] as $time) {
+                $fixture['activities'][] = atividadeSalvarRegistro($pdo, $id, [
+                    'idmodelo' => alphaTestRouteModel($pdo),
+                    'titulo' => 'Atividade de QA ' . $time,
+                    'data_inicio' => date('Y-m-d') . ' ' . $time,
+                    'duracao_segundos' => 1200,
+                    'distancia_metros' => 3000,
+                    'status' => 'concluido',
+                    'visibilidade' => 'privado',
+                    'rota_coordenadas' => $route,
+                ]);
+            }
+        }
     }
 }
 

@@ -512,22 +512,24 @@ $initialView = in_array($requestedInitialView, $allowedInitialViews, true)
 <div class="container-fluid">
     <?php require dirname(__DIR__, 2) . '/src/layout/header.php'; ?>
     <main class="main-content cronograma-page">
-        <div class="schedule-shell">
-            <div class="schedule-heading">
-                <div>
-                    <h1><?php echo stridebr_e(stridebr_t('schedule.page_title')); ?></h1>
-                    <p><?php echo stridebr_e(stridebr_t('schedule.page_description')); ?></p>
+        <div class="schedule-shell layout-frame layout-expanded">
+            <div class="layout-standard">
+                <div class="schedule-heading layout-heading">
+                    <div>
+                        <h1><?php echo stridebr_e(stridebr_t('schedule.page_title')); ?></h1>
+                        <p><?php echo stridebr_e(stridebr_t('schedule.page_description')); ?></p>
+                    </div>
+                    <div class="schedule-heading-actions">
+                        <button type="button" class="primary-button" data-open-schedule-create><?php echo stridebr_e(stridebr_t('schedule.new_schedule')); ?></button>
+                    </div>
                 </div>
-                <div class="schedule-heading-actions">
-                    <button type="button" class="primary-button" data-open-schedule-create><?php echo stridebr_e(stridebr_t('schedule.new_schedule')); ?></button>
-                </div>
-            </div>
 
-            <?php stridebr_planning_navigation(
-                'schedules',
-                agendaUrl: $monthlyOverlayEnabled ? '/user/agenda-mensal.php?month=' . rawurlencode($monthKey) : null,
-                trainerUrl: stridebr_feature_enabled($pdo, 'trainer.enabled', false) ? '/user/treinador.php?context=athlete' : null,
-            ); ?>
+                <?php stridebr_planning_navigation(
+                    'schedules',
+                    agendaUrl: $monthlyOverlayEnabled ? '/user/agenda-mensal.php?month=' . rawurlencode($monthKey) : null,
+                    trainerUrl: stridebr_feature_enabled($pdo, 'trainer.enabled', false) ? '/user/treinador.php?context=athlete' : null,
+                ); ?>
+            </div>
 
             <?php foreach ($flashes as $flash): ?>
                 <div class="alert alert-<?php echo stridebr_e($flash['type'] ?? 'info'); ?>"><?php echo stridebr_e($flash['message'] ?? ''); ?></div>
@@ -625,7 +627,7 @@ $initialView = in_array($requestedInitialView, $allowedInitialViews, true)
             </section>
 
             <?php if ($cronogramas === []): ?>
-                <section class="empty-state">
+                <section class="empty-state layout-standard">
                     <h2><?php echo stridebr_e(stridebr_t('schedule.first_schedule')); ?></h2>
                     <p><?php echo stridebr_e(stridebr_t('schedule.first_schedule_help')); ?></p>
                     <div class="form-actions">

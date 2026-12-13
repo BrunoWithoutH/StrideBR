@@ -178,8 +178,8 @@ $editingClockMode = (string) ($editing['clock_mode'] ?? ($editing['guidance_rule
 <body>
 <div class="container-fluid">
 <?php require dirname(__DIR__, 2) . '/src/layout/header.php'; ?>
-<main class="main-content pacer-page" data-pacer-page data-csrf="<?php echo stridebr_e($csrf); ?>">
-    <header class="pacer-head"><div><span>Treino</span><h1>Pacer</h1><p>Estratégias de ritmo para treinos e provas.</p></div><a class="secondary-button" href="/user/cronogramatreinos.php">Treinos</a></header>
+<main class="main-content pacer-page layout-frame layout-standard" data-pacer-page data-csrf="<?php echo stridebr_e($csrf); ?>">
+    <header class="pacer-head layout-heading"><div><span>Treino</span><h1>Pacer</h1><p>Estratégias de ritmo para treinos e provas.</p></div><a class="secondary-button" href="/user/cronogramatreinos.php">Treinos</a></header>
     <?php foreach ($errors as $error): ?><div class="pacer-error" role="alert"><?php echo stridebr_e($error); ?></div><?php endforeach; ?>
     <div class="pacer-layout<?php echo !$hasAnyPlans ? ' is-first-use' : ''; ?>">
         <?php if ($hasAnyPlans): ?><section class="pacer-library">

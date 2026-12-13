@@ -214,8 +214,8 @@ foreach ($unitFields as $field) {
 <body class="<?php echo $embedded ? 'activity-edit-embedded' : ''; ?>">
 <div class="container-fluid">
     <?php if (!$embedded) require dirname(__DIR__, 2) . '/src/layout/header.php'; ?>
-    <main class="main-content activities-page">
-        <header class="activities-toolbar">
+    <main class="main-content activities-page<?php if (!$embedded) echo ' layout-frame layout-standard'; ?>">
+        <header class="activities-toolbar layout-heading">
             <div class="activities-toolbar-title activity-edit-toolbar-title">
                 <a class="activity-back-link context-back-button" href="/user/atividades.php" data-safe-back>← <?php echo stridebr_e(stridebr_t('activity.back_activities')); ?></a>
                 <h1><?php echo stridebr_e(stridebr_t('activity.edit_page_title')); ?></h1>

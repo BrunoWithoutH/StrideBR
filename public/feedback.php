@@ -133,8 +133,8 @@ $flashes = stridebr_take_flashes();
 <div class="container-fluid">
     <?php require dirname(__DIR__) . '/src/layout/header.php'; ?>
     <main class="main-content">
-        <div class="page-shell feedback-shell">
-            <div class="page-heading">
+        <div class="page-shell feedback-shell layout-frame layout-standard">
+            <div class="page-heading layout-heading">
                 <span class="eyebrow">Feedback</span>
                 <h1>Feedback</h1>
                 <p>Achou bug, interface estranha ou teve uma ideia? Manda aqui com o máximo de contexto que conseguir.</p>

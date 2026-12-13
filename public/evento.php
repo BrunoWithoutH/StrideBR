@@ -109,7 +109,7 @@ $flashes = stridebr_take_flashes();
 <body>
 <div class="container-fluid">
 <?php require dirname(__DIR__) . '/src/layout/header.php'; ?>
-<main class="main-content"><div class="page-shell event-detail-page">
+<main class="main-content"><div class="page-shell event-detail-page layout-frame layout-standard">
     <?php foreach ($flashes as $flash): ?><div class="alert alert-<?php echo stridebr_e((string) ($flash['type'] ?? 'info')); ?>"><?php echo stridebr_e((string) ($flash['message'] ?? '')); ?></div><?php endforeach; ?>
     <a class="event-back-link context-back-button" href="/calendario.php" data-safe-back>← <?php echo stridebr_e(stridebr_t('event.back')); ?></a>
     <article class="event-detail-hero<?php echo $event['status'] === 'cancelado' ? ' is-cancelled' : ''; ?>">

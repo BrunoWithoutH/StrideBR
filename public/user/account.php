@@ -248,7 +248,7 @@ $flashes = stridebr_take_flashes();
 <div class="container-fluid">
     <?php require dirname(__DIR__, 2) . '/src/layout/header.php'; ?>
     <main class="main-content">
-        <div class="page-shell settings-shell">
+        <div class="page-shell settings-shell layout-frame layout-standard">
             <?php stridebr_settings_workspace_heading(stridebr_t('account.page_title'), stridebr_t('account.page_help'), '/user/perfil.php'); ?>
             <?php stridebr_settings_workspace_navigation('account'); ?>
             <?php foreach ($flashes as $flash): ?><div class="alert alert-<?php echo stridebr_e($flash['type'] ?? 'info'); ?>"><?php echo stridebr_e($flash['message'] ?? ''); ?></div><?php endforeach; ?>
@@ -260,7 +260,7 @@ $flashes = stridebr_take_flashes();
                 <?php if (!$emailVerified && $emailVerificationEnabled): ?><a class="secondary-button" href="/verify-email.php"><?php echo stridebr_e(stridebr_t('account.confirm_email')); ?></a><?php endif; ?>
             </section>
 
-            <div class="account-settings-grid">
+            <div class="account-settings-grid layout-narrow">
                 <section class="content-card account-settings-card" id="email">
                     <div class="account-settings-heading"><div><span class="account-settings-kicker"><?php echo stridebr_e(stridebr_t('account.identity')); ?></span><h2><?php echo stridebr_e(stridebr_t('account.access_email')); ?></h2><p><?php echo stridebr_e(stridebr_t('account.email_change_help')); ?></p></div></div>
                     <?php if ($pendingEmail): ?>

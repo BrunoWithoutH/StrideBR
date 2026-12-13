@@ -33,8 +33,8 @@ $rows=array_filter($rows,static fn(array $row): bool => !empty($row['nome_revisa
 <link rel="stylesheet" href="<?php echo stridebr_e(stridebr_asset('/assets/css/ui-refresh.css')); ?>">
 </head><body><div class="container-fluid">
 <?php require dirname(__DIR__,2).'/src/layout/header.php'; ?>
-<main class="main-content planned-name-page"><div class="planned-name-shell">
-<header class="draft-exercise-heading"><div><h1><?php echo stridebr_e(stridebr_t('schedule.names.review')); ?></h1><p><?php echo stridebr_e(stridebr_t('schedule.names.count', ['count'=>count($rows)])); ?></p></div><a class="secondary-button" href="<?php echo stridebr_e($returnTo); ?>"><?php echo stridebr_e(stridebr_t('common.back')); ?></a></header>
+<main class="main-content planned-name-page"><div class="planned-name-shell layout-frame layout-standard">
+<header class="draft-exercise-heading layout-heading"><div><h1><?php echo stridebr_e(stridebr_t('schedule.names.review')); ?></h1><p><?php echo stridebr_e(stridebr_t('schedule.names.count', ['count'=>count($rows)])); ?></p></div><a class="secondary-button" href="<?php echo stridebr_e($returnTo); ?>"><?php echo stridebr_e(stridebr_t('common.back')); ?></a></header>
 <?php if ($error !== ''): ?><p class="alert alert-error" role="alert"><?php echo stridebr_e($error); ?></p><?php endif; ?>
 <?php $safeCount=count(array_filter($rows,static fn(array $row): bool => ($row['nome_revisao'] ?? '') === 'safe')); ?>
 <div class="planned-name-toolbar"><span><?php echo stridebr_e(stridebr_t('schedule.names.safe_count',['count'=>$safeCount])); ?></span><form method="POST"><?php echo stridebr_csrf_field(); ?><input type="hidden" name="kind" value="<?php echo stridebr_e($kind); ?>"><input type="hidden" name="id" value="<?php echo stridebr_e($id); ?>"><input type="hidden" name="return_to" value="<?php echo stridebr_e($returnTo); ?>"><input type="hidden" name="action" value="safe"><button class="secondary-button" type="submit" <?php echo $safeCount === 0 ? 'disabled' : ''; ?>><?php echo stridebr_e(stridebr_t('schedule.names.safe')); ?></button></form></div>

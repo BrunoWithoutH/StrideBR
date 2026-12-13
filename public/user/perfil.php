@@ -154,7 +154,7 @@ if (!str_starts_with($profileMetaImage, 'http')) $profileMetaImage = stridebr_pu
 <div class="container-fluid">
     <?php require dirname(__DIR__, 2) . '/src/layout/header.php'; ?>
     <main class="main-content">
-        <div class="page-shell profile-shell profile-page-v2">
+        <div class="page-shell profile-shell profile-page-v2 layout-frame layout-standard">
             <section class="profile-banner">
                 <div class="profile-banner-cover" aria-hidden="true" style="--profile-banner-color: <?php echo stridebr_e($profileBannerColor); ?>;<?php echo $profileBannerImage !== '' ? ' --profile-banner-image: url(&quot;' . stridebr_e($profileBannerImage) . '&quot;);' : ''; ?>"></div>
                 <div class="profile-banner-content">

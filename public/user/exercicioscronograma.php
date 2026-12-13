@@ -96,8 +96,8 @@ require_once dirname(__DIR__, 2) . '/src/layout/workout_builder.php';
     <?php require dirname(__DIR__, 2) . '/src/layout/header.php'; ?>
     <main class="main-content exercicios-page">
         <?php $plannedReviewRows=$exercicios; $plannedReviewKind='workout'; $plannedReviewId=$idTreino; $plannedReviewReturn='/user/exercicioscronograma.php?idtreino='.rawurlencode($idTreino); require dirname(__DIR__,2).'/src/layout/planned_name_review.php'; ?>
-        <div class="exercise-shell">
-            <div class="exercise-heading">
+        <div class="exercise-shell layout-frame layout-standard">
+            <div class="exercise-heading layout-heading">
                 <div>
                     <a class="back-link context-back-button" data-safe-back href="/user/cronogramatreinos.php?id=<?php echo urlencode($treino['idcronograma']); ?>">← <?php echo stridebr_e($treino['cronograma_nome']); ?></a>
                     <h1><?php echo stridebr_e($treino['titulo']); ?></h1>

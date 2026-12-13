@@ -632,11 +632,11 @@ $flashes = stridebr_take_flashes();
 <body>
 <div class="container-fluid">
 <?php require dirname(__DIR__, 2) . '/src/layout/header.php'; ?>
-<main class="main-content progress-page" data-progress-page>
+<main class="main-content progress-page layout-frame layout-standard" data-progress-page>
     <div class="progress-shell">
         <?php foreach ($flashes as $flash): if ($seasonError !== '' && ($flash['message'] ?? '') === $seasonError) continue; ?><div class="alert alert-<?php echo stridebr_e((string) ($flash['type'] ?? 'info')); ?>"><?php echo stridebr_e((string) ($flash['message'] ?? '')); ?></div><?php endforeach; ?>
-        <header class="progress-heading"><div><span class="progress-eyebrow"><?php echo stridebr_e(stridebr_t('nav.progress')); ?></span><h1><?php echo stridebr_e(stridebr_t('progress.page_title')); ?></h1></div></header>
-        <nav class="segmented-nav progress-sport-nav" aria-label="<?php echo stridebr_e(stridebr_t('common.sport')); ?>">
+        <header class="progress-heading layout-heading"><div><span class="progress-eyebrow"><?php echo stridebr_e(stridebr_t('nav.progress')); ?></span><h1><?php echo stridebr_e(stridebr_t('progress.page_title')); ?></h1></div></header>
+        <nav class="segmented-nav progress-sport-nav layout-context" aria-label="<?php echo stridebr_e(stridebr_t('common.sport')); ?>">
             <a href="<?php echo stridebr_e($buildUrl(['sport' => 'all', 'event' => null, 'metric' => null])); ?>" class="progress-overview-tab<?php echo $selectedSport === 'all' ? ' is-active' : ''; ?>"<?php echo $selectedSport === 'all' ? ' aria-current="page"' : ''; ?>><?php echo stridebr_e(stridebr_t('progress.overview')); ?></a>
             <?php foreach ($desktopSportTabs as $sportMeta): $slug = (string) $sportMeta['slug']; $mobilePrimary = isset($mobileSportTabSlugs[$slug]); ?>
                 <a href="<?php echo stridebr_e($buildUrl(['sport' => $slug, 'event' => null, 'metric' => null])); ?>" class="progress-priority-tab<?php echo $mobilePrimary ? ' is-mobile-primary' : ''; ?><?php echo $selectedSport === $slug ? ' is-active' : ''; ?>"<?php echo $selectedSport === $slug ? ' aria-current="page"' : ''; ?>><?php echo stridebr_e($slug === 'atletismo' ? stridebr_t('progress.athletics') : stridebr_sport_name($slug, (string) $sportMeta['name'])); ?></a>

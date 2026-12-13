@@ -233,9 +233,9 @@ $nameReview = cronogramaRevisarNomesExercicios($pdo, $idUsuario);
 <body>
 <div class="container-fluid">
     <?php require dirname(__DIR__, 2) . '/src/layout/header.php'; ?>
-    <main class="main-content library-page workout-library-page" data-library-page data-library-active-tab="<?php echo stridebr_e($tab); ?>">
+    <main class="main-content library-page workout-library-page layout-frame layout-standard" data-library-page data-library-active-tab="<?php echo stridebr_e($tab); ?>">
         <div class="workout-library-shell">
-            <header class="library-page-heading">
+            <header class="library-page-heading layout-heading">
                 <div>
                     <span class="eyebrow"><?php echo stridebr_e(stridebr_t('schedule.planning')); ?></span>
                     <h1><?php echo stridebr_e(stridebr_t('library.page_title')); ?></h1>
@@ -254,7 +254,7 @@ $nameReview = cronogramaRevisarNomesExercicios($pdo, $idUsuario);
                 trainerUrl: stridebr_feature_enabled($pdo, 'trainer.enabled', false) ? '/user/treinador.php?context=athlete' : null,
             ); ?>
 
-            <nav class="workout-library-tabs segmented-nav" aria-label="<?php echo stridebr_e(stridebr_t('library.page_title')); ?>" data-library-tabs>
+            <nav class="workout-library-tabs segmented-nav layout-context" aria-label="<?php echo stridebr_e(stridebr_t('library.page_title')); ?>" data-library-tabs>
                 <a class="<?php echo $tab === 'treinos' ? 'is-active' : ''; ?>" href="/user/biblioteca.php?tab=treinos" data-library-tab="treinos"><?php echo stridebr_e(stridebr_t('library.saved_workouts')); ?></a>
                 <a class="<?php echo $tab === 'exercicios' ? 'is-active' : ''; ?>" href="/user/biblioteca.php?tab=exercicios" data-library-tab="exercicios"><?php echo stridebr_e(stridebr_t('common.exercises')); ?></a>
             </nav>

@@ -34,7 +34,7 @@ $autostart = isset($_GET['autostart']) && (string) $_GET['autostart'] !== '0';
 <body class="gps-page">
 <div class="container-fluid">
     <?php require dirname(__DIR__, 2) . '/src/layout/header.php'; ?>
-    <main class="main-content gps-recorder-page"
+    <main class="main-content gps-recorder-page layout-frame layout-standard"
           data-gps-recorder
           data-user-id="<?php echo stridebr_e((string) stridebr_user_id()); ?>"
           data-csrf-token="<?php echo stridebr_e(stridebr_csrf_token()); ?>"
@@ -42,7 +42,7 @@ $autostart = isset($_GET['autostart']) && (string) $_GET['autostart'] !== '0';
           data-elevation-endpoint="/api/atividade-elevacao.php"
           data-autostart="<?php echo $autostart ? '1' : '0'; ?>">
         <section class="gps-setup" data-gps-setup>
-            <div class="gps-page-heading">
+            <div class="gps-page-heading layout-heading">
                 <div>
                     <span class="eyebrow">GPS Web</span>
                     <h1><?php echo stridebr_e(stridebr_t('gps.record_activity')); ?></h1>
@@ -148,7 +148,7 @@ $autostart = isset($_GET['autostart']) && (string) $_GET['autostart'] !== '0';
         </section>
 
         <section class="gps-review" data-gps-review hidden>
-            <div class="gps-page-heading">
+            <div class="gps-page-heading layout-heading">
                 <div><span class="eyebrow"><?php echo stridebr_e(stridebr_t('gps.review')); ?></span><h1><?php echo stridebr_e(stridebr_t('gps.review_title')); ?></h1></div>
                 <span class="gps-review-quality" data-gps-review-quality></span>
             </div>

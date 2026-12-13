@@ -17,7 +17,7 @@ function stridebr_planning_navigation(
         'trainer' => ['nav.trainer', $trainerUrl],
     ];
     ?>
-    <nav class="planning-subnav monthly-planning-subnav" aria-label="<?php echo stridebr_e(stridebr_t('schedule.planning_navigation')); ?>">
+    <nav class="planning-subnav monthly-planning-subnav layout-context" aria-label="<?php echo stridebr_e(stridebr_t('schedule.planning_navigation')); ?>">
         <?php foreach ($destinations as $key => [$label, $href]): ?>
             <?php if ($href === null) continue; ?>
             <a<?php echo $active === $key ? ' class="is-active" aria-current="page"' : ''; ?><?php echo $active === 'schedules' && $key === 'agenda' ? ' data-schedule-all-agenda' : ''; ?> href="<?php echo stridebr_e($href); ?>"><?php echo stridebr_e(stridebr_t($label)); ?></a>

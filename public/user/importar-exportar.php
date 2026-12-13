@@ -80,8 +80,8 @@ foreach ($catalogo as $modalidade) {
 <body>
 <div class="container-fluid">
     <?php require dirname(__DIR__, 2) . '/src/layout/header.php'; ?>
-    <main class="main-content exchange-page" data-exchange-page data-exchange-url="<?php echo stridebr_e($exchangeUrl); ?>" data-csrf-token="<?php echo stridebr_e(stridebr_csrf_token()); ?>">
-        <header class="exchange-heading">
+    <main class="main-content exchange-page layout-frame layout-standard" data-exchange-page data-exchange-url="<?php echo stridebr_e($exchangeUrl); ?>" data-csrf-token="<?php echo stridebr_e(stridebr_csrf_token()); ?>">
+        <header class="exchange-heading layout-heading">
             <div>
                 <a href="/user/atividades.php" class="exchange-back context-back-button" data-safe-back><span aria-hidden="true">←</span><span><?php echo stridebr_e(stridebr_t('activity.summary.activities')); ?></span></a>
                 <h1><?php echo stridebr_e(stridebr_t('activity.import_export')); ?></h1>

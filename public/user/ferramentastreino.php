@@ -22,8 +22,8 @@ stridebr_require_login();
 <div class="container-fluid">
     <?php require dirname(__DIR__, 2) . '/src/layout/header.php'; ?>
     <main class="main-content quick-tools-standalone-page" data-quick-tools-standalone>
-        <div class="page-shell">
-            <div class="page-heading"><h1><?php echo stridebr_e(stridebr_t('tools.quick_title')); ?></h1></div>
+        <div class="page-shell layout-frame layout-standard">
+            <div class="page-heading layout-heading"><h1><?php echo stridebr_e(stridebr_t('tools.quick_title')); ?></h1></div>
             <div class="quick-tools-standalone-grid">
                 <div class="quick-tools-standalone-card" data-quick-tools-slot="timer"></div>
                 <div class="quick-tools-standalone-card" data-quick-tools-slot="stopwatch"></div>

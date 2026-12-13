@@ -372,8 +372,8 @@ function treinadorAvatar(array $user): string
 <div class="container-fluid">
     <?php require dirname(__DIR__, 2) . '/src/layout/header.php'; ?>
     <main class="main-content">
-        <div class="page-shell trainer-shell">
-            <div class="page-heading trainer-heading">
+        <div class="page-shell trainer-shell layout-frame layout-standard">
+            <div class="page-heading trainer-heading layout-heading">
                 <div><span class="eyebrow"><?php echo stridebr_e(stridebr_t('trainer.connected_training')); ?></span><h1><?php echo stridebr_e(stridebr_t('trainer.page_title')); ?></h1></div>
             </div>
 
@@ -382,7 +382,7 @@ function treinadorAvatar(array $user): string
                 agendaUrl: stridebr_feature_enabled($pdo, 'monthly_calendar.enabled', false) ? '/user/agenda-mensal.php' . ($selectedAthleteId !== '' ? '?atleta=' . rawurlencode($selectedAthleteId) : '') : null,
                 trainerUrl: '/user/treinador.php?context=' . rawurlencode($trainerContext),
             ); ?>
-            <nav class="ux-context-nav trainer-context-nav" aria-label="<?php echo stridebr_e(stridebr_t('trainer.context_navigation')); ?>">
+            <nav class="ux-context-nav trainer-context-nav layout-context" aria-label="<?php echo stridebr_e(stridebr_t('trainer.context_navigation')); ?>">
                 <a class="<?php echo $trainerContext === 'athlete' ? 'is-active' : ''; ?>"<?php echo $trainerContext === 'athlete' ? ' aria-current="page"' : ''; ?> href="/user/treinador.php?context=athlete"><?php echo stridebr_e(stridebr_t('trainer.as_athlete')); ?></a>
                 <a class="<?php echo $trainerContext === 'coach' ? 'is-active' : ''; ?>"<?php echo $trainerContext === 'coach' ? ' aria-current="page"' : ''; ?> href="/user/treinador.php?context=coach"><?php echo stridebr_e(stridebr_t('trainer.as_coach')); ?></a>
             </nav>

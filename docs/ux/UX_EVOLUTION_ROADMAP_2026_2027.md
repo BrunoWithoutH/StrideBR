@@ -14,6 +14,8 @@ O programa cobre Core/Web, Web Mobile e PWA. O ciclo de uso é **Planejar → Ex
 
 A rodada começou **EM EXECUÇÃO** e chega a **IMPLEMENTADO** nesta entrega. Consulte o [relatório da rodada](UX_AUDIT_BASELINE.md) para o alcance da validação.
 
+O [Layout Standard V1](LAYOUT_STANDARD_V1.md) estabelece o alinhamento de cabeçalhos, abas e conteúdo comum e reserva uma área mais larga para calendários e outros componentes densos. A Rodada 2 pode reaproveitar esse contrato para tratar o calendário e a criação de treinos.
+
 - Organização por tarefas, menus desktop e mobile, nomes, estados ativos e retorno.
 - Percursos entre Treinos, Cronogramas, Agenda, Biblioteca e Treinador.
 - Descoberta de criar, registrar, analisar atividades e acessar ferramentas.

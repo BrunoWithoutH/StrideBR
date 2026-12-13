@@ -184,13 +184,13 @@ $weekSummary = implode(' · ', $weekSummaryParts);
 <div class="container-fluid">
     <?php require dirname(__DIR__) . '/src/layout/header.php'; ?>
     <main class="main-content dashboard-page" data-dashboard-root data-dashboard-csrf="<?php echo stridebr_e(stridebr_csrf_token()); ?>">
-        <div class="dashboard-shell">
+        <div class="dashboard-shell layout-frame layout-standard">
             <?php foreach ($flashes as $flash): ?>
                 <div class="alert alert-<?php echo stridebr_e((string) ($flash['type'] ?? 'info')); ?>"><?php echo stridebr_e((string) ($flash['message'] ?? '')); ?></div>
             <?php endforeach; ?>
             <?php foreach ($errors as $error): ?><div class="alert alert-danger"><?php echo stridebr_e($error); ?></div><?php endforeach; ?>
 
-            <header class="dashboard-heading">
+            <header class="dashboard-heading layout-heading">
                 <div>
                     <span class="dashboard-eyebrow"><?php echo stridebr_e(stridebr_t('nav.home')); ?></span>
                     <h1><?php echo stridebr_e(stridebr_t('home.greeting', ['name' => $user])); ?></h1>

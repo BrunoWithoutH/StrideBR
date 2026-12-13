@@ -794,11 +794,7 @@
     display: block;
 }
 
-.schedule-body .schedule-shell {
-    width: min(1500px, calc(100% - 32px));
-    min-height: 0;
-    padding: 22px 0 54px;
-}
+.schedule-body .schedule-shell { min-height: 0; }
 
 .schedule-body .schedule-heading {
     margin-bottom: 14px;
@@ -1167,7 +1163,6 @@ html.schedule-actions-open {
 .preview-delete-form { margin: 0; }
 
 @media (max-height: 820px) and (min-width: 721px) {
-    .schedule-body .schedule-shell { padding-top: 12px; }
     .schedule-body .schedule-heading { margin-bottom: 8px; }
     .schedule-body .schedule-heading h1 { font-size: 1.7rem; }
     .schedule-body .schedule-heading p { font-size: .82rem; }
@@ -1187,10 +1182,6 @@ html.schedule-actions-open {
 }
 
 @media (max-width: 720px) {
-    .schedule-body .schedule-shell {
-        width: calc(100% - 16px);
-        padding: 12px 0 44px;
-    }
     .schedule-body .schedule-heading {
         align-items: center;
         gap: 8px;
@@ -2517,7 +2508,6 @@ html.calendar-quick-open{overflow:hidden}
     font-weight: 700;
 }
 
-.workout-library-page { max-width: 1260px; margin: 0 auto; }
 .workout-library-shell { display: grid; gap: 14px; }
 .workout-library-heading { display: flex; align-items: flex-end; justify-content: space-between; gap: 16px; }
 .workout-library-heading h1 { margin: 3px 0 5px; }

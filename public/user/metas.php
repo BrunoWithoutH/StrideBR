@@ -105,8 +105,8 @@ $flashes = stridebr_take_flashes();
 <div class="container-fluid">
     <?php require dirname(__DIR__, 2) . '/src/layout/header.php'; ?>
     <main class="main-content">
-        <div class="page-shell goals-page">
-            <header class="page-heading goals-heading">
+        <div class="page-shell goals-page layout-frame layout-standard">
+            <header class="page-heading goals-heading layout-heading">
                 <div><span class="dashboard-eyebrow"><?php echo stridebr_e(stridebr_t('goals.progress')); ?></span><h1><?php echo stridebr_e(stridebr_t('goals.page_title')); ?></h1></div>
                 <?php if ($available): ?><a class="primary-button" href="/user/metas.php?new=1">+ <?php echo stridebr_e(stridebr_t('goals.new')); ?></a><?php endif; ?>
             </header>

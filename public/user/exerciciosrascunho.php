@@ -27,8 +27,8 @@ $builderOptions = ['sport_slug' => ''];
 <body>
 <div class="container-fluid">
     <?php require dirname(__DIR__, 2) . '/src/layout/header.php'; ?>
-    <main class="main-content draft-exercise-page" data-draft-exercise-page data-return-to="<?php echo stridebr_e($returnTo); ?>">
-        <div class="draft-exercise-heading"><div><span class="eyebrow"><?php echo stridebr_e(stridebr_t('schedule.new_workout')); ?></span><h1><?php echo stridebr_e(stridebr_t('workout_builder.title')); ?></h1><p><?php echo stridebr_e(stridebr_t('workout_builder.empty_help')); ?></p></div><a class="secondary-button" href="<?php echo stridebr_e($returnTo); ?>"><?php echo stridebr_e(stridebr_t('common.back')); ?></a></div>
+    <main class="main-content draft-exercise-page layout-frame layout-standard" data-draft-exercise-page data-return-to="<?php echo stridebr_e($returnTo); ?>">
+        <div class="draft-exercise-heading layout-heading"><div><span class="eyebrow"><?php echo stridebr_e(stridebr_t('schedule.new_workout')); ?></span><h1><?php echo stridebr_e(stridebr_t('workout_builder.title')); ?></h1><p><?php echo stridebr_e(stridebr_t('workout_builder.empty_help')); ?></p></div><a class="secondary-button" href="<?php echo stridebr_e($returnTo); ?>"><?php echo stridebr_e(stridebr_t('common.back')); ?></a></div>
         <div class="draft-exercise-missing" data-draft-missing hidden><strong><?php echo stridebr_e(stridebr_t('schedule.draft_missing')); ?></strong><a class="primary-button" href="<?php echo stridebr_e($returnTo); ?>"><?php echo stridebr_e(stridebr_t('common.back')); ?></a></div>
         <form class="workout-builder-shell" data-workout-builder data-draft-workout-builder>
             <div class="workout-builder-toolbar">

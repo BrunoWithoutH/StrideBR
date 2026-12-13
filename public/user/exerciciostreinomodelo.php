@@ -47,9 +47,9 @@ require_once dirname(__DIR__, 2) . '/src/layout/workout_builder.php';
 <body>
 <div class="container-fluid">
     <?php require dirname(__DIR__, 2) . '/src/layout/header.php'; ?>
-    <main class="main-content model-exercise-page">
+    <main class="main-content model-exercise-page layout-frame layout-standard">
         <?php $plannedReviewRows=$exercicios; $plannedReviewKind='template'; $plannedReviewId=$idModelo; $plannedReviewReturn='/user/exerciciostreinomodelo.php?idtreino_modelo='.rawurlencode($idModelo); require dirname(__DIR__,2).'/src/layout/planned_name_review.php'; ?>
-        <div class="draft-exercise-heading"><div><span class="eyebrow"><?php echo stridebr_e(stridebr_t('exercise_model.my_workouts')); ?></span><h1><?php echo stridebr_e((string) $modelo['titulo']); ?></h1><p><?php echo stridebr_e(stridebr_t('exercise_model.subtitle')); ?></p></div><div class="draft-exercise-heading-actions"><a class="secondary-button" href="/user/biblioteca.php?tab=treinos&edit=<?php echo rawurlencode($idModelo); ?>#editar-treino"><?php echo stridebr_e(stridebr_t('exercise_model.edit_general')); ?></a><a class="secondary-button" href="<?php echo stridebr_e($returnTo); ?>"><?php echo stridebr_e(stridebr_t('common.back')); ?></a></div></div>
+        <div class="draft-exercise-heading layout-heading"><div><span class="eyebrow"><?php echo stridebr_e(stridebr_t('exercise_model.my_workouts')); ?></span><h1><?php echo stridebr_e((string) $modelo['titulo']); ?></h1><p><?php echo stridebr_e(stridebr_t('exercise_model.subtitle')); ?></p></div><div class="draft-exercise-heading-actions"><a class="secondary-button" href="/user/biblioteca.php?tab=treinos&edit=<?php echo rawurlencode($idModelo); ?>#editar-treino"><?php echo stridebr_e(stridebr_t('exercise_model.edit_general')); ?></a><a class="secondary-button" href="<?php echo stridebr_e($returnTo); ?>"><?php echo stridebr_e(stridebr_t('common.back')); ?></a></div></div>
         <?php if ($errors !== []): ?><div class="alert error"><?php echo stridebr_e(implode(' ', $errors)); ?></div><?php endif; ?>
         <?php $builderOptions = ['sport_slug' => (string) ($modelo['modalidade_slug'] ?? '')]; ?>
         <form method="POST" class="workout-builder-shell" data-workout-builder>

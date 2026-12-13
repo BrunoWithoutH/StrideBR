@@ -75,8 +75,8 @@ $flashes = stridebr_take_flashes();
 <body>
 <div class="container-fluid">
     <?php require dirname(__DIR__, 2) . '/src/layout/header.php'; ?>
-    <main class="main-content activities-page equipment-page">
-        <header class="activities-toolbar">
+    <main class="main-content activities-page equipment-page layout-frame layout-standard">
+        <header class="activities-toolbar layout-heading">
             <div class="activities-toolbar-title"><h1><?php echo stridebr_e(stridebr_t('activity.equipment')); ?></h1></div>
             <div class="activities-toolbar-actions"><a class="activity-toolbar-link" data-safe-back href="/user/atividades.php">← <?php echo stridebr_e(stridebr_t('equipment.back_activities')); ?></a></div>
         </header>

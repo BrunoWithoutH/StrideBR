@@ -140,9 +140,9 @@ $formatDateRange = static function(array $row): string {
 </head>
 <body><div class="container-fluid">
 <?php require dirname(__DIR__, 2) . '/src/layout/header.php'; ?>
-<main class="main-content"><div class="page-shell competitions-page">
+<main class="main-content"><div class="page-shell competitions-page layout-frame layout-standard">
     <?php foreach ($flashes as $flash): ?><div class="alert alert-<?php echo stridebr_e((string)($flash['type']??'info')); ?>"><?php echo stridebr_e((string)($flash['message']??'')); ?></div><?php endforeach; ?>
-    <header class="competitions-page-head"><div><span class="competitions-eyebrow"><?php echo stridebr_e(stridebr_t('competitions.mine')); ?></span><h1><?php echo stridebr_e(stridebr_t('competitions.title')); ?></h1></div><?php if ($all !== [] || $isFormOpen): ?><a class="primary-button" href="/user/competicoes.php?new=1"><?php echo stridebr_e(stridebr_t('competitions.register')); ?></a><?php endif; ?></header>
+    <header class="competitions-page-head layout-heading"><div><span class="competitions-eyebrow"><?php echo stridebr_e(stridebr_t('competitions.mine')); ?></span><h1><?php echo stridebr_e(stridebr_t('competitions.title')); ?></h1></div><?php if ($all !== [] || $isFormOpen): ?><a class="primary-button" href="/user/competicoes.php?new=1"><?php echo stridebr_e(stridebr_t('competitions.register')); ?></a><?php endif; ?></header>
 
     <?php if ($isFormOpen): ?>
     <section class="content-card competition-form-card" aria-labelledby="competition-form-title">
