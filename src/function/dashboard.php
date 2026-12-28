@@ -835,15 +835,17 @@ function dashboardAtividadesRecentes(PDO $pdo, string $idUsuario, int $limite = 
     $stmt = $pdo->prepare(
         "SELECT ra.idregistro, ra.titulo, ra.data_inicio,
                 m.nome AS modalidade_nome, m.slug AS modalidade_slug,
+                m.familia_hub AS modalidade_familia_hub, m.metrica_derivada,
                 COALESCE(SUM(va.valor_normalizado) FILTER (WHERE lower(cm.slug) = 'distancia'), 0) AS distancia_m,
-                COALESCE(SUM(va.valor_normalizado) FILTER (WHERE lower(cm.slug) = 'duracao'), 0) AS duracao_s,
+                COALESCE(NULLIF(GREATEST(0, EXTRACT(EPOCH FROM (ra.data_fim - ra.data_inicio))), 0),
+                    SUM(va.valor_normalizado) FILTER (WHERE lower(cm.slug) = 'duracao'), 0) AS duracao_s,
                 COALESCE(SUM(va.valor_normalizado) FILTER (WHERE lower(cm.slug) IN ('elevacao', 'desnivel')), 0) AS elevacao_m
          FROM registros_atividade ra
          JOIN modalidades m ON m.idmodalidade = ra.idmodalidade
          LEFT JOIN valores_atividade va ON va.idregistro = ra.idregistro
          LEFT JOIN campos_modelo cm ON cm.idcampo = va.idcampo
          WHERE ra.idusuario = :usuario AND ra.excluido_em IS NULL AND ra.status = 'concluido'
-         GROUP BY ra.idregistro, m.nome, m.slug
+         GROUP BY ra.idregistro, m.nome, m.slug, m.familia_hub, m.metrica_derivada
          ORDER BY ra.data_inicio DESC
          LIMIT {$limite}"
     );
@@ -1086,7 +1088,7 @@ function dashboardContextoHoje(PDO $pdo, string $idUsuario): array
 
     $scheduled = [];
     try {
-        $stmt = $pdo->prepare("SELECT idagendamento, idtreino_origem, data_treino, hora_inicio, titulo, status
+        $stmt = $pdo->prepare("SELECT idagendamento, idtreino_origem, idcriador, data_treino, hora_inicio, titulo, status
                                FROM treinos_agendados
                                WHERE idatleta = :usuario AND data_treino = :data AND status IN ('publicado','concluido')
                                ORDER BY hora_inicio NULLS LAST, data_criacao");
@@ -1099,6 +1101,7 @@ function dashboardContextoHoje(PDO $pdo, string $idUsuario): array
                 'titulo' => (string) $row['titulo'],
                 'hora_inicio' => $row['hora_inicio'] ? substr((string) $row['hora_inicio'], 0, 5) : '',
                 'data_treino' => (string) $row['data_treino'],
+                'assigned' => (string) ($row['idcriador'] ?? '') !== '' && (string) $row['idcriador'] !== $idUsuario,
                 'concluido' => (string) $row['status'] === 'concluido',
             ];
         }

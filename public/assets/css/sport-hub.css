@@ -294,3 +294,27 @@ button.progress-consistency-day{cursor:pointer}.progress-consistency-day.is-acti
 .combat-technique-list{display:grid;gap:6px}.combat-technique-row{display:grid;grid-template-columns:minmax(0,1fr) auto auto;gap:12px;align-items:center;padding:10px 11px;border:1px solid var(--ui-border);border-radius:var(--radius-detail);background:var(--ui-panel);color:inherit;text-decoration:none}.combat-technique-row:hover{border-color:var(--ui-border-strong);background:var(--ui-surface-hover)}.combat-technique-row>span{display:grid;gap:2px}.combat-technique-row>span:nth-child(2){text-align:right}.combat-technique-row small{color:var(--ui-muted);font-size:.67rem}.combat-technique-row.is-archived{opacity:.68}
 .combat-technique-detail-meta{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:8px}.combat-technique-detail-meta>span{display:grid;gap:2px;padding:9px 10px;border:1px solid var(--ui-border);border-radius:var(--radius-detail);background:var(--ui-panel-soft)}.combat-technique-detail-meta small{color:var(--ui-muted);font-size:.64rem}.combat-technique-detail-meta strong{font-size:.78rem}.combat-technique-notes{margin:0;color:var(--ui-text-secondary);font-size:.78rem;line-height:1.5}.combat-technique-actions{display:flex;flex-wrap:wrap;gap:8px;align-items:start}.combat-practice-form{align-self:start}.combat-practice-history{display:grid;gap:8px}.combat-practice-history h3{margin:0;font-size:.82rem}.combat-practice-history .progress-detail-list article{grid-template-columns:minmax(0,1fr) auto}.combat-practice-history .progress-link-button{justify-self:end}
 @media(max-width:760px){.combat-form-grid{grid-template-columns:1fr}.combat-form-wide{grid-column:auto}.combat-technique-summary{grid-template-columns:repeat(2,minmax(0,1fr))}.combat-technique-row{grid-template-columns:minmax(0,1fr) auto}.combat-technique-row .progress-row-chevron{display:none}.combat-technique-detail-meta{grid-template-columns:repeat(2,minmax(0,1fr))}.combat-history-row{grid-template-columns:1fr}.combat-inline-edit[open]{grid-column:auto}}
+
+.progress-context-actions{display:flex;flex-wrap:wrap;gap:2px 16px;margin-block:-3px 12px}
+.progress-context-actions a,.progress-chart-values summary,.progress-season-strip>summary{display:inline-flex;align-items:center;min-height:36px;color:var(--ui-text);font-weight:650}
+.progress-context-actions a{text-decoration:underline;text-underline-offset:.18em}
+.progress-period-reading p{margin:0 0 8px}
+.progress-period-reading dl,.progress-chart-values dl{display:grid;gap:6px;margin:0 0 8px}
+.progress-period-reading dl>div,.progress-chart-values dl>div{display:flex;flex-wrap:wrap;justify-content:space-between;gap:4px 14px;padding-block:5px;border-bottom:1px solid var(--ui-border)}
+.progress-period-reading dd,.progress-chart-values dd{margin:0;font-variant-numeric:tabular-nums}
+.progress-missing-mark{color:var(--ui-muted);font-weight:700;margin-bottom:2px}
+.progress-chart-values summary,.progress-season-strip>summary{display:list-item;align-content:center;cursor:pointer;width:fit-content}
+.progress-chart-values dl{max-width:42rem}
+.progress-section :is(h2,h3)[id]{scroll-margin-block-start:90px}
+@media(max-width:720px){
+    .progress-context-actions a,.progress-chart-values summary,.progress-season-strip>summary{min-height:44px}
+    .progress-adaptive-chart{padding-inline:4px}
+}
+
+.progress-consistency-band{list-style:none;padding:0}
+.progress-consistency-band>li{display:grid;place-items:center;min-height:20px;border:1px solid var(--ui-border);border-radius:var(--radius-control);font-size:.68rem}
+.progress-consistency-band>li>span{height:auto;background:none;border:0}
+.progress-consistency-band>li.is-active{background:var(--ui-surface-2,var(--surface-2));color:var(--ui-text);border-color:currentColor}
+@media(max-width:620px){
+    .progress-sport-nav,.progress-event-nav{flex-wrap:wrap}
+}

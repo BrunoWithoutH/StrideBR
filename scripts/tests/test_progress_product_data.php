@@ -41,6 +41,10 @@ $assert($series[0]['distance_known'] === true, 'semana conhece distância se pel
 $assert($series[0]['duration_known'] === true, 'semana conhece duração se pelo menos uma atividade possui duração');
 $assert($series[1]['activities'] === 1 && $series[1]['distance_known'] === true, 'segunda semana mantém magnitude de ciclismo');
 $assert($series[2]['activities'] === 0 && $series[2]['distance_known'] === false, 'semana realmente vazia fica distinguível de medição presente');
+$assert(sportHubSeriesMeasure($series[0], 'distance') === 5000.0, 'O gráfico mantém o total dos valores medidos');
+$assert(sportHubSeriesMeasure($series[2], 'distance') === null, 'Distância sem medição fica ausente no gráfico');
+$assert(sportHubSeriesMeasure($series[2], 'activities') === 0.0, 'Uma contagem conhecida mantém o zero');
+$assert(sportHubVolumeCoverage($activities, 'distancia_metros') === ['count'=>2, 'total'=>4, 'value'=>33000.0], 'Cobertura explica uma soma parcial em vez de compará-la como total');
 
 $onlyUnknownMetric = sportHubWeeklySeries([
     ['data_inicio' => '2026-08-03 12:00:00-03', 'modalidade_slug' => 'musculacao', 'duration_s' => 0, 'distancia_metros' => 0, 'ganho_elevacao_m' => 0],

@@ -79,21 +79,21 @@ function athleticsNormalizeTimingMethod(mixed $value): string
     return in_array($value, ['fat','hand','unknown'], true) ? $value : 'unknown';
 }
 
-function athleticsFormatTime(float $seconds): string
+function athleticsFormatTime(float $seconds, string $decimal = '.'): string
 {
     $seconds = max(0.0, $seconds);
-    if ($seconds < 60) return number_format($seconds, 2, '.', '');
+    if ($seconds < 60) return number_format($seconds, 2, $decimal, '');
     $minutes = intdiv((int) floor($seconds), 60);
     $remaining = $seconds - ($minutes * 60);
-    return $minutes . ':' . str_pad(number_format($remaining, 2, '.', ''), 5, '0', STR_PAD_LEFT);
+    return $minutes . ':' . str_pad(number_format($remaining, 2, $decimal, ''), 5, '0', STR_PAD_LEFT);
 }
 
-function athleticsFormatValue(string $eventCode, float $value): string
+function athleticsFormatValue(string $eventCode, float $value, ?string $locale = null): string
 {
     $config = athleticsEventConfig($eventCode);
-    if ($config === null) return stridebr_format_number($value, 2);
-    if ($config['measurement'] === 'time') return athleticsFormatTime($value) . ' s';
-    return stridebr_format_number($value, 2) . ' m';
+    if ($config === null) return stridebr_format_number($value, 2, false, $locale);
+    if ($config['measurement'] === 'time') return athleticsFormatTime($value, $locale === 'pt-BR' ? ',' : '.') . ' s';
+    return stridebr_format_number($value, 2, false, $locale) . ' m';
 }
 
 function athleticsEligibilityReasonLabel(string $reason): string

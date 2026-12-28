@@ -110,6 +110,10 @@ $currentSummary = sportHubSummaryMetrics($currentActivities);
 $previousSummary = sportHubSummaryMetrics($previousActivities);
 $selectedFamily = (string) ($selectedSportMeta['family'] ?? 'all');
 $renderer = $selectedSport === 'all' ? 'overview' : sportHubProgressRenderer($selectedEvent !== '' ? $selectedEvent : $selectedSport, $selectedFamily);
+if ($selectedFamily === 'cardio' && sportHubCardioDiscipline($selectedSport) === 'walk') $renderer = 'walking';
+$discipline = match ($renderer) {
+    'running' => 'run', 'walking' => 'walk', 'cycling' => 'cycle', 'swimming' => 'swim', default => null,
+};
 
 $fmtDuration = static function (float $seconds): string {
     $seconds = max(0, (int) round($seconds));
@@ -127,11 +131,7 @@ $fmtPace = static function (float $seconds, string $suffix): string {
     $seconds = max(0, (int) round($seconds));
     return intdiv($seconds, 60) . ':' . str_pad((string) ($seconds % 60), 2, '0', STR_PAD_LEFT) . $suffix;
 };
-$fmtSignedPercent = static function (?float $value): string {
-    if ($value === null) return '—';
-    if (abs($value) < .05) return '0%';
-    return ($value > 0 ? '+' : '−') . stridebr_format_number(abs($value), 0) . '%';
-};
+
 $fmtSeconds = static function (float $seconds): string {
     if ($seconds >= 60) {
         $minutes = intdiv((int) round($seconds), 60);
@@ -172,7 +172,7 @@ $athleticsDashboard = null;
 $sessionDashboard = null;
 $combatDashboard = null;
 if ($renderer === 'strength') $strengthDashboard = sportHubStrengthDashboard($pdo, $idUsuario, $filteredActivities, $periodWindow, $selectedSport === 'atletismo' ? '' : $selectedSport);
-if (in_array($renderer, ['running', 'cycling', 'swimming'], true)) $cardioDashboard = sportHubCardioDashboard($filteredActivities, $periodWindow);
+if ($discipline !== null) $cardioDashboard = sportHubCardioDashboard($filteredActivities, $periodWindow);
 if ($renderer === 'athletics') $athleticsDashboard = sportHubAthleticsDashboard($pdo, $idUsuario, $filteredActivities, $periodWindow, $selectedEvent);
 if (in_array($renderer, ['team', 'racket', 'combat'], true)) $sessionDashboard = sportHubSessionDashboard($filteredActivities, $selectedFamily, $periodWindow);
 if ($renderer === 'combat' && $selectedModalityId !== '') $combatDashboard = combatProgressDashboard($pdo, $idUsuario, $selectedModalityId);
@@ -233,38 +233,37 @@ if ($renderer === 'overview') {
     $summaryItems = [
         ['label' => stridebr_t('progress.active_days'), 'value' => stridebr_format_number((float) $currentSummary['active_days'], 0)],
         ['label' => stridebr_t('progress.activities'), 'value' => stridebr_format_number((float) $currentSummary['activities'], 0)],
-        ['label' => stridebr_t('progress.time_in_activity'), 'value' => $fmtDuration((float) $currentSummary['duration_s'])],
+        ['label' => stridebr_t('progress.time_in_activity'), 'value' => !empty($currentSummary['duration_s']) ? $fmtDuration((float) $currentSummary['duration_s']) : '—'],
         ['label' => stridebr_t('progress.sports_practiced'), 'value' => stridebr_format_number((float) count($sportsPracticed), 0)],
     ];
 } elseif ($renderer === 'strength' && is_array($strengthDashboard)) {
     $strengthSummary = (array) ($strengthDashboard['summary']['current'] ?? []);
     $summaryItems = [
         ['label' => stridebr_t('progress.workouts'), 'value' => stridebr_format_number((float) ($strengthSummary['workouts'] ?? 0), 0)],
-        ['label' => stridebr_t('progress.sets'), 'value' => stridebr_format_number((float) ($strengthSummary['sets'] ?? 0), 0)],
-        ['label' => stridebr_t('progress.repetitions'), 'value' => stridebr_format_number((float) ($strengthSummary['reps'] ?? 0), 0)],
-        ['label' => stridebr_t('progress.load_volume'), 'value' => stridebr_format_number((float) ($strengthSummary['volume_kg'] ?? 0), 0) . ' kg'],
+        ['label' => stridebr_t('progress.logged_sets'), 'value' => stridebr_format_number((float) ($strengthSummary['sets'] ?? 0), 0)],
+        ['label' => stridebr_t('progress.repetitions'), 'value' => ($strengthSummary['repetition_sets'] ?? 0) > 0 ? stridebr_format_number((float) $strengthSummary['reps'], 0) : '—'],
+        ['label' => stridebr_t('compare.volume'), 'value' => ($strengthSummary['volume_sets'] ?? 0) > 0 ? stridebr_format_number((float) $strengthSummary['volume_kg'], 0) . ' kg·rep' : '—'],
     ];
-} elseif (in_array($renderer, ['running', 'cycling', 'swimming'], true) && is_array($cardioDashboard)) {
-    $discipline = $renderer === 'running' ? 'run' : ($renderer === 'cycling' ? 'cycle' : 'swim');
+} elseif ($discipline !== null && is_array($cardioDashboard)) {
     $cardioSummary = (array) ($cardioDashboard['summary'][$discipline]['current'] ?? []);
-    if ($renderer === 'running') {
+    if (in_array($renderer, ['running','walking'], true)) {
         $summaryItems = [
-            ['label' => stridebr_t('progress.distance'), 'value' => $fmtDistance((float) ($cardioSummary['distance_m'] ?? 0))],
-            ['label' => stridebr_t('progress.time'), 'value' => $fmtDuration((float) ($cardioSummary['duration_s'] ?? 0))],
+            ['label' => stridebr_t('progress.distance'), 'value' => !empty($cardioSummary['distance_m']) ? $fmtDistance((float) $cardioSummary['distance_m']) : '—'],
+            ['label' => stridebr_t('progress.time'), 'value' => !empty($cardioSummary['duration_s']) ? $fmtDuration((float) $cardioSummary['duration_s']) : '—'],
             ['label' => stridebr_t('progress.avg_pace'), 'value' => is_numeric($cardioSummary['avg_pace_km_s'] ?? null) ? $fmtPace((float) $cardioSummary['avg_pace_km_s'], '/km') : '—'],
-            ['label' => stridebr_t('progress.runs'), 'value' => stridebr_format_number((float) ($cardioSummary['activities'] ?? 0), 0)],
+            ['label' => stridebr_t($renderer === 'walking' ? 'progress.walks' : 'progress.runs'), 'value' => stridebr_format_number((float) ($cardioSummary['activities'] ?? 0), 0)],
             ['label' => stridebr_t('progress.active_days'), 'value' => stridebr_format_number((float) ($cardioSummary['active_days'] ?? 0), 0)],
         ];
     } elseif ($renderer === 'cycling') {
         $summaryItems = [
-            ['label' => stridebr_t('progress.distance'), 'value' => $fmtDistance((float) ($cardioSummary['distance_m'] ?? 0))],
-            ['label' => stridebr_t('progress.time'), 'value' => $fmtDuration((float) ($cardioSummary['duration_s'] ?? 0))],
+            ['label' => stridebr_t('progress.distance'), 'value' => !empty($cardioSummary['distance_m']) ? $fmtDistance((float) $cardioSummary['distance_m']) : '—'],
+            ['label' => stridebr_t('progress.time'), 'value' => !empty($cardioSummary['duration_s']) ? $fmtDuration((float) $cardioSummary['duration_s']) : '—'],
             ['label' => stridebr_t('progress.rides'), 'value' => stridebr_format_number((float) ($cardioSummary['activities'] ?? 0), 0)],
         ];
     } else {
         $summaryItems = [
-            ['label' => stridebr_t('progress.distance'), 'value' => $fmtDistance((float) ($cardioSummary['distance_m'] ?? 0))],
-            ['label' => stridebr_t('progress.time'), 'value' => $fmtDuration((float) ($cardioSummary['duration_s'] ?? 0))],
+            ['label' => stridebr_t('progress.distance'), 'value' => !empty($cardioSummary['distance_m']) ? $fmtDistance((float) $cardioSummary['distance_m']) : '—'],
+            ['label' => stridebr_t('progress.time'), 'value' => !empty($cardioSummary['duration_s']) ? $fmtDuration((float) $cardioSummary['duration_s']) : '—'],
             ['label' => stridebr_t('progress.sessions'), 'value' => stridebr_format_number((float) ($cardioSummary['activities'] ?? 0), 0)],
         ];
     }
@@ -281,14 +280,14 @@ if ($renderer === 'overview') {
     $sessionSummary = (array) ($sessionDashboard['summary']['current'] ?? []);
     $summaryItems = [
         ['label' => stridebr_t('progress.sessions'), 'value' => stridebr_format_number((float) ($sessionSummary['activities'] ?? 0), 0)],
-        ['label' => stridebr_t('progress.time'), 'value' => $fmtDuration((float) ($sessionSummary['duration_s'] ?? 0))],
+        ['label' => stridebr_t('progress.time'), 'value' => !empty($sessionSummary['duration_s']) ? $fmtDuration((float) $sessionSummary['duration_s']) : '—'],
     ];
     if ((int) ($sessionSummary['matches'] ?? 0) > 0) $summaryItems[] = ['label' => $renderer === 'team' ? stridebr_t('progress.games') : stridebr_t('progress.matches'), 'value' => stridebr_format_number((float) $sessionSummary['matches'], 0)];
     if ($renderer === 'combat' && (int) ($sessionSummary['rounds'] ?? 0) > 0) $summaryItems[] = ['label' => stridebr_t('progress.rounds'), 'value' => stridebr_format_number((float) $sessionSummary['rounds'], 0)];
 } else {
     $summaryItems = [
         ['label' => stridebr_t('progress.activities'), 'value' => stridebr_format_number((float) $currentSummary['activities'], 0)],
-        ['label' => stridebr_t('progress.time'), 'value' => $fmtDuration((float) $currentSummary['duration_s'])],
+        ['label' => stridebr_t('progress.time'), 'value' => !empty($currentSummary['duration_s']) ? $fmtDuration((float) $currentSummary['duration_s']) : '—'],
         ['label' => stridebr_t('progress.active_days'), 'value' => stridebr_format_number((float) $currentSummary['active_days'], 0)],
     ];
 }
@@ -322,16 +321,6 @@ if ($renderer === 'running' && is_array($cardioDashboard)) {
         if (!is_numeric($record['best_mark'] ?? null)) continue;
         $detail = !empty($record['wind_aided_best']) ? stridebr_t('progress.wind_above_limit') : '';
         $highlights[] = ['label' => stridebr_t('progress.best_mark_registered') . ' · ' . (string) ($record['nome'] ?? ''), 'value' => stridebr_format_number((float) $record['best_mark'], 2) . ' m', 'detail' => $detail];
-    }
-}
-if (!empty($periodWindow['has_previous']) && count($highlights) < 4) {
-    if ($renderer === 'strength' && is_array($strengthDashboard)) {
-        $currentVolume = (float) ($strengthDashboard['summary']['current']['volume_kg'] ?? 0);
-        $previousVolume = (float) ($strengthDashboard['summary']['previous']['volume_kg'] ?? 0);
-        if ($previousVolume > 0 && abs($currentVolume - $previousVolume) > .01) $highlights[] = ['label' => stridebr_t('progress.volume_change'), 'value' => $fmtSignedPercent((($currentVolume - $previousVolume) / $previousVolume) * 100), 'detail' => stridebr_t('progress.vs_previous_period')];
-    } elseif ($selectedSport !== 'all' && (float) $previousSummary['duration_s'] > 0 && abs((float) $currentSummary['duration_s'] - (float) $previousSummary['duration_s']) > 1) {
-        $change = (((float) $currentSummary['duration_s'] - (float) $previousSummary['duration_s']) / (float) $previousSummary['duration_s']) * 100;
-        $highlights[] = ['label' => stridebr_t('progress.volume_change'), 'value' => $fmtSignedPercent($change), 'detail' => stridebr_t('progress.vs_previous_period')];
     }
 }
 if ($renderer === 'overview' && count($highlights) < 4) {
@@ -466,21 +455,15 @@ $distributionTotal = array_sum($distribution);
 
 $series = $selectedSport === 'all' ? [] : sportHubPeriodSeries($currentActivities, $periodWindow);
 $metricOptions = [];
-if ($renderer === 'running') $metricOptions = ['distance' => stridebr_t('progress.distance'), 'duration' => stridebr_t('progress.time')];
+if (in_array($renderer, ['running','walking'], true)) $metricOptions = ['distance' => stridebr_t('progress.distance'), 'duration' => stridebr_t('progress.time')];
 elseif ($renderer === 'cycling') $metricOptions = ['duration' => stridebr_t('progress.time'), 'distance' => stridebr_t('progress.distance')];
 elseif ($renderer === 'swimming') $metricOptions = ['distance' => stridebr_t('progress.distance')];
 elseif ($renderer !== 'strength' && $renderer !== 'athletics') $metricOptions = ['duration' => stridebr_t('progress.time'), 'activities' => stridebr_t('progress.activities')];
 $requestedMetric = stridebr_lower(trim((string) ($_GET['metric'] ?? '')));
 $metric = isset($metricOptions[$requestedMetric]) ? $requestedMetric : (string) (array_key_first($metricOptions) ?? '');
-$seriesValues = [];
-foreach ($series as $bucket) {
-    $seriesValues[] = match ($metric) {
-        'distance' => (float) ($bucket['distance_m'] ?? 0),
-        'duration' => (float) ($bucket['duration_s'] ?? 0),
-        default => (float) ($bucket['activities'] ?? 0),
-    };
-}
-$maxSeriesValue = max(1.0, ...($seriesValues ?: [1.0]));
+$seriesValues = array_map(static fn(array $bucket): ?float => sportHubSeriesMeasure($bucket, $metric), $series);
+$knownSeriesValues = array_filter($seriesValues, static fn(?float $value): bool => $value !== null);
+$maxSeriesValue = max([1.0, ...$knownSeriesValues]);
 $formatSeriesValue = static function (string $metricKey, float $value) use ($fmtDistance, $fmtDuration): string {
     return match ($metricKey) {
         'distance' => $fmtDistance($value),
@@ -488,6 +471,36 @@ $formatSeriesValue = static function (string $metricKey, float $value) use ($fmt
         default => stridebr_format_number($value, 0),
     };
 };
+
+$previousPeriodContext = $periodWindow['has_previous'] ? stridebr_t('progress.range_label', [
+    'start' => stridebr_format_date_short($periodWindow['previous_start']),
+    'end' => stridebr_format_date_short($periodWindow['previous_end']->modify('-1 second')),
+]) : '';
+$volumeMetric = $discipline !== null ? 'distance' : 'duration';
+$volumeField = $volumeMetric === 'distance' ? 'distancia_metros' : 'duration_s';
+$currentVolume = sportHubVolumeCoverage($currentActivities, $volumeField);
+$previousVolume = sportHubVolumeCoverage($previousActivities, $volumeField);
+$compareVolumes = $currentVolume['count'] > 0 && $previousVolume['count'] > 0
+    && $currentVolume['count'] === $currentVolume['total'] && $previousVolume['count'] === $previousVolume['total'];
+$chartCoverage = in_array($metric, ['distance','duration'], true)
+    ? sportHubVolumeCoverage($currentActivities, $metric === 'distance' ? 'distancia_metros' : 'duration_s') : null;
+$activityDifference = $currentSummary['activities'] - $previousSummary['activities'];
+$activityCountKey = $activityDifference === 0 ? 'progress.same_activity_count'
+    : ($activityDifference > 0 ? 'progress.more_activity_count' : 'progress.fewer_activity_count');
+$activityCountLabel = $activityDifference === 0 ? stridebr_t($activityCountKey)
+    : stridebr_tn($activityCountKey . '.one', $activityCountKey . '.other', abs($activityDifference));
+$historyParams = ['sport'=>$selectedSport === 'atletismo' ? $selectedEvent : ($selectedSport === 'all' ? '' : $selectedSport)];
+if ($period === '4w') {
+    $historyParams += ['from'=>$periodWindow['current_start']->format('Y-m-d'), 'to'=>$periodWindow['current_end']->modify('-1 second')->format('Y-m-d')];
+}
+$historyHref = '/user/atividades.php?' . http_build_query(array_filter($historyParams));
+$compareIds = [];
+if ($renderer !== 'overview' && isset($currentActivities[0]['modalidade_slug'])) {
+    $latestSport = $currentActivities[0]['modalidade_slug'];
+    $sameSport = array_filter($currentActivities, static fn(array $row): bool => ($row['modalidade_slug'] ?? null) === $latestSport && !empty($row['idregistro']));
+    $withMeasurements = $discipline === null ? [] : array_filter($sameSport, static fn(array $row): bool => (float) ($row['distancia_metros'] ?? 0) > 0 && (float) ($row['duration_s'] ?? 0) > 0);
+    $compareIds = array_slice(array_unique(array_column(count($withMeasurements) >= 2 ? $withMeasurements : $sameSport, 'idregistro')), 0, 2);
+}
 
 $emptyMeta = $selectedEventMeta ?? $selectedSportMeta;
 $hasAnyHistory = $selectedSport === 'all'
@@ -622,6 +635,25 @@ $benchmarkSubmitKey = $benchmarkFormIsEdit ? 'common.save' : match ($benchmarkDi
     default => 'common.save',
 };
 $flashes = stridebr_take_flashes();
+$renderConsistency = static function () use ($consistency): void {
+    $monthly = $consistency['unit'] === 'month';
+    ?>
+    <section class="progress-section" aria-labelledby="progress-consistency-title">
+        <header><div><h2 id="progress-consistency-title"><?php echo stridebr_e(stridebr_t('progress.consistency')); ?></h2>
+            <p><?php echo stridebr_e(stridebr_t($monthly ? 'progress.active_months_summary' : 'progress.active_weeks_summary', ['active'=>$consistency['active'], 'total'=>$consistency['total']])); ?></p>
+            <?php if ($consistency['recent_only']): ?><p><?php echo stridebr_e(stridebr_t('progress.consistency_last_weeks')); ?></p><?php endif; ?>
+        </div></header>
+        <ul class="progress-consistency-band" aria-labelledby="progress-consistency-title">
+            <?php foreach ($consistency['units'] as $unit): ?>
+                <li class="<?php echo $unit['active'] ? 'is-active' : ''; ?>">
+                    <span aria-hidden="true"><?php echo $unit['active'] ? '✓' : '·'; ?></span>
+                    <small class="visually-hidden"><?php echo stridebr_e(stridebr_t('progress.week_activity_count', ['date'=>stridebr_format_date_short($unit['start']), 'count'=>$unit['activities']])); ?></small>
+                </li>
+            <?php endforeach; ?>
+        </ul>
+    </section>
+    <?php
+};
 ?>
 <!DOCTYPE html>
 <html lang="<?php echo function_exists('stridebr_html_lang') ? stridebr_e(stridebr_html_lang()) : 'pt-BR'; ?>">
@@ -702,12 +734,12 @@ $flashes = stridebr_take_flashes();
                 <noscript><button type="submit"><?php echo stridebr_e(stridebr_t('common.apply')); ?></button></noscript>
             </form>
 
-            <div class="progress-context-line"><strong><?php echo stridebr_e($selectedSportLabel); ?></strong><span><?php echo stridebr_e($periodContext); ?></span></div>
+            <div class="progress-context-line" tabindex="-1"><strong><?php echo stridebr_e($selectedSportLabel); ?></strong><span><?php echo stridebr_e($periodContext); ?></span></div>
 
             <?php if ($currentActivities === []): ?>
                 <section class="progress-empty" aria-labelledby="progress-empty-title">
                     <div>
-                        <h2 id="progress-empty-title"><?php echo stridebr_e($selectedSport === 'all' ? stridebr_t('progress.no_activity_in_period') : ($hasAnyHistory ? stridebr_t('progress.no_sport_in_period', ['sport' => $selectedSportLabel]) : stridebr_t('progress.no_sport_data_yet', ['sport' => $selectedSportLabel]))); ?></h2>
+                        <h2 id="progress-empty-title"><?php echo stridebr_e($selectedSport === 'all' ? stridebr_t($hasAnyHistory ? 'progress.no_activity_in_period' : 'progress.no_activities_registered') : ($hasAnyHistory ? stridebr_t('progress.no_sport_in_period', ['sport' => $selectedSportLabel]) : stridebr_t('progress.no_sport_data_yet', ['sport' => $selectedSportLabel]))); ?></h2>
                         <?php if ($lastActivityLabel !== ''): ?><p><?php echo stridebr_e($lastActivityLabel); ?></p><?php elseif (!$hasAnyHistory): ?><p><?php echo stridebr_e(stridebr_t('progress.no_activities_registered')); ?></p><?php endif; ?>
                     </div>
                     <div>
@@ -721,16 +753,65 @@ $flashes = stridebr_take_flashes();
             <?php endif; ?>
 
             <?php $singleRun = $renderer === 'running' && count($currentActivities) === 1; ?>
+            <?php if ($currentActivities !== []): ?>
             <section class="progress-section progress-summary-section" aria-labelledby="progress-summary-title">
                 <header><div><h2 id="progress-summary-title"><?php echo stridebr_e($singleRun && (int) ($emptyMeta['history_count'] ?? 0) === 1 ? stridebr_t('progress.first_run_mark') : stridebr_t('progress.period_summary')); ?></h2></div></header>
                 <div class="progress-kpi-strip" aria-label="<?php echo stridebr_e(stridebr_t('progress.summary_aria')); ?>"><?php foreach ($summaryItems as $item): ?><div><span><?php echo stridebr_e($item['label']); ?></span><strong><?php echo stridebr_e($item['value']); ?></strong></div><?php endforeach; ?></div>
                 <?php if ($singleRun): ?><p class="progress-benchmark-empty"><?php echo stridebr_e(stridebr_t('progress.only_one_run')); ?></p><?php endif; ?>
             </section>
 
+            <nav class="progress-context-actions" aria-label="<?php echo stridebr_e(stridebr_t('progress.context_actions')); ?>">
+                <a href="<?php echo stridebr_e($historyHref); ?>"><?php echo stridebr_e(stridebr_t('common.history')); ?></a>
+                <?php if (count($compareIds) === 2): ?><a href="<?php echo stridebr_e('/user/comparar-atividades.php?' . http_build_query(['a'=>$compareIds[0], 'b'=>$compareIds[1], 'return_to'=>$buildUrl([])])); ?>"><?php echo stridebr_e(stridebr_t('common.compare_activities')); ?></a><?php endif; ?>
+                <?php if (in_array($renderer, ['running','cycling','swimming','strength','athletics'], true)): ?>
+                    <a href="#<?php echo $renderer === 'athletics' ? 'progress-athletics-marks-title' : ($renderer === 'strength' ? 'progress-exercises-title' : 'progress-benchmarks-title'); ?>"><?php echo stridebr_e(stridebr_t($renderer === 'strength' ? 'progress.exercise_progress' : 'benchmarks.title')); ?></a>
+                <?php endif; ?>
+            </nav>
+            <?php if ($previousPeriodContext !== ''): ?>
+                <section class="progress-section progress-period-reading" aria-labelledby="progress-period-reading-title">
+                    <header><div><h2 id="progress-period-reading-title"><?php echo stridebr_e(stridebr_t('progress.change_in_period')); ?></h2><p><?php echo stridebr_e(stridebr_t('progress.previous_range', ['range'=>$previousPeriodContext])); ?></p></div></header>
+                    <p><?php echo stridebr_e($previousActivities === [] ? stridebr_t('progress.no_previous_activity') : $activityCountLabel); ?></p>
+                    <dl>
+                        <div><dt><?php echo stridebr_e(stridebr_t('progress.activities')); ?></dt><dd><?php echo stridebr_e(stridebr_t('progress.current_previous_values', ['current'=>(string) $currentSummary['activities'], 'previous'=>(string) $previousSummary['activities']])); ?></dd></div>
+                        <?php if ($compareVolumes): ?><div><dt><?php echo stridebr_e(stridebr_t($volumeMetric === 'distance' ? 'progress.distance' : 'progress.time')); ?></dt><dd><?php echo stridebr_e(stridebr_t('progress.current_previous_values', ['current'=>$formatSeriesValue($volumeMetric, $currentVolume['value']), 'previous'=>$formatSeriesValue($volumeMetric, $previousVolume['value'])])); ?></dd></div><?php endif; ?>
+                    </dl>
+                    <?php if (!$compareVolumes && $previousActivities !== []): ?><p class="progress-benchmark-empty"><?php echo stridebr_e(stridebr_t('progress.incomplete_volume_comparison', ['metric'=>stridebr_t($volumeMetric === 'distance' ? 'progress.distance' : 'progress.time')])); ?></p><?php endif; ?>
+                </section>
+            <?php endif; ?>
+            <?php endif; ?>
+
+                <?php if ($currentActivities !== [] && $series !== [] && $metricOptions !== []): ?>
+                    <section class="progress-section" aria-labelledby="progress-chart-title">
+                        <header><div><h2 id="progress-chart-title"><?php echo stridebr_e($metricOptions[$metric]); ?></h2><?php if ($chartCoverage && $chartCoverage['count'] > 0 && $chartCoverage['count'] < $chartCoverage['total']): ?><p><?php echo stridebr_e(stridebr_t('progress.metric_coverage', $chartCoverage)); ?></p><?php endif; ?></div><div class="progress-chart-controls"><?php if (count($metricOptions) > 1): ?><nav class="progress-chart-switch" aria-label="<?php echo stridebr_e(stridebr_t('progress.metric')); ?>"><?php foreach ($metricOptions as $key => $label): ?><a href="<?php echo stridebr_e($buildUrl(['metric' => $key])); ?>"<?php echo $key === $metric ? ' class="is-active" aria-current="true"' : ''; ?>><?php echo stridebr_e($label); ?></a><?php endforeach; ?></nav><?php endif; ?></div></header>
+                        <?php if ($knownSeriesValues === []): ?>
+                            <p class="progress-benchmark-empty"><?php echo stridebr_e(stridebr_t('progress.metric_not_recorded')); ?></p>
+                        <?php else: ?>
+                            <?php if (count($knownSeriesValues) < 3): ?><p class="progress-benchmark-empty"><?php echo stridebr_e(stridebr_t('progress.sparse_observations')); ?></p><?php endif; ?>
+                            <?php $bucketLabel = static fn(array $bucket): string => stridebr_t('progress.range_label', ['start'=>stridebr_format_date_short($bucket['start']), 'end'=>stridebr_format_date_short($bucket['end']->modify('-1 second'))]); ?>
+                            <?php $bucketValue = static fn(array $bucket, ?float $value): string => $value !== null ? $formatSeriesValue($metric, $value) : stridebr_t($bucket['activities'] === 0 ? 'progress.no_activity' : 'progress.metric_not_recorded'); ?>
+                            <div class="progress-bar-chart progress-adaptive-chart" style="--progress-week-count:<?php echo count($series); ?>" role="group" aria-labelledby="progress-chart-title">
+                                <div class="progress-zero-line" aria-hidden="true"></div>
+                                <?php foreach ($series as $index => $bucket):
+                                    $value = $seriesValues[$index];
+                                    $height = $value === null ? 0 : min(100, max(0, ($value / $maxSeriesValue) * 100));
+                                    $tooltip = $bucketLabel($bucket) . ' · ' . $bucketValue($bucket, $value);
+                                ?>
+                                    <div class="progress-bar-column"><button type="button" class="progress-bar-hit<?php echo $value === null ? ' is-missing' : ''; ?>" data-progress-tooltip="<?php echo stridebr_e($tooltip); ?>" aria-label="<?php echo stridebr_e($tooltip); ?>"><?php if ($value === null): ?><span class="progress-missing-mark" aria-hidden="true">—</span><?php else: ?><span class="progress-bar" style="height:<?php echo number_format($height, 2, '.', ''); ?>%"></span><?php endif; ?></button><small><?php echo stridebr_e(stridebr_format_date_short($bucket['start'])); ?></small></div>
+                                <?php endforeach; ?>
+                            </div>
+                            <details class="progress-chart-values">
+                                <summary><?php echo stridebr_e(stridebr_t('progress.chart_values')); ?></summary>
+                                <dl><?php foreach ($series as $index => $bucket): ?><div><dt><?php echo stridebr_e($bucketLabel($bucket)); ?></dt><dd><?php echo stridebr_e($bucketValue($bucket, $seriesValues[$index])); ?></dd></div><?php endforeach; ?></dl>
+                            </details>
+                        <?php endif; ?>
+                    </section>
+                <?php endif; ?>
+
             <?php if ($selectedSport !== 'all' && $seasonContextModalityId !== ''): ?>
-                <section class="progress-section progress-season-strip" aria-labelledby="progress-season-title">
+                <details class="progress-section progress-season-strip" aria-labelledby="progress-season-title">
+                    <summary id="progress-season-title"><?php echo stridebr_e(stridebr_t('seasons.title')); ?><?php if ($selectedSeason !== null): ?> · <?php echo stridebr_e((string) $selectedSeason['nome']); ?><?php endif; ?></summary>
                     <header>
-                        <div><h2 id="progress-season-title"><?php echo stridebr_e(stridebr_t('seasons.title')); ?></h2><p><?php echo stridebr_e(stridebr_t('seasons.help')); ?></p></div>
+                        <div><p><?php echo stridebr_e(stridebr_t('seasons.help')); ?></p></div>
                         <a class="progress-button" href="<?php echo stridebr_e($buildUrl(['new_season'=>'1','edit_season'=>null])); ?>"><?php echo stridebr_e(stridebr_t('seasons.new')); ?></a>
                     </header>
                     <?php if ($seasons === []): ?>
@@ -740,6 +821,8 @@ $flashes = stridebr_take_flashes();
                             <form method="GET" action="/user/progresso.php">
                                 <input type="hidden" name="sport" value="<?php echo stridebr_e($selectedSport); ?>">
                                 <input type="hidden" name="period" value="<?php echo stridebr_e($period); ?>">
+                                <?php if ($periodThrough !== ''): ?><input type="hidden" name="through" value="<?php echo stridebr_e($periodThrough); ?>"><?php endif; ?>
+                                <?php if ($periodAnchor !== ''): ?><input type="hidden" name="month" value="<?php echo stridebr_e($periodAnchor); ?>"><?php endif; ?>
                                 <?php if ($selectedEvent !== ''): ?><input type="hidden" name="event" value="<?php echo stridebr_e($selectedEvent); ?>"><?php endif; ?>
                                 <label class="progress-filter-select"><span><?php echo stridebr_e(stridebr_t('seasons.view')); ?></span><select name="season">
                                     <?php foreach ($seasons as $seasonRow): ?><option value="<?php echo stridebr_e((string)$seasonRow['idtemporada']); ?>"<?php echo $selectedSeasonId === (string)$seasonRow['idtemporada'] ? ' selected' : ''; ?>><?php echo stridebr_e((string)$seasonRow['nome']); ?> · <?php echo stridebr_e(stridebr_format_date_short(new DateTimeImmutable((string)$seasonRow['data_inicio']))); ?><?php if (!empty($seasonRow['data_fim'])): ?>–<?php echo stridebr_e(stridebr_format_date_short(new DateTimeImmutable((string)$seasonRow['data_fim']))); ?><?php endif; ?></option><?php endforeach; ?>
@@ -755,7 +838,7 @@ $flashes = stridebr_take_flashes();
                             <?php endif; ?>
                         </div>
                     <?php endif; ?>
-                </section>
+                </details>
             <?php endif; ?>
 
             <?php if ($renderer === 'overview'): ?>
@@ -785,7 +868,7 @@ $flashes = stridebr_take_flashes();
 
                 <?php $renderRecentCompetitions($recentCompetitions); ?>
 
-                <section class="progress-section" aria-labelledby="progress-consistency-title"><header><div><h2 id="progress-consistency-title"><?php echo stridebr_e(stridebr_t('progress.consistency')); ?></h2><p><?php echo stridebr_e(stridebr_t('progress.active_weeks_summary', ['active' => (string) $consistency['active'], 'total' => (string) $consistency['total']])); ?></p></div></header><div class="progress-consistency-band" role="list" aria-label="<?php echo stridebr_e(stridebr_t('progress.consistency_weeks_aria')); ?>"><?php foreach ($consistency['units'] as $unit): ?><span role="listitem" class="<?php echo !empty($unit['active']) ? 'is-active' : ''; ?>" title="<?php echo stridebr_e(stridebr_t('progress.week_activity_count', ['date' => stridebr_format_date_short($unit['start']), 'count' => (string) $unit['activities']])); ?>"></span><?php endforeach; ?></div></section>
+                <?php if ($hasAnyHistory) $renderConsistency(); ?>
 
                 <?php if ($distribution !== [] && $distributionTotal > 0): $distributionPrimary = array_slice($distribution, 0, 6, true); $distributionExtra = array_slice($distribution, 6, null, true); $renderDistributionRows = static function (array $rows) use ($distributionTotal, $fmtDuration): void { foreach ($rows as $slug => $seconds): $name = $slug === 'atletismo' ? stridebr_t('progress.athletics') : stridebr_sport_name((string) $slug, (string) $slug); $share = ($seconds / $distributionTotal) * 100; ?><div><span><strong><?php echo stridebr_e($name); ?></strong><small><?php echo stridebr_e($fmtDuration((float) $seconds)); ?></small></span><div><i style="width:<?php echo number_format($share, 2, '.', ''); ?>%"></i></div><b><?php echo stridebr_e(stridebr_format_number($share, 0)); ?>%</b></div><?php endforeach; }; ?><section class="progress-section" aria-labelledby="progress-distribution-title"><header><div><h2 id="progress-distribution-title"><?php echo stridebr_e(stridebr_t('progress.practice_distribution')); ?></h2><p><?php echo stridebr_e(stridebr_t('progress.practice_distribution_help')); ?></p></div></header><div class="progress-distribution-list"><?php $renderDistributionRows($distributionPrimary); ?></div><?php if ($distributionExtra !== []): ?><details class="progress-list-disclosure progress-distribution-disclosure"><summary><span class="is-closed"><?php echo stridebr_e(stridebr_t('progress.show_more_sports', ['count' => (string) count($distributionExtra)])); ?></span><span class="is-open"><?php echo stridebr_e(stridebr_t('progress.show_fewer_sports')); ?></span></summary><div class="progress-distribution-list progress-distribution-extra"><?php $renderDistributionRows($distributionExtra); ?></div></details><?php endif; ?></section><?php endif; ?>
             <?php else: ?>
@@ -834,11 +917,11 @@ $flashes = stridebr_take_flashes();
                                         <div><strong><?php echo stridebr_e(athleticsEventLabel($eventCode)); ?></strong><small><?php echo stridebr_e(stridebr_t('athletics.environment.'.$environment)); ?></small></div>
                                         <div class="athletics-record-value">
                                             <span><?php echo stridebr_e(stridebr_t('athletics.best_performance')); ?></span>
-                                            <b><?php echo stridebr_e($best !== null ? athleticsFormatValue($eventCode,(float)$best['valor_canonico']) : '—'); ?></b>
+                                            <b><?php echo stridebr_e($best !== null ? athleticsFormatValue($eventCode,(float)$best['valor_canonico'], stridebr_locale()) : '—'); ?></b>
                                         </div>
-                                        <?php if ($selectedSeason !== null): ?><small><?php echo stridebr_e(stridebr_t('athletics.sb')); ?>: <?php echo stridebr_e($sb !== null ? athleticsFormatValue($eventCode,(float)$sb['valor_canonico']) : stridebr_t('athletics.no_season_mark')); ?></small><?php endif; ?>
-                                        <?php if ($eligible !== null && ($best === null || ($eligible['idbenchmark'] ?? null) !== ($best['idbenchmark'] ?? null) || ($eligible['idregistro'] ?? null) !== ($best['idregistro'] ?? null) || (float)$eligible['valor_canonico'] !== (float)$best['valor_canonico'])): ?><small><?php echo stridebr_e(stridebr_t('athletics.best_eligible')); ?>: <?php echo stridebr_e(athleticsFormatValue($eventCode,(float)$eligible['valor_canonico'])); ?></small><?php endif; ?>
-                                        <?php if ($latest !== null): ?><small><?php echo stridebr_e(stridebr_t('athletics.latest')); ?>: <?php echo stridebr_e(athleticsFormatValue($eventCode,(float)$latest['valor_canonico'])); ?></small><?php endif; ?>
+                                        <?php if ($selectedSeason !== null): ?><small><?php echo stridebr_e(stridebr_t('athletics.sb')); ?>: <?php echo stridebr_e($sb !== null ? athleticsFormatValue($eventCode,(float)$sb['valor_canonico'], stridebr_locale()) : stridebr_t('athletics.no_season_mark')); ?></small><?php endif; ?>
+                                        <?php if ($eligible !== null && ($best === null || ($eligible['idbenchmark'] ?? null) !== ($best['idbenchmark'] ?? null) || ($eligible['idregistro'] ?? null) !== ($best['idregistro'] ?? null) || (float)$eligible['valor_canonico'] !== (float)$best['valor_canonico'])): ?><small><?php echo stridebr_e(stridebr_t('athletics.best_eligible')); ?>: <?php echo stridebr_e(athleticsFormatValue($eventCode,(float)$eligible['valor_canonico'], stridebr_locale())); ?></small><?php endif; ?>
+                                        <?php if ($latest !== null): ?><small><?php echo stridebr_e(stridebr_t('athletics.latest')); ?>: <?php echo stridebr_e(athleticsFormatValue($eventCode,(float)$latest['valor_canonico'], stridebr_locale())); ?></small><?php endif; ?>
                                     </article>
                                 <?php endforeach; ?>
                             </div>
@@ -849,7 +932,7 @@ $flashes = stridebr_take_flashes();
                                         <div>
                                             <?php foreach ((array)($classification['history']??[]) as $record): $eligibility=is_array($record['record_eligibility']??null)?$record['record_eligibility']:athleticsRecordEligibility($record); ?>
                                                 <article class="progress-benchmark-history-row">
-                                                    <div><strong><?php echo stridebr_e(athleticsFormatValue((string)$classification['event_code'],(float)$record['valor_canonico'])); ?></strong><small><?php echo stridebr_e(stridebr_format_date_short(new DateTimeImmutable((string)$record['data_resultado']))); ?> · <?php echo stridebr_e(benchmarkOriginLabel((string)($record['origem']??''))); ?><?php $context=benchmarkContextLabel($record['contexto']??null); if($context!==''): ?> · <?php echo stridebr_e($context); ?><?php endif; ?><?php if(!empty($record['competicao_nome'])): ?> · <?php echo stridebr_e((string)$record['competicao_nome']); ?><?php endif; ?> · <?php echo stridebr_e(stridebr_t('athletics.eligibility.'.($eligibility['status']??'unknown'))); ?><?php if(is_numeric($record['wind_mps']??null)): ?> · <?php echo stridebr_e(stridebr_format_number((float)$record['wind_mps'],2).' m/s'); ?><?php endif; ?><?php if(!empty($record['timing_method'])): ?> · <?php echo stridebr_e(stridebr_t('athletics.timing.'.(string)$record['timing_method'])); ?><?php endif; ?></small></div>
+                                                    <div><strong><?php echo stridebr_e(athleticsFormatValue((string)$classification['event_code'],(float)$record['valor_canonico'], stridebr_locale())); ?></strong><small><?php echo stridebr_e(stridebr_format_date_short(new DateTimeImmutable((string)$record['data_resultado']))); ?> · <?php echo stridebr_e(benchmarkOriginLabel((string)($record['origem']??''))); ?><?php $context=benchmarkContextLabel($record['contexto']??null); if($context!==''): ?> · <?php echo stridebr_e($context); ?><?php endif; ?><?php if(!empty($record['competicao_nome'])): ?> · <?php echo stridebr_e((string)$record['competicao_nome']); ?><?php endif; ?> · <?php echo stridebr_e(stridebr_t('athletics.eligibility.'.($eligibility['status']??'unknown'))); ?><?php if(is_numeric($record['wind_mps']??null)): ?> · <?php echo stridebr_e(stridebr_format_number((float)$record['wind_mps'],2).' m/s'); ?><?php endif; ?><?php if(!empty($record['timing_method'])): ?> · <?php echo stridebr_e(stridebr_t('athletics.timing.'.(string)$record['timing_method'])); ?><?php endif; ?></small></div>
                                                     <?php if (!empty($record['idbenchmark'])): ?><div class="progress-benchmark-actions"><a href="<?php echo stridebr_e($buildUrl(['edit_benchmark'=>(string)$record['idbenchmark']])); ?>"><?php echo stridebr_e(stridebr_t('common.edit')); ?></a></div><?php endif; ?>
                                                 </article>
                                             <?php endforeach; ?>
@@ -1033,26 +1116,15 @@ $flashes = stridebr_take_flashes();
                     </section>
                 <?php endif; ?>
 
-                <?php if (!$singleRun && $series !== [] && $metricOptions !== []): ?>
-                    <section class="progress-section" aria-labelledby="progress-chart-title">
-                        <header><div><h2 id="progress-chart-title"><?php echo stridebr_e($metricOptions[$metric] ?? stridebr_t('progress.volume')); ?></h2></div><div class="progress-chart-controls"><?php if (count($metricOptions) > 1): ?><nav class="progress-chart-switch" aria-label="<?php echo stridebr_e(stridebr_t('progress.chart_metric_aria')); ?>"><?php foreach ($metricOptions as $key => $label): ?><a href="<?php echo stridebr_e($buildUrl(['metric' => $key])); ?>" class="<?php echo $metric === $key ? 'is-active' : ''; ?>"<?php echo $metric === $key ? ' aria-current="page"' : ''; ?>><?php echo stridebr_e($label); ?></a><?php endforeach; ?></nav><?php endif; ?><strong class="progress-section-unit"><?php echo stridebr_e($periodLabels[$period] ?? $period); ?></strong></div></header>
-                        <div class="progress-bar-chart progress-adaptive-chart" style="--progress-week-count:<?php echo count($series); ?>" role="group" aria-label="<?php echo stridebr_e(stridebr_t('progress.period_chart_aria', ['metric' => (string) ($metricOptions[$metric] ?? ''), 'sport' => $selectedSportLabel])); ?>">
-                            <div class="progress-zero-line" aria-hidden="true"></div>
-                            <?php foreach ($series as $index => $bucket): $value = $seriesValues[$index] ?? 0.0; $height = max(0, min(100, ($value / $maxSeriesValue) * 100)); $tooltip = stridebr_format_date_short($bucket['start']) . ' · ' . $formatSeriesValue($metric, $value); ?><div class="progress-bar-column"><button type="button" class="progress-bar-hit" data-progress-tooltip="<?php echo stridebr_e($tooltip); ?>" aria-label="<?php echo stridebr_e($tooltip); ?>"><span class="progress-bar" style="height:<?php echo number_format($height, 2, '.', ''); ?>%"></span></button><small><?php echo $index % max(1, (int) ceil(count($series) / 8)) === 0 ? stridebr_e(stridebr_format_date_short($bucket['start'])) : ''; ?></small></div><?php endforeach; ?>
-                        </div>
-                        <span class="visually-hidden"><?php foreach ($series as $index => $bucket): ?><?php echo stridebr_e(stridebr_format_date_short($bucket['start']) . ': ' . $formatSeriesValue($metric, (float) ($seriesValues[$index] ?? 0))); ?>. <?php endforeach; ?></span>
-                    </section>
-                <?php endif; ?>
+                                <?php if ($trainingLoad['eligible'] > 0): ?><section class="progress-section progress-load" aria-labelledby="progress-load-title"><header><div><h2 id="progress-load-title"><?php echo stridebr_e(stridebr_t('progress.training_load')); ?></h2><p><?php echo stridebr_e(stridebr_t('progress.training_load_help')); ?></p></div></header><div class="progress-kpi-strip"><div><span><?php echo stridebr_e(stridebr_t('progress.training_load')); ?></span><strong><?php echo stridebr_e(stridebr_format_number((float) $trainingLoad['value'], 0)); ?> UA</strong><small><?php echo stridebr_e(stridebr_t('progress.rpe_coverage', ['covered' => (string) $trainingLoad['covered'], 'eligible' => (string) $trainingLoad['eligible']])); ?></small></div></div></section><?php endif; ?>
 
-                <?php if ($trainingLoad['eligible'] > 0): ?><section class="progress-section progress-load" aria-labelledby="progress-load-title"><header><div><h2 id="progress-load-title"><?php echo stridebr_e(stridebr_t('progress.training_load')); ?></h2><p><?php echo stridebr_e(stridebr_t('progress.training_load_help')); ?></p></div></header><div class="progress-kpi-strip"><div><span><?php echo stridebr_e(stridebr_t('progress.training_load')); ?></span><strong><?php echo stridebr_e(stridebr_format_number((float) $trainingLoad['value'], 0)); ?> UA</strong><small><?php echo stridebr_e(stridebr_t('progress.rpe_coverage', ['covered' => (string) $trainingLoad['covered'], 'eligible' => (string) $trainingLoad['eligible']])); ?></small></div></div></section><?php endif; ?>
-
-                <?php if (in_array($renderer, ['running', 'cycling', 'swimming'], true) && is_array($cardioDashboard)): $discipline = $renderer === 'running' ? 'run' : ($renderer === 'cycling' ? 'cycle' : 'swim'); $sensor = (array) ($cardioDashboard['summary'][$discipline]['current'] ?? []); $sensorItems = []; if ($renderer === 'running' && is_numeric($sensor['avg_pace_km_s'] ?? null)) $sensorItems[] = [stridebr_t('progress.avg_pace'), $fmtPace((float) $sensor['avg_pace_km_s'], '/km')]; if ($renderer === 'swimming' && is_numeric($sensor['avg_pace_100m_s'] ?? null)) $sensorItems[] = [stridebr_t('progress.avg_pace'), $fmtPace((float) $sensor['avg_pace_100m_s'], '/100 m')]; if ($renderer === 'cycling' && is_numeric($sensor['avg_speed_kmh'] ?? null)) $sensorItems[] = [stridebr_t('progress.avg_speed'), stridebr_format_number((float) $sensor['avg_speed_kmh'], 1) . ' km/h']; if (is_numeric($sensor['avg_hr_bpm'] ?? null)) $sensorItems[] = [stridebr_t('progress.avg_hr'), stridebr_format_number((float) $sensor['avg_hr_bpm'], 0) . ' bpm']; if (is_numeric($sensor['max_hr_bpm'] ?? null)) $sensorItems[] = [stridebr_t('progress.max_hr'), stridebr_format_number((float) $sensor['max_hr_bpm'], 0) . ' bpm']; if (is_numeric($sensor['avg_cadence'] ?? null)) $sensorItems[] = [stridebr_t('progress.avg_cadence'), stridebr_format_number((float) $sensor['avg_cadence'], 0)]; if (is_numeric($sensor['avg_power_w'] ?? null)) $sensorItems[] = [stridebr_t('progress.avg_power'), stridebr_format_number((float) $sensor['avg_power_w'], 0) . ' W']; ?><?php if ($sensorItems !== []): ?><section class="progress-section" aria-labelledby="progress-sensors-title"><header><div><h2 id="progress-sensors-title"><?php echo stridebr_e(stridebr_t('progress.sensor_details')); ?></h2></div></header><div class="progress-kpi-strip"><?php foreach ($sensorItems as [$label, $value]): ?><div><span><?php echo stridebr_e($label); ?></span><strong><?php echo stridebr_e($value); ?></strong></div><?php endforeach; ?></div></section><?php endif; ?><?php endif; ?>
+                <?php if ($discipline !== null && is_array($cardioDashboard)): $sensor = (array) ($cardioDashboard['summary'][$discipline]['current'] ?? []); $sensorItems = []; if ($renderer === 'running' && is_numeric($sensor['avg_pace_km_s'] ?? null)) $sensorItems[] = [stridebr_t('progress.avg_pace'), $fmtPace((float) $sensor['avg_pace_km_s'], '/km')]; if ($renderer === 'swimming' && is_numeric($sensor['avg_pace_100m_s'] ?? null)) $sensorItems[] = [stridebr_t('progress.avg_pace'), $fmtPace((float) $sensor['avg_pace_100m_s'], '/100 m')]; if ($renderer === 'cycling' && is_numeric($sensor['avg_speed_kmh'] ?? null)) $sensorItems[] = [stridebr_t('progress.avg_speed'), stridebr_format_number((float) $sensor['avg_speed_kmh'], 1) . ' km/h']; if (is_numeric($sensor['avg_hr_bpm'] ?? null)) $sensorItems[] = [stridebr_t('progress.avg_hr'), stridebr_format_number((float) $sensor['avg_hr_bpm'], 0) . ' bpm']; if (is_numeric($sensor['max_hr_bpm'] ?? null)) $sensorItems[] = [stridebr_t('progress.max_hr'), stridebr_format_number((float) $sensor['max_hr_bpm'], 0) . ' bpm']; if (is_numeric($sensor['avg_cadence'] ?? null)) $sensorItems[] = [stridebr_t('progress.avg_cadence'), stridebr_format_number((float) $sensor['avg_cadence'], 0)]; if (is_numeric($sensor['avg_power_w'] ?? null)) $sensorItems[] = [stridebr_t('progress.avg_power'), stridebr_format_number((float) $sensor['avg_power_w'], 0) . ' W']; ?><?php if ($sensorItems !== []): ?><section class="progress-section" aria-labelledby="progress-sensors-title"><header><div><h2 id="progress-sensors-title"><?php echo stridebr_e(stridebr_t('progress.sensor_details')); ?></h2></div></header><div class="progress-kpi-strip"><?php foreach ($sensorItems as [$label, $value]): ?><div><span><?php echo stridebr_e($label); ?></span><strong><?php echo stridebr_e($value); ?></strong></div><?php endforeach; ?></div></section><?php endif; ?><?php endif; ?>
 
                 <?php if ($progressGoals !== []): ?><section class="progress-section progress-goals-section" aria-labelledby="progress-goals-title"><header><div><h2 id="progress-goals-title"><?php echo stridebr_e(stridebr_t('common.goals')); ?></h2></div><a class="progress-button" href="/user/metas.php"><?php echo stridebr_e(stridebr_t('progress.open_goals')); ?></a></header><div class="progress-goal-list"><?php foreach ($progressGoals as $goal): ?><article><div><strong><?php echo stridebr_e(dashboardMetaTitulo($goal)); ?></strong><small><?php echo stridebr_e(dashboardMetaPrazoLabel($goal)); ?></small></div><div><span><?php echo stridebr_e(dashboardMetaCompactValue($goal)); ?></span><?php if ((string) ($goal['tipo_meta'] ?? 'metrica') !== 'benchmark' || !empty($goal['percentual_disponivel'])): ?><progress max="100" value="<?php echo stridebr_e((string) min(100, max(0, (float) ($goal['percentual'] ?? 0)))); ?>"></progress><?php endif; ?></div></article><?php endforeach; ?></div></section><?php endif; ?>
 
                 <?php $renderRecentCompetitions($recentCompetitions); ?>
 
-                <section class="progress-section" aria-labelledby="progress-consistency-title"><header><div><h2 id="progress-consistency-title"><?php echo stridebr_e(stridebr_t('progress.consistency')); ?></h2><p><?php echo stridebr_e(stridebr_t('progress.active_weeks_summary', ['active' => (string) $consistency['active'], 'total' => (string) $consistency['total']])); ?></p></div></header><div class="progress-consistency-band" role="list" aria-label="<?php echo stridebr_e(stridebr_t('progress.consistency_weeks_aria')); ?>"><?php foreach ($consistency['units'] as $unit): ?><span role="listitem" class="<?php echo !empty($unit['active']) ? 'is-active' : ''; ?>" title="<?php echo stridebr_e(stridebr_t('progress.week_activity_count', ['date' => stridebr_format_date_short($unit['start']), 'count' => (string) $unit['activities']])); ?>"></span><?php endforeach; ?></div></section>
+                <?php if ($hasAnyHistory) $renderConsistency(); ?>
             <?php endif; ?>
 
             <?php if ($seasonDialogOpen && $seasonContextModalityId !== ''): ?>

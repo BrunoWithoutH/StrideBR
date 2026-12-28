@@ -120,9 +120,9 @@ $assert(str_contains($trainer, "stridebr_t('trainer.as_athlete')") && str_contai
 foreach (['progress.question_consistency','progress.consistency_help_product','progress.question_volume','progress.question_trend','progress.question_sports','progress.modalities_help','progress.question_compare','progress.period_comparison_help'] as $key) {
     $assert(!str_contains($progress, $key) && !str_contains($pt, "'{$key}'") && !str_contains($en, "'{$key}'"), "Copy decorativa {$key} deve ser removida da UI e dos locales.");
 }
-$assert(str_contains($progress, 'progress.active_weeks_summary') && str_contains($progress, 'progress.consistency_weeks_aria') && str_contains($progress, 'sportHubConsistencySummary'), 'Consistência deve usar semanas ou meses do intervalo, com resumo compacto.');
+$assert(str_contains($progress, 'progress.active_weeks_summary') && str_contains($progress, 'progress.active_months_summary') && str_contains($progress, 'sportHubConsistencySummary') && str_contains($progress, 'progress.week_activity_count'), 'Consistência deve usar semanas ou meses do intervalo, com resumo compacto e descrição das contagens.');
 $assert(str_contains($progressCss, 'height:220px') && str_contains($progressCss, 'max-height:260px'), 'Gráficos de Progresso devem ficar mais densos sem desaparecer.');
-$assert(str_contains($progress, "!empty(\$periodWindow['has_previous'])") && str_contains($progress, "stridebr_t('progress.vs_previous_period')") && !preg_match('/is-positive|is-negative|success|danger/i', $progress), 'Comparações factuais devem existir apenas quando há período anterior e permanecer semanticamente neutras.');
+$assert(str_contains($progress, "\$previousPeriodContext = \$periodWindow['has_previous'] ?") && str_contains($progress, "\$previousPeriodContext !== ''") && str_contains($progress, "stridebr_t('progress.current_previous_values'") && !preg_match('/is-positive|is-negative|success|danger/i', $progress), 'Comparações factuais devem existir apenas quando há período anterior e permanecer semanticamente neutras.');
 $assert(str_contains($progressJs, 'AbortController') && str_contains($progressJs, 'history.pushState'), 'Progresso deve preservar navegação parcial existente.');
 
 $assert(!str_contains($home, 'home.active_goals_help'), 'Ajuda redundante das metas ativas deve sair da Home.');

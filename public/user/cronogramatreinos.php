@@ -48,6 +48,9 @@ function cronogramaImportData(PDO $pdo, string $idUsuario, array $data): string
     }
 }
 
+$libraryReturn = stridebr_safe_redirect((string) ($_GET['library_return'] ?? $_POST['library_return'] ?? ''), '');
+if (parse_url($libraryReturn, PHP_URL_PATH) !== '/user/biblioteca.php') $libraryReturn = '';
+
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     stridebr_verify_csrf();
     $action = (string) ($_POST['action'] ?? '');
@@ -61,6 +64,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             $continue = (string) ($_POST['continue_planning'] ?? '');
             if (in_array($continue, ['workout', 'saved-workout'], true)) {
                 $returnParams['new'] = $continue;
+                if ($libraryReturn !== '') $returnParams['library_return'] = $libraryReturn;
                 foreach (['model', 'route', 'date'] as $key) {
                     if (!empty($_POST['continue_' . $key])) $returnParams[$key] = (string) $_POST['continue_' . $key];
                 }
@@ -590,6 +594,7 @@ $initialView = in_array($requestedInitialView, $allowedInitialViews, true)
                         <input type="hidden" name="action" value="create_schedule">
                         <?php if ($cronogramas === [] && in_array($_GET['new'] ?? '', ['workout', 'saved-workout'], true)): ?>
                             <input type="hidden" name="continue_planning" value="<?php echo stridebr_e((string) $_GET['new']); ?>">
+                            <?php if ($libraryReturn !== ''): ?><input type="hidden" name="library_return" value="<?php echo stridebr_e($libraryReturn); ?>"><?php endif; ?>
                             <?php foreach (['model', 'route', 'date'] as $key): ?>
                                 <?php if (!empty($_GET[$key]) && is_string($_GET[$key])): ?><input type="hidden" name="continue_<?php echo $key; ?>" value="<?php echo stridebr_e($_GET[$key]); ?>"><?php endif; ?>
                             <?php endforeach; ?>
@@ -721,6 +726,7 @@ $initialView = in_array($requestedInitialView, $allowedInitialViews, true)
                         <p data-quick-confirmation-details></p>
                     </div>
                     <a class="secondary-button" data-quick-view-plan><?php echo stridebr_e(stridebr_t('schedule.view_planning')); ?></a>
+                    <?php if ($libraryReturn !== ''): ?><a class="secondary-button" data-quick-return-library href="<?php echo stridebr_e($libraryReturn); ?>" hidden><?php echo stridebr_e(stridebr_t('library.back_to_library')); ?></a><?php endif; ?>
                 </div>
 
                 <?php if ($friendsEnabled): ?>
@@ -1050,7 +1056,7 @@ $initialView = in_array($requestedInitialView, $allowedInitialViews, true)
                     </section>
                 </div>
 
-                <div class="calendar-quick-create" data-calendar-quick-create hidden>
+                <div class="calendar-quick-create" data-calendar-quick-create data-library-return="<?php echo stridebr_e($libraryReturn); ?>" hidden>
                     <button type="button" class="calendar-quick-create-backdrop" tabindex="-1" data-close-quick-create aria-label="<?php echo stridebr_e(stridebr_t('common.close')); ?>"></button>
                     <section class="calendar-quick-create-popover" role="dialog" aria-modal="true" aria-labelledby="calendar-quick-create-title" data-quick-popover>
                         <header class="calendar-quick-create-header"><div><span class="eyebrow" data-quick-eyebrow><?php echo stridebr_e(stridebr_t('schedule.new_workout')); ?></span><h2 id="calendar-quick-create-title" data-quick-title><?php echo stridebr_e(stridebr_t('schedule.add_workout')); ?></h2><p data-quick-help><?php echo stridebr_e(stridebr_t('schedule.new_workout_help')); ?></p></div><button type="button" class="icon-button" data-close-quick-create aria-label="<?php echo stridebr_e(stridebr_t('common.close')); ?>">×</button></header>

@@ -13,9 +13,15 @@
     const tabHelp = [...document.querySelectorAll('[data-library-tab-help]')];
     const exerciseUndo = document.querySelector('[data-library-exercise-undo]');
     const nameReviewDialog = document.querySelector('[data-name-review-dialog]');
-    document.querySelector('[data-open-name-review]')?.addEventListener('click', () => nameReviewDialog?.showModal());
+    const nameReviewTrigger = document.querySelector('[data-open-name-review]');
+    nameReviewTrigger?.addEventListener('click', () => nameReviewDialog?.showModal());
     nameReviewDialog?.querySelector('[data-close-name-review]')?.addEventListener('click', () => nameReviewDialog.close());
-    nameReviewDialog?.querySelectorAll('[data-name-review-keep]').forEach(button => button.addEventListener('click', () => button.closest('[data-name-review-item]')?.remove()));
+    nameReviewDialog?.addEventListener('close', () => nameReviewTrigger?.focus());
+    nameReviewDialog?.querySelectorAll('[data-name-review-keep]').forEach(button => button.addEventListener('click', () => {
+        button.closest('[data-name-review-item]')?.remove();
+        if (!nameReviewDialog.querySelector('[data-name-review-item]')) nameReviewDialog.close();
+        else nameReviewDialog.querySelector('[data-close-name-review]')?.focus();
+    }));
     const setLibraryTab = (tab, {push = true} = {}) => {
         if (!page || !['treinos', 'exercicios'].includes(tab)) return;
         page.dataset.libraryActiveTab = tab;
@@ -120,7 +126,10 @@
         if (exercisesLink) {
             if (item) {
                 exercisesLink.hidden = false;
-                const returnTo = encodeURIComponent('/user/biblioteca.php?tab=treinos');
+                const destination = new URL(window.location.href);
+                destination.searchParams.set('tab', 'treinos');
+                destination.searchParams.delete('edit');
+                const returnTo = encodeURIComponent(destination.pathname + destination.search);
                 exercisesLink.href = `/user/exerciciostreinomodelo.php?idtreino_modelo=${encodeURIComponent(item.idtreino_modelo)}&return_to=${returnTo}`;
             } else {
                 exercisesLink.hidden = true;
@@ -153,6 +162,7 @@
         }
     });
 
+    if (workoutForm) document.querySelectorAll('[data-new-workout-library]').forEach(button => { button.disabled = false; });
     if (workoutModal && !workoutModal.hidden) openWorkoutModal(workoutModal.dataset.initialEdit || '');
 
     const exerciseModal = document.querySelector('[data-exercise-library-modal]');
@@ -269,14 +279,54 @@
     });
 
     const workoutSearch = document.querySelector('[data-workout-library-search]');
-    if (workoutSearch) {
+    if (workoutSearch && !workoutSearch.disabled) {
         const workoutCards = [...document.querySelectorAll('[data-workout-library-card]')];
-        workoutSearch.addEventListener('input', () => {
-            const query = workoutSearch.value.trim().toLocaleLowerCase('pt-BR');
+        const status = document.querySelector('[data-workout-result-count]');
+        const empty = document.querySelector('[data-workout-no-results]');
+        const normalize = value => value.normalize('NFD').replace(/\p{M}/gu, '').toLowerCase().trim();
+        const refreshWorkouts = () => {
+            const value = workoutSearch.value.trim();
+            const terms = normalize(value).split(/\s+/);
+            let count = 0;
             workoutCards.forEach(card => {
-                card.hidden = query !== '' && !String(card.dataset.searchText || '').includes(query);
+                const text = normalize(card.dataset.searchText || '');
+                card.hidden = !terms.every(term => text.includes(term));
+                if (!card.hidden) count++;
             });
+            if (status) status.textContent = t(`library.workout_count.${count === 1 ? 'one' : 'other'}`, {count}, String(count));
+            if (empty) empty.hidden = count !== 0;
+            const url = new URL(window.location.href);
+            if (value) url.searchParams.set('workout_q', value);
+            else url.searchParams.delete('workout_q');
+            if (url.href !== window.location.href) history.replaceState(history.state, '', url);
+            const context = document.querySelector('[data-workout-query-field]');
+            if (context) context.value = value;
+            tabLinks.forEach(link => {
+                const tabUrl = new URL(link.href);
+                if (value) tabUrl.searchParams.set('workout_q', value);
+                else tabUrl.searchParams.delete('workout_q');
+                link.href = tabUrl;
+            });
+            const returnUrl = new URL(url);
+            returnUrl.searchParams.set('tab', 'treinos');
+            returnUrl.searchParams.delete('edit');
+            page.querySelectorAll('a[href*="exerciciostreinomodelo.php"], [data-schedule-library-model]').forEach(link => {
+                const linkUrl = new URL(link.href);
+                linkUrl.searchParams.set(link.hasAttribute('data-schedule-library-model') ? 'library_return' : 'return_to', returnUrl.pathname + returnUrl.search);
+                link.href = linkUrl;
+            });
+        };
+        workoutSearch.addEventListener('input', refreshWorkouts);
+        empty?.querySelector('button')?.addEventListener('click', () => {
+            workoutSearch.value = '';
+            refreshWorkouts();
+            workoutSearch.focus();
         });
+        window.addEventListener('popstate', () => {
+            workoutSearch.value = new URL(window.location.href).searchParams.get('workout_q') || '';
+            refreshWorkouts();
+        });
+        refreshWorkouts();
     }
 
     document.addEventListener('keydown', event => {

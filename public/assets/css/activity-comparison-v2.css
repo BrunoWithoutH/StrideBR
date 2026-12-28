@@ -3,3 +3,18 @@
 .comparison-chart{min-height:250px;border:1px solid var(--color-border);border-radius:var(--radius-card);background:var(--color-surface);overflow:hidden}.comparison-chart svg{display:block;width:100%;height:250px}.comparison-chart polyline{fill:none;stroke-width:3;vector-effect:non-scaling-stroke}.comparison-chart .series-a{stroke:var(--color-accent)}.comparison-chart .series-b{stroke:var(--color-text-primary);stroke-dasharray:8 5}.comparison-chart .grid{stroke:var(--color-border);stroke-width:1}.comparison-chart text{fill:var(--color-text-secondary);font-size:12px}.comparison-chart-legend{display:flex;gap:1rem;margin-top:.65rem;color:var(--color-text-secondary);font-size:.85rem}.comparison-chart-legend i{display:inline-block;width:1.6rem;height:3px;vertical-align:middle;margin-right:.35rem;background:var(--color-accent)}.comparison-chart-legend i.is-b{background:var(--color-text-primary)}
 .compare-table-scroll{overflow-x:auto}.compare-splits{min-width:650px}.compare-splits th{text-align:left;color:var(--color-text-secondary);font-size:.75rem;text-transform:uppercase;letter-spacing:.04em}
 @media(max-width:760px){.comparison-chart-section header{display:block}.comparison-metric-picker{margin-top:.75rem}.comparison-chart,.comparison-chart svg{height:210px}.compare-head{grid-template-columns:1fr 1fr}.compare-head .compare-axis{grid-column:1/-1}}
+
+.comparison-chart .series-b{stroke-dasharray:7 4}
+.comparison-chart circle.series-a{fill:var(--brand)}
+.comparison-chart circle.series-b{fill:var(--ui-accent)}
+.comparison-chart-legend .is-b{background:transparent;border-top:2px dashed currentColor}
+.comparison-curve-values{margin:.5rem 0;color:var(--ui-muted)}
+.comparison-v2 .compare-table th{text-align:start}
+.comparison-v2 :is(.compare-head article,strong,td,th){overflow-wrap:anywhere}
+.comparison-v2 .compare-table-scroll:focus-visible{outline:2px solid var(--ui-accent);outline-offset:2px}
+.comparison-chart .series-a{stroke:var(--ui-accent)}
+.comparison-chart .series-b{stroke:var(--ui-text)}
+.comparison-chart circle.series-a{fill:var(--ui-accent)}
+.comparison-chart circle.series-b{fill:var(--ui-text)}
+.comparison-chart-legend i.is-b{height:0;background:none}
+@media(max-width:760px){.comparison-metric-picker button{min-height:44px}}

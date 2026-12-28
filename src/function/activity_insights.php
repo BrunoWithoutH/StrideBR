@@ -7,9 +7,19 @@ require_once __DIR__ . '/atividade_presenter.php';
 require_once __DIR__ . '/activity_stream_service.php';
 require_once __DIR__ . '/activity_analysis_service.php';
 
-function activityInsightsList(PDO $pdo, string $idUsuario, int $limit = 240): array
+function activityInsightsList(PDO $pdo, string $idUsuario, int $limit = 240, array $onlyIds = []): array
 {
     $limit = max(2, min(500, $limit));
+    $params = [':usuario' => $idUsuario];
+    $idFilter = '';
+    if ($onlyIds !== []) {
+        $keys = [];
+        foreach (array_values($onlyIds) as $index => $id) {
+            $keys[] = $key = ':activity' . $index;
+            $params[$key] = $id;
+        }
+        $idFilter = ' AND ra.idregistro IN (' . implode(',', $keys) . ')';
+    }
     $stmt = $pdo->prepare(
         "SELECT ra.idregistro, ra.idmodalidade, COALESCE(NULLIF(ra.titulo, ''), m.nome) AS titulo,
                 ra.data_inicio, ra.data_fim, ra.esforco_percebido,
@@ -18,11 +28,11 @@ function activityInsightsList(PDO $pdo, string $idUsuario, int $limit = 240): ar
          FROM registros_atividade ra
          JOIN modalidades m ON m.idmodalidade = ra.idmodalidade
          LEFT JOIN rotas_atividade rota ON rota.idregistro = ra.idregistro
-         WHERE ra.idusuario = :usuario AND ra.excluido_em IS NULL AND ra.status = 'concluido'
+         WHERE ra.idusuario = :usuario AND ra.excluido_em IS NULL AND ra.status = 'concluido'{$idFilter}
          ORDER BY ra.data_inicio DESC, ra.idregistro DESC
          LIMIT {$limit}"
     );
-    $stmt->execute([':usuario' => $idUsuario]);
+    $stmt->execute($params);
     return $stmt->fetchAll();
 }
 

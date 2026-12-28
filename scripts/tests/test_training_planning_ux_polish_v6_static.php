@@ -11,11 +11,11 @@ $assert = static function (bool $ok, string $message) use (&$assertions): void {
 };
 
 $home = $read('public/home.php');
-$restStart = strpos($home, "elseif (\$contextoHoje['state'] === 'rest'):", strpos($home, 'dashboard-today-actions'));
-$restEnd = strpos($home, '<?php else: ?>', $restStart);
+$restStart = strpos($home, "elseif (\$todayState === 'rest' || \$todayState === 'free'):", strpos($home, 'dashboard-today-actions'));
+$restEnd = strpos($home, '$todayWorkoutItems !== []', $restStart === false ? 0 : $restStart);
 $restBlock = $restStart !== false && $restEnd !== false ? substr($home, $restStart, $restEnd - $restStart) : '';
 $assert($restBlock !== '', 'rest action block missing');
-$assert(str_contains($restBlock, "'home.following_workout'") && str_contains($restBlock, "'home.next_workout'"), 'rest state must preserve next-workout semantics through V6.1 follow-up context');
+$assert(str_contains($restBlock, "'home.next_workout'") && str_contains($restBlock, '$tomorrowWorkoutHref') && str_contains($restBlock, "'common.tomorrow'"), 'rest state keeps the next workout with its date and adds tomorrow only when a workout exists');
 $assert(!str_contains($restBlock, "progress.log_activity") && !str_contains($restBlock, 'atividades.php?new=1'), 'rest state must not render activity CTA');
 $assert(str_contains($home, "stridebr_t('home.log_activity')"), 'activity registration must remain elsewhere on Home');
 

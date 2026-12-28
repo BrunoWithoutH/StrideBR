@@ -110,6 +110,7 @@ try {
 } catch (Throwable $e) {
     error_log('StrideBR home progress: ' . $e->getMessage());
 }
+$activityPreviewHref = static fn(string $id): string => '/user/atividades.php?' . http_build_query(['highlight' => $id, 'activity' => $id, 'view' => 'preview']);
 $tomorrowWorkout = null;
 foreach ($proximos as $workout) {
     if (($workout['proxima_data'] ?? null) instanceof DateTimeInterface && $workout['proxima_data']->format('Y-m-d') === $amanha->format('Y-m-d')) {
@@ -126,6 +127,9 @@ if ($followingWorkout !== null) {
     if ($followingWorkoutDate !== null) $followingParams['date'] = $followingWorkoutDate->format('Y-m-d');
     $followingWorkoutHref .= '?' . http_build_query($followingParams);
 }
+$tomorrowWorkoutHref = '/user/cronogramatreinos.php?' . http_build_query([
+    'view' => 'agenda', 'date' => $amanha->format('Y-m-d'), 'id' => $tomorrowWorkout['idcronograma'] ?? null,
+]);
 $homePacerPaceLabel = null;
 $homePacerTimeLabel = null;
 if (is_array($homePacer) && is_numeric($homePacer['target_time_s'] ?? null)) {
@@ -162,6 +166,10 @@ $weekSummaryParts = [stridebr_tn($weekOffset === 0 ? 'home.activities_week.one' 
 if ((float) $resumo['duracao_s'] > 0) $weekSummaryParts[] = dashboardFormatarDuracao((float) $resumo['duracao_s']);
 if ((float) $resumo['distancia_km'] > 0) $weekSummaryParts[] = dashboardFormatarNumero((float) $resumo['distancia_km']) . ' km';
 $weekSummary = implode(' · ', $weekSummaryParts);
+$todayState = (string) $contextoHoje['state'];
+$firstActivity = $todayState === 'free' && $recentes === [];
+$todayWorkoutItems = array_values(array_filter($contextoHoje['items'] ?? [], static fn(array $item): bool => $item !== ($contextoHoje['primary'] ?? $contextoHoje['completed'][0] ?? null)));
+$showGrowth = (int) ($progress28['summary']['activities_count'] ?? 0) > 0;
 ?>
 <!DOCTYPE html>
 <html lang="<?php echo function_exists('stridebr_html_lang') ? stridebr_e(stridebr_html_lang()) : 'pt-BR'; ?>">
@@ -192,13 +200,10 @@ $weekSummary = implode(' · ', $weekSummaryParts);
                     <span class="dashboard-eyebrow"><?php echo stridebr_e(stridebr_t('nav.home')); ?></span>
                     <h1><?php echo stridebr_e(stridebr_t('home.greeting', ['name' => $user])); ?></h1>
                 </div>
-                <div class="dashboard-heading-actions">
-                    <a class="dashboard-button dashboard-button-secondary" href="/user/gravar-atividade.php"><?php echo stridebr_e(stridebr_t('home.record_gps')); ?></a>
-                    <a class="dashboard-button dashboard-button-primary" href="/user/atividades.php?new=1"><?php echo stridebr_e(stridebr_t('home.log_activity')); ?></a>
-                </div>
+
             </header>
 
-            <section class="dashboard-today" aria-labelledby="dashboard-today-title" data-dashboard-today>
+            <section class="dashboard-today" aria-labelledby="dashboard-today-title" data-dashboard-today="<?php echo stridebr_e($todayState); ?>">
                 <div class="dashboard-today-date">
                     <span class="dashboard-eyebrow"><?php echo stridebr_e(stridebr_t('home.today')); ?></span>
                     <strong><?php echo stridebr_e($todayLabel); ?></strong>
@@ -214,7 +219,7 @@ $weekSummary = implode(' · ', $weekSummaryParts);
                     <?php elseif ($contextoHoje['state'] === 'planned'):
                         $primaryToday = $contextoHoje['primary'];
                         $todayTime = trim((string) ($primaryToday['hora_inicio'] ?? ''));
-                        $todayMeta = trim((string) ($primaryToday['cronograma_nome'] ?? ''));
+                        $todayMeta = !empty($primaryToday['assigned']) ? stridebr_t('home.assigned_workout') : trim((string) ($primaryToday['cronograma_nome'] ?? ''));
                     ?>
                         <span class="dashboard-today-status"><?php echo stridebr_e(stridebr_t('home.planned')); ?></span>
                         <h2 id="dashboard-today-title"><?php echo stridebr_e((string) ($primaryToday['titulo'] ?? stridebr_t('home.default_workout'))); ?></h2>
@@ -228,7 +233,7 @@ $weekSummary = implode(' · ', $weekSummaryParts);
 
                     <?php elseif ($contextoHoje['state'] === 'completed'): ?>
                         <span class="dashboard-today-status is-complete"><?php echo stridebr_e(stridebr_t('home.completed')); ?></span>
-                        <h2 id="dashboard-today-title"><?php echo stridebr_e(stridebr_t('home.today_completed')); ?></h2>
+                        <h2 id="dashboard-today-title"><?php echo stridebr_e((string) ($contextoHoje['completed'][0]['titulo'] ?? stridebr_t('home.today_completed'))); ?></h2>
 
                     <?php elseif ($contextoHoje['state'] === 'rest'): ?>
                         <span class="dashboard-today-status is-rest"><?php echo stridebr_e(stridebr_t('home.rest')); ?></span>
@@ -236,18 +241,9 @@ $weekSummary = implode(' · ', $weekSummaryParts);
 
                     <?php else: ?>
                         <span class="dashboard-today-status"><?php echo stridebr_e(stridebr_t('home.today')); ?></span>
-                        <h2 id="dashboard-today-title"><?php echo stridebr_e(stridebr_t('home.no_workout_today')); ?></h2>
+                        <h2 id="dashboard-today-title"><?php echo stridebr_e(stridebr_t($firstActivity ? 'home.first_activity_title' : 'home.no_workout_today')); ?></h2>
+                        <?php if ($firstActivity): ?><p><?php echo stridebr_e(stridebr_t('home.no_activities_help')); ?></p><?php endif; ?>
 
-                    <?php endif; ?>
-                </div>
-                <div class="dashboard-tomorrow-context" aria-label="<?php echo stridebr_e(stridebr_t('common.tomorrow')); ?>">
-                    <span class="dashboard-eyebrow"><?php echo stridebr_e(stridebr_t('common.tomorrow')); ?></span>
-                    <?php if ($tomorrowWorkout): ?>
-                        <strong><?php echo stridebr_e((string) ($tomorrowWorkout['titulo'] ?? stridebr_t('home.default_workout'))); ?></strong>
-                        <small><?php echo stridebr_e(substr((string) ($tomorrowWorkout['hora_inicio'] ?? ''), 0, 5)); ?><?php echo !empty($tomorrowWorkout['cronograma_nome']) ? ' · ' . stridebr_e((string) $tomorrowWorkout['cronograma_nome']) : ''; ?></small>
-                    <?php else: ?>
-                        <strong><?php echo stridebr_e(stridebr_t('home.rest')); ?></strong>
-                        <small><?php echo stridebr_e(stridebr_t('home.nothing_scheduled')); ?></small>
                     <?php endif; ?>
                 </div>
                 <div class="dashboard-today-actions">
@@ -267,12 +263,14 @@ $weekSummary = implode(' · ', $weekSummaryParts);
                         <?php endif; ?>
                         <a class="dashboard-button dashboard-button-secondary" href="/user/cronogramatreinos.php"><?php echo stridebr_e(stridebr_t('home.view_schedules')); ?></a>
                     <?php elseif ($contextoHoje['state'] === 'activity'): ?>
-                        <a class="dashboard-button dashboard-button-primary" href="/user/atividades.php?highlight=<?php echo rawurlencode((string) ($contextoHoje['activity']['idregistro'] ?? '')); ?>"><?php echo stridebr_e(stridebr_t('home.view_activity')); ?></a>
+                        <a class="dashboard-button dashboard-button-primary" href="<?php echo stridebr_e($activityPreviewHref((string) ($contextoHoje['activity']['idregistro'] ?? ''))); ?>"><?php echo stridebr_e(stridebr_t('home.view_activity')); ?></a>
                     <?php elseif ($contextoHoje['state'] === 'completed'): ?>
                         <?php $completedToday = $contextoHoje['completed'][0] ?? null; ?>
-                        <?php if ($completedToday && !empty($completedToday['idregistro'])): ?><a class="dashboard-button dashboard-button-primary" href="/user/atividades.php?highlight=<?php echo rawurlencode((string) $completedToday['idregistro']); ?>"><?php echo stridebr_e(stridebr_t('home.view_activity')); ?></a><?php endif; ?>
-                    <?php elseif ($contextoHoje['state'] === 'rest'): ?>
-                        <?php if ($followingWorkout !== null && $followingWorkoutDate !== null):
+                        <?php if ($completedToday && !empty($completedToday['idregistro'])): ?><a class="dashboard-button dashboard-button-primary" href="<?php echo stridebr_e($activityPreviewHref((string) $completedToday['idregistro'])); ?>"><?php echo stridebr_e(stridebr_t('home.view_activity')); ?></a><?php endif; ?>
+                    <?php elseif ($firstActivity): ?>
+                        <a class="dashboard-button dashboard-button-primary" href="/user/atividades.php?new=1"><?php echo stridebr_e(stridebr_t('home.log_activity')); ?></a>
+                    <?php elseif ($todayState === 'rest' || $todayState === 'free'): ?>
+                        <?php if ($tomorrowWorkout === null && $followingWorkout !== null && $followingWorkoutDate !== null):
                             $followingDays = (int) $hoje->diff($followingWorkoutDate)->format('%a');
                             $followingDateLabel = $followingDays <= 7 ? stridebr_weekday_name($followingWorkoutDate) : stridebr_format_date_short($followingWorkoutDate);
                             $followingTime = substr((string) ($followingWorkout['hora_inicio'] ?? ''), 0, 5);
@@ -283,17 +281,29 @@ $weekSummary = implode(' · ', $weekSummaryParts);
                                 <small><?php echo stridebr_e($followingDateLabel); ?><?php echo $followingTime !== '' ? ' · ' . stridebr_e($followingTime) : ''; ?></small>
                                 <span class="dashboard-follow-up-arrow" aria-hidden="true">→</span>
                             </a>
+                        <?php elseif ($tomorrowWorkout === null): ?>
+                            <a class="dashboard-button dashboard-button-secondary" href="/user/cronogramatreinos.php"><?php echo stridebr_e(stridebr_t('home.view_schedules')); ?></a>
                         <?php endif; ?>
                     <?php endif; ?>
                 </div>
-                <?php if (count($contextoHoje['items'] ?? []) > 1): ?>
+                <?php if ($tomorrowWorkout !== null): ?>
+                    <a class="dashboard-tomorrow-context" href="<?php echo stridebr_e($tomorrowWorkoutHref); ?>">
+                        <span class="dashboard-eyebrow"><?php echo stridebr_e(stridebr_t('common.tomorrow')); ?></span>
+                        <strong><?php echo stridebr_e((string) $tomorrowWorkout['titulo']); ?></strong>
+                        <?php $tomorrowMeta = implode(' · ', array_filter([substr((string) ($tomorrowWorkout['hora_inicio'] ?? ''), 0, 5), (string) ($tomorrowWorkout['cronograma_nome'] ?? '')])); ?>
+                        <?php if ($tomorrowMeta !== ''): ?><small><?php echo stridebr_e($tomorrowMeta); ?></small><?php endif; ?>
+                    </a>
+                <?php endif; ?>
+                <?php if ($todayWorkoutItems !== []): ?>
                     <div class="dashboard-today-list" aria-label="<?php echo stridebr_e(stridebr_t('home.other_today_items')); ?>">
-                        <?php foreach ($contextoHoje['items'] as $item): ?>
+                        <?php foreach ($todayWorkoutItems as $item): ?>
                             <span class="dashboard-today-chip<?php echo !empty($item['concluido']) ? ' is-complete' : ''; ?>"><strong><?php echo stridebr_e((string) ($item['titulo'] ?? stridebr_t('home.default_workout'))); ?></strong><small><?php echo stridebr_e((string) ($item['hora_inicio'] ?? '')); ?><?php echo !empty($item['concluido']) ? ' · ' . stridebr_t('home.completed') : ''; ?></small></span>
                         <?php endforeach; ?>
                     </div>
                 <?php endif; ?>
             </section>
+
+            <nav class="dashboard-secondary-actions" aria-label="<?php echo stridebr_e(stridebr_t('home.secondary_actions')); ?>"><a href="/user/gravar-atividade.php"><?php echo stridebr_e(stridebr_t('home.record_gps')); ?></a><?php if (!$firstActivity): ?><a href="/user/atividades.php?new=1"><?php echo stridebr_e(stridebr_t('home.log_activity')); ?></a><?php endif; ?><a href="/user/cronogramatreinos.php?new=workout"><?php echo stridebr_e(stridebr_t('schedule.new_workout')); ?></a><a href="/user/importar-exportar.php"><?php echo stridebr_e(stridebr_t('activity.import_activity')); ?></a></nav>
 
             <?php if ($eventosHoje !== []): $eventoHoje = $eventosHoje[0]; $eventoData = (new DateTimeImmutable((string) $eventoHoje['data_inicio']))->setTimezone($tz); ?>
             <section class="dashboard-today-event" aria-label="<?php echo stridebr_e(stridebr_t('home.event_today')); ?>">
@@ -351,7 +361,7 @@ $weekSummary = implode(' · ', $weekSummaryParts);
                         </div>
                     <?php endforeach; ?>
                 </div>
-                <div class="dashboard-week-summary"><strong><?php echo stridebr_e($weekSummary); ?></strong></div>
+                <div class="dashboard-week-summary"><strong><?php echo stridebr_e($weekSummary); ?></strong><span><?php echo stridebr_e(stridebr_t('home.week_logged_only')); ?> <a href="/user/agenda-mensal.php?month=<?php echo stridebr_e($activityOverview['inicio']->format('Y-m')); ?>"><?php echo stridebr_e(stridebr_t('home.week_open_plan')); ?></a></span></div>
                 <div id="dashboard-week-popover" class="dashboard-week-popover" data-dashboard-week-popover role="dialog" aria-modal="false" hidden></div>
             </section>
 
@@ -361,13 +371,27 @@ $weekSummary = implode(' · ', $weekSummaryParts);
                     <div class="dashboard-empty compact"><strong><?php echo stridebr_e(stridebr_t('home.no_activities')); ?></strong><span><?php echo stridebr_e(stridebr_t('home.no_activities_help')); ?></span></div>
                 <?php else: ?><div class="dashboard-activity-list">
                     <?php foreach ($recentes as $atividade):
-                        $distanciaKm = ((float) ($atividade['distancia_m'] ?? 0)) / 1000;
-                        $duracao = (float) ($atividade['duracao_s'] ?? 0);
-                        $tituloRaw = trim((string) ($atividade['titulo'] ?? ''));
-                        $titulo = $tituloRaw !== '' ? stridebr_present_activity_title($tituloRaw, (string) ($atividade['modalidade_slug'] ?? '')) : stridebr_sport_name((string) ($atividade['modalidade_slug'] ?? ''), (string) ($atividade['modalidade_nome'] ?? ''));
-                        $pace = $distanciaKm > 0 && $duracao > 0 ? $duracao / $distanciaKm : null;
+                        $presented = dashboardAtividadeSemanaApresentar($atividade);
+                        $distanceKm = (float) ($atividade['distancia_m'] ?? 0) / 1000;
+                        $duration = (float) ($atividade['duracao_s'] ?? 0);
+                        $derived = '';
+                        if ($distanceKm > 0 && $duration > 0) {
+                            $derived = match ($atividade['metrica_derivada'] ?? '') {
+                                'pace_km' => atividadeContextoFormatarRitmo($duration / $distanceKm),
+                                'pace_100m' => atividadeContextoFormatarRitmo($duration / ($distanceKm * 10), '/100 m'),
+                                'velocidade_kmh' => dashboardFormatarNumero($distanceKm * 3600 / $duration) . ' km/h',
+                                default => '',
+                            };
+                        }
+                        $secondary = implode(' · ', array_filter([$presented['distancia'] !== '' ? $presented['duracao'] : '', $derived]));
+                        $startedAt = (new DateTimeImmutable((string) $atividade['data_inicio']))->setTimezone($tz);
                     ?>
-                        <a class="dashboard-activity-row" href="/user/atividades.php?highlight=<?php echo rawurlencode((string) $atividade['idregistro']); ?>"><span class="dashboard-activity-icon"><?php echo stridebr_sport_icon_html((string) ($atividade['modalidade_slug'] ?? ''), 'sport-icon'); ?></span><span class="dashboard-activity-info"><strong><?php echo stridebr_e($titulo); ?></strong><small><?php echo stridebr_e(stridebr_format_datetime_short(new DateTimeImmutable((string) $atividade['data_inicio']))); ?> · <?php echo stridebr_e(stridebr_sport_name((string) ($atividade['modalidade_slug'] ?? ''), (string) ($atividade['modalidade_nome'] ?? ''))); ?></small></span><span class="dashboard-activity-values"><?php if ($distanciaKm > 0): ?><strong><?php echo stridebr_e(dashboardFormatarNumero($distanciaKm)); ?> km</strong><?php endif; ?><?php if ($duracao > 0): ?><small><?php echo stridebr_e(dashboardFormatarDuracao($duracao)); ?><?php if ($pace !== null): ?> · <?php echo stridebr_e(sprintf('%d:%02d/km', intdiv((int) round($pace), 60), ((int) round($pace)) % 60)); ?><?php endif; ?></small><?php endif; ?></span><span aria-hidden="true">›</span></a>
+                        <a class="dashboard-activity-row" href="<?php echo stridebr_e($activityPreviewHref($presented['idregistro'])); ?>">
+                            <span class="dashboard-activity-icon"><?php echo stridebr_sport_icon_html($presented['modalidade_slug'], 'sport-icon'); ?></span>
+                            <span class="dashboard-activity-info"><strong><?php echo stridebr_e($presented['titulo']); ?></strong><small><?php echo stridebr_e(stridebr_format_datetime_short($startedAt)); ?> · <?php echo stridebr_e(stridebr_sport_name($presented['modalidade_slug'], (string) $atividade['modalidade_nome'])); ?></small></span>
+                            <span class="dashboard-activity-values"><strong><?php echo stridebr_e($presented['distancia'] ?: $presented['duracao']); ?></strong><?php if ($secondary !== ''): ?><small><?php echo stridebr_e($secondary); ?></small><?php endif; ?></span>
+                            <span aria-hidden="true">›</span>
+                        </a>
                     <?php endforeach; ?>
                 </div><?php endif; ?>
             </section>
@@ -375,53 +399,57 @@ $weekSummary = implode(' · ', $weekSummaryParts);
             <?php $progressSummary = is_array($progress28['summary'] ?? null) ? $progress28['summary'] : []; ?>
             <section class="dashboard-period-strip" aria-label="<?php echo stridebr_e(stridebr_t('home.last_28_days')); ?>">
                 <div class="dashboard-period-strip-head"><div><span class="dashboard-eyebrow"><?php echo stridebr_e(stridebr_t('home.last_28_days')); ?></span></div><a class="dashboard-period-action" href="<?php echo stridebr_e('/user/progresso.php?' . http_build_query(['period' => '4w', 'sport' => 'all', 'through' => $progress28['range']['to'] ?? $hoje->format('Y-m-d')])); ?>"><?php echo stridebr_e(stridebr_t('home.view_progress')); ?> <span aria-hidden="true">→</span></a></div>
+                <?php if (!$showGrowth): ?><p class="dashboard-period-note"><?php echo stridebr_e(stridebr_t($progress28 === null ? 'progress.load_period_error' : 'progress.no_activity_in_period')); ?></p><?php else: ?>
                 <div class="dashboard-period-strip-stats">
                     <div><strong><?php echo (int) ($progressSummary['active_days'] ?? 0); ?></strong><span><?php echo stridebr_e(stridebr_t('progress.active_days')); ?></span></div>
                     <div><strong><?php echo is_numeric($progressSummary['total_distance_m'] ?? null) ? stridebr_e(stridebr_format_number((float) $progressSummary['total_distance_m'] / 1000, 1)) : '—'; ?></strong><span>km</span></div>
                     <div><strong><?php echo (int) ($progressSummary['activities_count'] ?? 0); ?></strong><span><?php echo stridebr_e(stridebr_t('progress.activities')); ?></span></div>
                     <div><strong><?php echo is_numeric($progressSummary['total_duration_s'] ?? null) && (float) $progressSummary['total_duration_s'] > 0 ? stridebr_e(dashboardFormatarDuracao((float) $progressSummary['total_duration_s'])) : '—'; ?></strong><span><?php echo stridebr_e(stridebr_t('progress.time')); ?></span></div>
                 </div>
+            <?php endif; ?>
             </section>
 
-            <nav class="dashboard-secondary-actions" aria-label="Ações secundárias"><a href="/user/cronogramatreinos.php?new=workout"><?php echo stridebr_e(stridebr_t('schedule.new_workout')); ?></a><a href="/user/importar-exportar.php"><?php echo stridebr_e(stridebr_t('activity.import_activity')); ?></a></nav>
+
 
             <?php stridebr_render_ad_slot('home-after-week', '/home.php', true); ?>
                 </div>
-                <aside class="dashboard-home-rail" aria-label="Contexto rápido">
-                    <section class="dashboard-panel dashboard-competition-rail<?php echo ($nextCompetitions === []) ? ' is-empty-rail' : ''; ?>">
+                <aside class="dashboard-home-rail" aria-label="<?php echo stridebr_e(stridebr_t('home.extras')); ?>">
+                    <?php if ($nextCompetitions !== []): ?>
+                    <section class="dashboard-panel dashboard-competition-rail">
                         <div class="dashboard-panel-heading"><div><h2><?php echo stridebr_e(stridebr_t('home.competitions_upcoming')); ?></h2></div><a href="/user/competicoes.php"><?php echo stridebr_e(stridebr_t('home.competitions_open')); ?></a></div>
-                        <?php if ($nextCompetitions === []): ?>
-                            <div class="dashboard-empty compact"><strong><?php echo stridebr_e(stridebr_t('home.competitions_empty')); ?></strong></div>
-                        <?php else: ?>
                             <div class="dashboard-competition-list">
                                 <?php foreach ($nextCompetitions as $competition): $competitionDate = new DateTimeImmutable((string) $competition['data_inicio']); $competitionPlace = implode(', ', array_filter([(string) ($competition['cidade'] ?? ''), (string) ($competition['estado'] ?? '')])); ?>
                                     <a class="dashboard-competition-row" href="/user/competicoes.php?id=<?php echo rawurlencode((string) $competition['idcompeticao']); ?>"><time datetime="<?php echo stridebr_e($competitionDate->format('Y-m-d')); ?>"><strong><?php echo stridebr_e($competitionDate->format('d')); ?></strong><span><?php echo stridebr_e(strtoupper(stridebr_month_short($competitionDate))); ?></span></time><span><strong><?php echo stridebr_e((string) $competition['nome']); ?></strong><?php if (!empty($competition['modalidade_nome'])): ?><small><?php echo stridebr_e((string) $competition['modalidade_nome']); ?></small><?php endif; ?><?php if ($competitionPlace !== ''): ?><small><?php echo stridebr_e($competitionPlace); ?></small><?php endif; ?></span></a>
                                 <?php endforeach; ?>
                             </div>
-                        <?php endif; ?>
-                    </section>
+</section>
+                    <?php endif; ?>
 
-                    <section class="dashboard-panel dashboard-pacer-rail<?php echo (!is_array($homePacer)) ? ' is-empty-rail' : ''; ?>" data-dashboard-rail-pacer>
+                    <?php if (is_array($homePacer)): ?>
+                    <section class="dashboard-panel dashboard-pacer-rail" data-dashboard-rail-pacer>
                         <div class="dashboard-panel-heading"><div><h2>Pacer</h2></div><a href="/user/pacer.php"><?php echo stridebr_e(stridebr_t('home.pacer_open')); ?></a></div>
-                        <?php if (is_array($homePacer)): $strategyLabel = stridebr_t('home.pacer_strategy_' . (string) ($homePacer['strategy'] ?? 'custom')); ?>
+                        <?php $strategyLabel = stridebr_t('home.pacer_strategy_' . (string) ($homePacer['strategy'] ?? 'custom')); ?>
                             <a class="dashboard-pacer-summary" href="/user/pacer.php?edit=<?php echo rawurlencode((string) $homePacer['id']); ?>"><span><?php echo stridebr_e(stridebr_format_number((float) $homePacer['target_distance_m'] / 1000, 2, true)); ?> km · <?php echo stridebr_e($strategyLabel); ?></span><strong><?php echo stridebr_e($homePacerTimeLabel ?? '—'); ?></strong><?php if ($homePacerPaceLabel): ?><small><?php echo stridebr_e($homePacerPaceLabel); ?></small><?php endif; ?></a>
-                        <?php else: ?>
-                            <div class="dashboard-empty compact"><strong><?php echo stridebr_e(stridebr_t('home.pacer_empty')); ?></strong><a class="secondary-button compact" href="/user/pacer.php?new=1"><?php echo stridebr_e(stridebr_t('home.pacer_create')); ?></a></div>
-                        <?php endif; ?>
-                    </section>
+</section>
+                    <?php endif; ?>
 
-                    <section class="dashboard-panel dashboard-goals-rail<?php echo (!$metasDisponiveis || $metas === []) ? ' is-empty-rail' : ''; ?>" data-dashboard-module="goals">
+                    <?php if ($metas !== []): ?>
+                    <section class="dashboard-panel dashboard-goals-rail" data-dashboard-module="goals">
                         <div class="dashboard-panel-heading"><div><h2><?php echo stridebr_e(stridebr_t('home.goals')); ?></h2></div><a href="/user/metas.php"><?php echo stridebr_e(stridebr_t('common.view_all')); ?></a></div>
-                        <?php if (!$metasDisponiveis || $metas === []): ?>
-                            <div class="dashboard-empty compact"><strong><?php echo stridebr_e(stridebr_t('home.goals_empty')); ?></strong><?php if ($metasDisponiveis): ?><button class="dashboard-button dashboard-button-secondary dashboard-goal-empty-action" type="button" data-goal-open>+ <?php echo stridebr_e(stridebr_t('home.new_goal')); ?></button><?php endif; ?></div>
-                        <?php else: ?>
                             <div class="dashboard-goal-rail-list">
                                 <?php foreach (array_slice($metas, 0, 3) as $meta): $alvo = (float) $meta['valor_alvo']; $progresso = (float) $meta['progresso']; $unidade = dashboardMetaUnidade((string) $meta['metrica']); $tituloMeta = dashboardMetaTitulo($meta); $inteiro = in_array((string) $meta['metrica'], ['atividades', 'dias_ativos'], true); ?>
                                     <article class="dashboard-goal-rail-row"><div><strong><?php echo stridebr_e($tituloMeta); ?></strong><span><?php echo stridebr_e(dashboardFormatarNumero($progresso, $inteiro ? 0 : 1)); ?> / <?php echo stridebr_e(dashboardFormatarNumero($alvo, $inteiro ? 0 : 1)); ?> <?php echo stridebr_e($unidade); ?></span><b><?php echo (int) round((float) $meta['percentual_real']); ?>%</b></div><div class="dashboard-progress"><span style="width: <?php echo number_format((float) $meta['percentual'], 2, '.', ''); ?>%"></span></div></article>
                                 <?php endforeach; ?>
                             </div>
-                        <?php endif; ?>
-                    </section>
+</section>
+                    <?php endif; ?>
+                    <?php if ($nextCompetitions === [] || $homePacer === null || $metas === []): ?>
+                        <nav class="dashboard-secondary-actions" aria-label="<?php echo stridebr_e(stridebr_t('home.extras')); ?>">
+                            <?php if ($nextCompetitions === []): ?><span class="dashboard-competition-rail"><a href="/user/competicoes.php"><?php echo stridebr_e(stridebr_t('home.competitions_open')); ?></a></span><?php endif; ?>
+                            <?php if ($homePacer === null): ?><a href="/user/pacer.php?new=1"><?php echo stridebr_e(stridebr_t('home.pacer_create')); ?></a><?php endif; ?>
+                            <?php if ($metas === []): ?><a href="/user/metas.php"><?php echo stridebr_e(stridebr_t('home.goals')); ?></a><?php if ($metasDisponiveis): ?><button class="dashboard-button dashboard-button-secondary dashboard-goal-empty-action" type="button" data-goal-open><?php echo stridebr_e(stridebr_t('home.new_goal')); ?></button><?php endif; ?><?php endif; ?>
+                        </nav>
+                    <?php endif; ?>
                 </aside>
             </div>
 

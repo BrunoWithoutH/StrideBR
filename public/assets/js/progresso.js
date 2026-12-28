@@ -3,6 +3,7 @@
     const t = (key, values = {}, fallback = key) => window.StrideBRI18n?.t?.(key, values, fallback) ?? fallback
     let controller = null
     let navigationId = 0
+    let pinnedTooltip = null
 
     const pageRoot = () => document.querySelector('[data-progress-page]')
     const isProgressUrl = value => {
@@ -12,6 +13,8 @@
         if (!link || !isProgressUrl(link.href)) return false
         if (link.target && link.target !== '_self') return false
         if (event && (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey || event.button !== 0)) return false
+        const url = new URL(link.href)
+        if (url.hash && url.search === window.location.search) return false
         return true
     }
     const setLoading = active => {
@@ -42,8 +45,11 @@
         controller?.abort()
         controller = new AbortController()
         const requestId = ++navigationId
+        hideTooltip()
         setLoading(true)
         const scrollY = window.scrollY
+        const focused = document.activeElement
+        const wasProgressControl = pageRoot()?.contains(focused)
         try {
             const request = window.StrideBRNet?.fetch || fetch
             const response = await request(url.toString(), {
@@ -71,6 +77,12 @@
             if (doc.title) document.title = doc.title
             if (push) history.pushState({progress: true}, '', `${url.pathname}${url.search}${url.hash}`)
             activateProgressDialog()
+            if (push && wasProgressControl && !focused.isConnected && !pageRoot()?.querySelector('dialog[open]')) {
+                const root = pageRoot()
+                const restored = focused.matches('[data-progress-period-select]') ? root?.querySelector('[data-progress-period-select]') :
+                    root?.querySelector('.progress-context-line')
+                restored?.focus({preventScroll: true})
+            }
             requestAnimationFrame(() => window.scrollTo({top: Math.min(scrollY, document.documentElement.scrollHeight), behavior: 'auto'}))
         } catch (error) {
             if (error?.name === 'AbortError') return
@@ -86,6 +98,7 @@
     const tooltip = () => document.querySelector('[data-progress-tooltip-popover]')
     const hideTooltip = () => {
         const tip = tooltip()
+        pinnedTooltip = null
         if (tip) tip.hidden = true
     }
     const closeNavMenus = except => {
@@ -157,6 +170,11 @@
     document.addEventListener('click', event => {
         const tooltipTarget = event.target.closest?.('[data-progress-tooltip]')
         if (tooltipTarget) {
+            if (pinnedTooltip === tooltipTarget) {
+                hideTooltip()
+                return
+            }
+            pinnedTooltip = tooltipTarget
             showTooltip(tooltipTarget)
             return
         }
@@ -170,25 +188,29 @@
     })
     document.addEventListener('mouseover', event => {
         const target = event.target.closest?.('[data-progress-tooltip]')
-        if (target) showTooltip(target)
+        if (target && !pinnedTooltip) showTooltip(target)
     })
     document.addEventListener('mouseout', event => {
-        if (event.target.closest?.('[data-progress-tooltip]')) hideTooltip()
+        if (!pinnedTooltip && event.target.closest?.('[data-progress-tooltip]')) hideTooltip()
     })
     document.addEventListener('focusin', event => {
         const target = event.target.closest?.('[data-progress-tooltip]')
-        if (target) showTooltip(target)
+        if (target && !pinnedTooltip) showTooltip(target)
     })
     document.addEventListener('focusout', event => {
         if (event.target.closest?.('[data-progress-tooltip]')) hideTooltip()
     })
-    window.addEventListener('scroll', hideTooltip, {passive: true})
+    window.addEventListener('scroll', () => {
+        if (pinnedTooltip?.isConnected) showTooltip(pinnedTooltip)
+        else hideTooltip()
+    }, {passive: true})
     window.addEventListener('resize', () => {
         hideTooltip()
         closeNavMenus()
     })
     document.addEventListener('keydown', event => {
         if (event.key !== 'Escape') return
+        hideTooltip()
         const openMenu = document.querySelector('[data-progress-nav-more][open]')
         if (!openMenu) return
         openMenu.removeAttribute('open')

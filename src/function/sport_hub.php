@@ -732,6 +732,21 @@ function sportHubPeriodSeries(array $activities, array $periodWindow): array
     return $series;
 }
 
+function sportHubSeriesMeasure(array $bucket, string $metric): ?float
+{
+    return match ($metric) {
+        'distance' => !empty($bucket['distance_known']) ? (float) $bucket['distance_m'] : null,
+        'duration' => !empty($bucket['duration_known']) ? (float) $bucket['duration_s'] : null,
+        default => (float) $bucket['activities'],
+    };
+}
+
+function sportHubVolumeCoverage(array $activities, string $field): array
+{
+    $known = array_filter($activities, static fn(array $row): bool => is_numeric($row[$field] ?? null) && (float) $row[$field] > 0);
+    return ['count'=>count($known), 'total'=>count($activities), 'value'=>$known === [] ? null : (float) array_sum(array_column($known, $field))];
+}
+
 function sportHubConsistencyWeeks(array $activities, DateTimeImmutable $start, DateTimeImmutable $end): array
 {
     $weeks = [];
@@ -904,7 +919,7 @@ function sportHubStrengthDashboard(PDO $pdo, string $userId, array $activities, 
     $sets = sportHubStrengthSets($pdo, $userId, $hasPrevious ? $previousStart : $currentStart, $currentEnd);
     $strengthActivities = array_values(array_filter($activities, static fn(array $row): bool => ($row['hub_bucket'] ?? '') === 'strength' && ($sportSlug === '' || stridebr_lower((string) ($row['modalidade_slug'] ?? '')) === $sportSlug)));
     $allowedActivityIds = array_fill_keys(array_map(static fn(array $row): string => (string) ($row['idregistro'] ?? ''), $strengthActivities), true);
-    $base = ['workouts' => 0, 'duration_s' => 0.0, 'sets' => 0, 'reps' => 0, 'volume_kg' => 0.0];
+    $base = ['workouts' => 0, 'duration_s' => 0.0, 'sets' => 0, 'reps' => 0, 'repetition_sets' => 0, 'volume_kg' => 0.0, 'volume_sets' => 0];
     $summary = ['current' => $base, 'previous' => $base];
     $activityIds = ['current' => [], 'previous' => []];
     foreach ($strengthActivities as $row) {
@@ -929,8 +944,14 @@ function sportHubStrengthDashboard(PDO $pdo, string $userId, array $activities, 
         $load = is_numeric($row['carga_kg'] ?? null) ? max(0.0, (float) $row['carga_kg']) : null;
         $reps = is_numeric($row['repeticoes'] ?? null) ? max(0, (int) $row['repeticoes']) : null;
         $summary[$period]['sets']++;
-        if ($reps !== null) $summary[$period]['reps'] += $reps;
-        if ($load !== null && $reps !== null) $summary[$period]['volume_kg'] += $load * $reps;
+        if ($reps !== null) {
+            $summary[$period]['repetition_sets']++;
+            $summary[$period]['reps'] += $reps;
+            if ($load !== null) {
+                $summary[$period]['volume_sets']++;
+                $summary[$period]['volume_kg'] += $load * $reps;
+            }
+        }
 
         $key = trim((string) ($row['idexercicio'] ?? '')) ?: stridebr_lower(trim((string) ($row['nome_exercicio'] ?? 'Exercício')));
         $exerciseGroups[$key] ??= [

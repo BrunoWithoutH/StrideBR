@@ -42,11 +42,11 @@ O gate estático e a cobertura i18n passaram. As suítes de navegador das três 
 
 ## Rodada 4 · Home, Library & Progress UX
 
-**PLANEJADO.**
+**IMPLEMENTADO.** A rodada começou em execução a partir de `515d668`. O [relatório da Rodada 4](UX_HOME_LIBRARY_PROGRESS_ROUND4_REPORT.md) registra a classificação das nove divergências da suíte isolada de Product UX, as evidências e as validações ainda pendentes.
 
-- Home. Priorizar próximo treino, atividade atual, dia, semana, última atividade, metas e conteúdo condicional.
-- Biblioteca. Treinos e exercícios salvos, categorias, busca, reutilização, aplicação no planejamento e distinção entre editar e usar.
-- Progresso. Resumos e métricas por modalidade, histórico, comparações, testes, marcas, gráficos, períodos e estados de ausência ou insuficiência de dados. Explicar o que a métrica permite interpretar.
+- Home. A ação de Hoje segue o estado do treino. O próximo compromisso abre o cronograma na data, a semana identifica atividades registradas e as recentes abrem a prévia. Metas, competições e Pacer ganham destaque quando há conteúdo.
+- Biblioteca. Busca com contagem, filtros adicionais recolhíveis, revisão de nomes com comparação explícita e retorno da edição ou do agendamento com a pesquisa preservada.
+- Progresso. A leitura do período usa janelas e contagens explícitas. Gráficos mantêm lacunas, exibem cobertura e oferecem os valores em texto. Histórico, marcas e comparação abrem com o contexto disponível.
 
 ## Rodada 5 · Global UX Polish & Accessibility
 

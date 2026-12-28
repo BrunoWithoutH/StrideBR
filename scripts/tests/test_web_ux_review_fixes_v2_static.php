@@ -53,7 +53,7 @@ $pacer = strpos($home, 'dashboard-pacer-rail');
 $goals = strpos($home, 'dashboard-goals-rail');
 $assert($competitions !== false && $pacer !== false && $goals !== false && $competitions < $pacer && $pacer < $goals, 'Rail precisa ordenar competições, Pacer e metas.');
 $assert(str_contains($home, "pacerPlanList(\$pdo, \$idUsuario, ['status' => 'active'])") && str_contains($home, '/user/pacer.php?edit='), 'Home precisa usar plano Pacer ativo como fallback e abrir o plano selecionado.');
-$assert(str_contains($home, 'home.pacer_empty') && str_contains($home, '/user/pacer.php?new=1'), 'Rail Pacer precisa ter empty state compacto.');
+$assert(str_contains($home, '$homePacer === null): ?><a href="/user/pacer.php?new=1"') && str_contains($home, 'home.pacer_create'), 'Home sem plano de ritmo precisa manter a criação de plano no grupo de atalhos.');
 $assert(str_contains($home, 'array_slice($metas, 0, 3)') && str_contains($home, 'dashboard-goal-rail-list'), 'Rail de metas precisa limitar a três metas.');
 $assert(!str_contains($home, 'dashboard-modules dashboard-modules-fixed') && !preg_match('/dashboard-secondary-actions[^\n]+Criar Pacer/', $home), 'Home não pode manter módulo largo de metas nem CTA Criar Pacer duplicada.');
 $assert(str_contains($homeCss, '@media(max-width:900px){.dashboard-home-layout{grid-template-columns:1fr}'), 'Rail precisa cair para coluna única no mobile.');

@@ -16,6 +16,15 @@ $mediaEnabled = stridebr_feature_enabled($pdo, 'exercise_media.enabled', false);
 $tab = (string) ($_GET['tab'] ?? 'treinos');
 if (!in_array($tab, ['treinos', 'exercicios'], true)) $tab = 'treinos';
 $errors = [];
+$libraryUrl = static function (string $tab, array $extra = []): string {
+    $keys = ['workout_q', 'q', 'source', 'muscle', 'equipment', 'tracking'];
+    $context = [];
+    foreach ($keys as $key) {
+        if (is_string($_GET[$key] ?? null) && trim($_GET[$key]) !== '') $context[$key] = trim($_GET[$key]);
+    }
+    return '/user/biblioteca.php?' . http_build_query(['tab'=>$tab] + $extra + $context);
+};
+$workoutQuery = is_string($_GET['workout_q'] ?? null) ? trim($_GET['workout_q']) : '';
 $parseExerciseAliases = static function (mixed $value): array {
     $parts = preg_split('/[,\n\r;]+/u', (string) $value) ?: [];
     return array_values(array_unique(array_filter(array_map('trim', $parts), static fn(string $item): bool => $item !== '')));
@@ -37,11 +46,11 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             ], $idModelo, $isExisting && !empty($_POST['propagar_vinculados']));
             stridebr_flash('success', $isExisting ? stridebr_t('library.workout_updated') : stridebr_t('library.workout_added'));
             if (!$isExisting && ($_POST['continue_exercises'] ?? '') === '1') {
-                $returnTo = '/user/biblioteca.php?tab=treinos';
+                $returnTo = $libraryUrl('treinos');
                 header('Location: /user/exerciciostreinomodelo.php?idtreino_modelo=' . rawurlencode($savedModelId) . '&return_to=' . rawurlencode($returnTo));
                 exit;
             }
-            header('Location: /user/biblioteca.php?tab=treinos');
+            header('Location: ' . $libraryUrl('treinos'));
             exit;
         }
         if ($action === 'archive_model') {
@@ -49,7 +58,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                 throw new RuntimeException(stridebr_t('library.workout_not_found'));
             }
             stridebr_flash('success', stridebr_t('library.workout_removed'));
-            header('Location: /user/biblioteca.php?tab=treinos');
+            header('Location: ' . $libraryUrl('treinos'));
             exit;
         }
         if ($action === 'create_category') {
@@ -73,7 +82,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         } elseif ($action === 'duplicate_system') {
             $id = cronogramaDuplicarExercicioSistema($pdo, $idUsuario, (string) ($_POST['idexercicio'] ?? ''));
             stridebr_flash('success', stridebr_t('library.copy_added'));
-            header('Location: /user/biblioteca.php?tab=exercicios&edit=' . urlencode($id));
+            header('Location: ' . $libraryUrl('exercicios', ['edit'=>$id]));
             exit;
         } elseif ($action === 'update_exercise') {
             if (!cronogramaAtualizarExercicioPessoal(
@@ -128,7 +137,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         } elseif (!in_array($action, ['save_model', 'archive_model'], true)) {
             throw new InvalidArgumentException(stridebr_t('common.invalid_action'));
         }
-        header('Location: /user/biblioteca.php?tab=exercicios');
+        header('Location: ' . $libraryUrl('exercicios'));
         exit;
     } catch (Throwable $e) {
         $errors[] = $e instanceof InvalidArgumentException || $e instanceof RuntimeException ? $e->getMessage() : stridebr_t('common.operation_failed');
@@ -136,7 +145,8 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     }
 }
 
-$treinos = cronogramaListarTreinosModelo($pdo, $idUsuario);
+$workoutsAvailable = cronogramaBibliotecaDisponivel($pdo);
+$treinos = $workoutsAvailable ? cronogramaListarTreinosModelo($pdo, $idUsuario) : [];
 $modalidadesTreino = cronogramaListarModalidadesTreino($pdo, $idUsuario);
 $editWorkoutId = $tab === 'treinos' ? trim((string) ($_GET['edit'] ?? '')) : '';
 $editModel = $editWorkoutId !== '' ? cronogramaBuscarTreinoModelo($pdo, $idUsuario, $editWorkoutId) : [];
@@ -213,14 +223,21 @@ foreach ($exercicios as $item) {
 }
 $exerciseMuscles = array_keys($exerciseMuscles); sort($exerciseMuscles, SORT_NATURAL | SORT_FLAG_CASE);
 $exerciseEquipments = array_keys($exerciseEquipments); sort($exerciseEquipments, SORT_NATURAL | SORT_FLAG_CASE);
-$exerciseFilterQuery = static function (array $overrides = []) use ($exerciseQuery,$exerciseSource,$exerciseMuscle,$exerciseEquipment,$exerciseTracking): string {
+$exerciseFilterQuery = static function (array $overrides = []) use ($workoutQuery,$exerciseQuery,$exerciseSource,$exerciseMuscle,$exerciseEquipment,$exerciseTracking): string {
     return http_build_query(array_filter(array_merge([
-        'tab'=>'exercicios','q'=>$exerciseQuery,'source'=>$exerciseSource,'muscle'=>$exerciseMuscle,'equipment'=>$exerciseEquipment,'tracking'=>$exerciseTracking,
+        'tab'=>'exercicios','workout_q'=>$workoutQuery,'q'=>$exerciseQuery,'source'=>$exerciseSource,'muscle'=>$exerciseMuscle,'equipment'=>$exerciseEquipment,'tracking'=>$exerciseTracking,
     ], $overrides), static fn(mixed $value): bool => $value !== '' && $value !== null && $value !== 'all'));
 };
 $flashes = stridebr_take_flashes();
 $exerciseUndo = is_array($_SESSION['exercise_library_undo'] ?? null) && (int) ($_SESSION['exercise_library_undo']['expires'] ?? 0) >= time() ? $_SESSION['exercise_library_undo'] : null;
 $nameReview = cronogramaRevisarNomesExercicios($pdo, $idUsuario);
+$exerciseFilters = array_filter([
+    'source' => $exerciseSource === 'all' ? '' : stridebr_t($exerciseSource === 'global' ? 'library.stridebr' : 'library.my_exercises'),
+    'muscle' => $exerciseMuscle === '' ? '' : stridebr_t('exercise.muscle.' . $exerciseMuscle, [], $exerciseMuscle),
+    'equipment' => $exerciseEquipment === '' ? '' : stridebr_t('exercise.equipment.' . $exerciseEquipment, [], $exerciseEquipment),
+    'tracking' => $exerciseTracking === '' ? '' : stridebr_t('exercise.tracking.' . $exerciseTracking, [], $exerciseTracking),
+]);
+$clearExercises = '/user/biblioteca.php?' . $exerciseFilterQuery(['q'=>'','source'=>'','muscle'=>'','equipment'=>'','tracking'=>'']);
 ?>
 <!DOCTYPE html>
 <html lang="<?php echo function_exists('stridebr_html_lang') ? stridebr_e(stridebr_html_lang()) : 'pt-BR'; ?>">
@@ -248,7 +265,7 @@ $nameReview = cronogramaRevisarNomesExercicios($pdo, $idUsuario);
                     <p data-library-tab-help="exercicios"<?php echo $tab !== 'exercicios' ? ' hidden' : ''; ?>><?php echo stridebr_e(stridebr_t('library.exercises_help')); ?></p>
                 </div>
                 <div class="library-page-heading-actions">
-                    <div class="library-heading-actions" data-library-heading-actions="treinos"<?php echo $tab !== 'treinos' ? ' hidden' : ''; ?>><?php if ($treinos !== []): ?><a class="secondary-button" href="/user/cronogramatreinos.php?new=saved-workout"><?php echo stridebr_e(stridebr_t('library.schedule_saved_workout')); ?></a><?php endif; ?><button type="button" class="primary-button" data-new-workout-library>+ <?php echo stridebr_e(stridebr_t('library.new_workout')); ?></button></div>
+                    <div class="library-heading-actions" data-library-heading-actions="treinos"<?php echo $tab !== 'treinos' ? ' hidden' : ''; ?>><?php if ($treinos !== []): ?><a class="secondary-button" data-schedule-library-model href="/user/cronogramatreinos.php?new=saved-workout&amp;library_return=<?php echo rawurlencode($libraryUrl('treinos')); ?>"><?php echo stridebr_e(stridebr_t('library.schedule_saved_workout')); ?></a><?php endif; ?><?php if ($workoutsAvailable): ?><button type="button" class="primary-button" data-new-workout-library disabled>+ <?php echo stridebr_e(stridebr_t('library.new_workout')); ?></button><?php endif; ?></div>
                     <div class="library-heading-actions" data-library-heading-actions="exercicios"<?php echo $tab !== 'exercicios' ? ' hidden' : ''; ?>><button type="button" class="secondary-button" data-new-category><?php echo stridebr_e(stridebr_t('library.new_category')); ?></button><button type="button" class="primary-button" data-new-exercise>+ <?php echo stridebr_e(stridebr_t('library.new_exercise')); ?></button></div>
                 </div>
             </header>
@@ -260,8 +277,8 @@ $nameReview = cronogramaRevisarNomesExercicios($pdo, $idUsuario);
             ); ?>
 
             <nav class="workout-library-tabs segmented-nav layout-context" aria-label="<?php echo stridebr_e(stridebr_t('library.page_title')); ?>" data-library-tabs>
-                <a class="<?php echo $tab === 'treinos' ? 'is-active' : ''; ?>" href="/user/biblioteca.php?tab=treinos" data-library-tab="treinos"><?php echo stridebr_e(stridebr_t('library.saved_workouts')); ?></a>
-                <a class="<?php echo $tab === 'exercicios' ? 'is-active' : ''; ?>" href="/user/biblioteca.php?tab=exercicios" data-library-tab="exercicios"><?php echo stridebr_e(stridebr_t('common.exercises')); ?></a>
+                <a class="<?php echo $tab === 'treinos' ? 'is-active' : ''; ?>" href="<?php echo stridebr_e($libraryUrl('treinos')); ?>" data-library-tab="treinos"><?php echo stridebr_e(stridebr_t('library.saved_workouts')); ?></a>
+                <a class="<?php echo $tab === 'exercicios' ? 'is-active' : ''; ?>" href="<?php echo stridebr_e($libraryUrl('exercicios')); ?>" data-library-tab="exercicios"><?php echo stridebr_e(stridebr_t('common.exercises')); ?></a>
             </nav>
 
             <?php foreach ($flashes as $flash): ?><div class="alert alert-<?php echo stridebr_e($flash['type'] ?? 'info'); ?>"><?php echo stridebr_e($flash['message'] ?? ''); ?></div><?php endforeach; ?>
@@ -271,19 +288,27 @@ $nameReview = cronogramaRevisarNomesExercicios($pdo, $idUsuario);
             <div class="library-tab-stage" data-library-tab-stage>
                 <section class="library-tab-view<?php echo $tab === 'treinos' ? ' is-active' : ''; ?>" data-library-view="treinos"<?php echo $tab !== 'treinos' ? ' hidden' : ''; ?>>
                     <section class="library-toolbar content-card">
-                        <div><strong><?php echo stridebr_e(stridebr_t('library.saved_workouts')); ?></strong><span><?php echo count($treinos); ?> <?php echo stridebr_e(stridebr_t('library.in_library')); ?></span></div>
-                        <label class="library-search-field"><span class="sr-only"><?php echo stridebr_e(stridebr_t('library.search_workout')); ?></span><input type="search" placeholder="<?php echo stridebr_e(stridebr_t('library.search_name_code_focus')); ?>" data-workout-library-search></label>
+                        <div><strong><?php echo stridebr_e(stridebr_t('library.saved_workouts')); ?></strong><span data-workout-result-count role="status"><?php echo stridebr_e(stridebr_tn('library.workout_count.one', 'library.workout_count.other', count($treinos))); ?></span></div>
+                        <label class="library-search-field"><span class="sr-only"><?php echo stridebr_e(stridebr_t('library.search_workout')); ?></span><input type="search" placeholder="<?php echo stridebr_e(stridebr_t('library.search_name_code_focus')); ?>" value="<?php echo stridebr_e($workoutQuery); ?>" data-workout-library-search<?php echo $treinos === [] ? ' disabled' : ''; ?>></label>
                     </section>
-                    <?php if ($treinos === []): ?>
-                        <section class="workout-library-empty content-card"><strong><?php echo stridebr_e(stridebr_t('library.no_workouts')); ?></strong><button type="button" class="primary-button" data-new-workout-library><?php echo stridebr_e(stridebr_t('library.create_workout')); ?></button></section>
+                    <?php if (!$workoutsAvailable): ?>
+                        <section class="workout-library-empty content-card"><strong><?php echo stridebr_e(stridebr_t('library.workouts_unavailable')); ?></strong><a class="secondary-button" href="<?php echo stridebr_e($libraryUrl('treinos')); ?>"><?php echo stridebr_e(stridebr_t('common.try_again')); ?></a></section>
+                    <?php elseif ($treinos === []): ?>
+                        <section class="workout-library-empty content-card"><strong><?php echo stridebr_e(stridebr_t('library.no_workouts')); ?></strong><button type="button" class="primary-button" data-new-workout-library disabled><?php echo stridebr_e(stridebr_t('library.create_workout')); ?></button></section>
                     <?php else: ?>
+                        <div class="workout-library-empty content-card" data-workout-no-results hidden>
+                            <strong><?php echo stridebr_e(stridebr_t('library.no_matching_workouts')); ?></strong>
+                            <button class="secondary-button" type="button" data-clear-workout-search><?php echo stridebr_e(stridebr_t('library.clear_search')); ?></button>
+                        </div>
                         <section class="workout-library-grid" data-workout-library-grid>
-                            <?php foreach ($treinos as $treino): ?>
-                                <article class="workout-library-card" data-workout-library-card data-search-text="<?php echo stridebr_e(stridebr_lower(trim((string) ($treino['codigo'] ?? '')) . ' ' . (string) $treino['titulo'] . ' ' . trim((string) ($treino['foco'] ?? '')))); ?>">
-                                    <div class="workout-library-card-top"><div class="workout-library-code"><?php echo trim((string) ($treino['codigo'] ?? '')) !== '' ? stridebr_e((string) $treino['codigo']) : '—'; ?></div><div class="workout-library-card-title"><strong title="<?php echo stridebr_e((string) $treino['titulo']); ?>"><?php echo stridebr_e((string) $treino['titulo']); ?></strong><span><?php echo !empty($treino['modalidade_nome']) ? stridebr_e((string) $treino['modalidade_nome']) : 'Tipo automático'; ?></span></div></div>
+                            <?php foreach ($treinos as $treino):
+                                $sportLabel = !empty($treino['modalidade_nome']) ? stridebr_sport_name((string) ($treino['modalidade_slug'] ?? ''), (string) $treino['modalidade_nome']) : stridebr_t('library.auto_modality');
+                            ?>
+                                <article class="workout-library-card" data-workout-library-card data-search-text="<?php echo stridebr_e(stridebr_lower(trim((string) ($treino['codigo'] ?? '')) . ' ' . (string) $treino['titulo'] . ' ' . trim((string) ($treino['foco'] ?? '')) . ' ' . $sportLabel . ' ' . (string) ($treino['modalidade_nome'] ?? ''))); ?>">
+                                    <div class="workout-library-card-top"><div class="workout-library-code"><?php echo trim((string) ($treino['codigo'] ?? '')) !== '' ? stridebr_e((string) $treino['codigo']) : '—'; ?></div><div class="workout-library-card-title"><strong title="<?php echo stridebr_e((string) $treino['titulo']); ?>"><?php echo stridebr_e((string) $treino['titulo']); ?></strong><span><?php echo stridebr_e($sportLabel); ?></span></div></div>
                                     <?php if (!empty($treino['foco'])): ?><p class="workout-library-focus"><?php echo stridebr_e((string) $treino['foco']); ?></p><?php endif; ?>
                                     <div class="workout-library-stats"><span><strong><?php echo (int) $treino['exercicios_total']; ?></strong> <?php echo stridebr_e(stridebr_tn('library.exercises_count.one', 'library.exercises_count.other', (int) $treino['exercicios_total'], ['count' => ''])); ?></span><span><strong><?php echo (int) $treino['usos_total']; ?></strong> <?php echo stridebr_e(stridebr_t('library.schedules_count')); ?></span></div>
-                                    <div class="workout-library-card-actions"><a class="secondary-button library-schedule-workout" data-schedule-library-model href="/user/cronogramatreinos.php?new=saved-workout&amp;model=<?php echo rawurlencode((string) $treino['idtreino_modelo']); ?>" aria-label="<?php echo stridebr_e(stridebr_t('library.schedule_named_workout', ['name' => (string) $treino['titulo']])); ?>"><?php echo stridebr_e(stridebr_t('library.schedule_workout')); ?></a><button type="button" class="secondary-button" data-edit-workout-library="<?php echo stridebr_e((string) $treino['idtreino_modelo']); ?>"><?php echo stridebr_e(stridebr_t('library.edit_workout')); ?></button><a class="secondary-button" href="/user/exerciciostreinomodelo.php?idtreino_modelo=<?php echo rawurlencode((string) $treino['idtreino_modelo']); ?>&return_to=<?php echo rawurlencode('/user/biblioteca.php?tab=treinos'); ?>"><?php echo stridebr_e(stridebr_t('library.manage_exercises')); ?></a><details class="library-more-menu"><summary aria-label="<?php echo stridebr_e(stridebr_t('schedule.more_actions')); ?>">•••</summary><div><form method="POST" data-confirm="<?php echo stridebr_e(stridebr_t('library.remove_workout_confirm')); ?>"><?php echo stridebr_csrf_field(); ?><input type="hidden" name="action" value="archive_model"><input type="hidden" name="idtreino_modelo" value="<?php echo stridebr_e((string) $treino['idtreino_modelo']); ?>"><button type="submit" class="is-danger"><?php echo stridebr_e(stridebr_t('library.archive_workout')); ?></button></form></div></details></div>
+                                    <div class="workout-library-card-actions"><a class="primary-button library-schedule-workout" data-schedule-library-model href="/user/cronogramatreinos.php?new=saved-workout&amp;model=<?php echo rawurlencode((string) $treino['idtreino_modelo']); ?>&amp;library_return=<?php echo rawurlencode($libraryUrl('treinos')); ?>" aria-label="<?php echo stridebr_e(stridebr_t('library.schedule_named_workout', ['name' => (string) $treino['titulo']])); ?>"><?php echo stridebr_e(stridebr_t('library.schedule_workout')); ?></a><button type="button" class="secondary-button" data-edit-workout-library="<?php echo stridebr_e((string) $treino['idtreino_modelo']); ?>"><?php echo stridebr_e(stridebr_t('library.edit_workout')); ?></button><a class="secondary-button" href="/user/exerciciostreinomodelo.php?idtreino_modelo=<?php echo rawurlencode((string) $treino['idtreino_modelo']); ?>&return_to=<?php echo rawurlencode($libraryUrl('treinos')); ?>"><?php echo stridebr_e(stridebr_t('library.manage_exercises')); ?></a><details class="library-more-menu"><summary aria-label="<?php echo stridebr_e(stridebr_t('schedule.more_actions')); ?>">•••</summary><div><form method="POST" data-confirm="<?php echo stridebr_e(stridebr_t('library.remove_workout_confirm')); ?>"><?php echo stridebr_csrf_field(); ?><input type="hidden" name="action" value="archive_model"><input type="hidden" name="idtreino_modelo" value="<?php echo stridebr_e((string) $treino['idtreino_modelo']); ?>"><button type="submit" class="is-danger"><?php echo stridebr_e(stridebr_t('library.archive_workout')); ?></button></form></div></details></div>
                                 </article>
                             <?php endforeach; ?>
                         </section>
@@ -292,19 +317,38 @@ $nameReview = cronogramaRevisarNomesExercicios($pdo, $idUsuario);
 
                 <section class="library-tab-view<?php echo $tab === 'exercicios' ? ' is-active' : ''; ?>" data-library-view="exercicios"<?php echo $tab !== 'exercicios' ? ' hidden' : ''; ?>>
                     <form method="get" class="exercise-library-toolbar content-card" data-exercise-library-filters>
-                        <input type="hidden" name="tab" value="exercicios">
+                        <input type="hidden" name="tab" value="exercicios"><input type="hidden" name="workout_q" value="<?php echo stridebr_e($workoutQuery); ?>" data-workout-query-field>
                         <label class="library-search-field exercise-library-search"><span class="sr-only"><?php echo stridebr_e(stridebr_t('library.search_exercise')); ?></span><input type="search" name="q" value="<?php echo stridebr_e($exerciseQuery); ?>" placeholder="<?php echo stridebr_e(stridebr_t('library.search_exercise_alias')); ?>" autocomplete="off"></label>
                         <label><span><?php echo stridebr_e(stridebr_t('library.source')); ?></span><select name="source"><option value="all"<?php echo $exerciseSource==='all'?' selected':''; ?>><?php echo stridebr_e(stridebr_t('common.all')); ?></option><option value="global"<?php echo $exerciseSource==='global'?' selected':''; ?>><?php echo stridebr_e(stridebr_t('library.stridebr')); ?></option><option value="personal"<?php echo $exerciseSource==='personal'?' selected':''; ?>><?php echo stridebr_e(stridebr_t('library.my_exercises')); ?></option></select></label>
+                        <button type="submit" class="secondary-button exercise-library-search-action"><?php echo stridebr_e(stridebr_t('common.search')); ?></button>
+                        <details class="exercise-library-advanced">
+                            <summary><?php echo stridebr_e(stridebr_t('library.more_filters')); ?></summary>
+                            <div class="exercise-library-advanced-fields">
                         <label><span><?php echo stridebr_e(stridebr_t('library.muscle')); ?></span><select name="muscle"><option value=""><?php echo stridebr_e(stridebr_t('common.all')); ?></option><?php foreach($exerciseMuscles as $value): ?><option value="<?php echo stridebr_e($value); ?>"<?php echo $exerciseMuscle===$value?' selected':''; ?>><?php echo stridebr_e(stridebr_t('exercise.muscle.' . $value, [], ucfirst(str_replace('-', ' ', $value)))); ?></option><?php endforeach; ?></select></label>
                         <label><span><?php echo stridebr_e(stridebr_t('library.equipment')); ?></span><select name="equipment"><option value=""><?php echo stridebr_e(stridebr_t('common.all')); ?></option><?php foreach($exerciseEquipments as $value): ?><option value="<?php echo stridebr_e($value); ?>"<?php echo $exerciseEquipment===$value?' selected':''; ?>><?php echo stridebr_e(stridebr_t('exercise.equipment.' . $value, [], ucfirst(str_replace('-', ' ', $value)))); ?></option><?php endforeach; ?></select></label>
                         <label><span><?php echo stridebr_e(stridebr_t('library.tracking')); ?></span><select name="tracking"><option value=""><?php echo stridebr_e(stridebr_t('common.all')); ?></option><?php foreach(['load_reps','reps','duration','distance','duration_distance'] as $value): ?><option value="<?php echo $value; ?>"<?php echo $exerciseTracking===$value?' selected':''; ?>><?php echo stridebr_e(stridebr_t('exercise.tracking.' . $value)); ?></option><?php endforeach; ?></select></label>
                         <button type="submit" class="secondary-button"><?php echo stridebr_e(stridebr_t('common.filter')); ?></button>
-                        <a class="secondary-button" href="/user/biblioteca.php?tab=exercicios"><?php echo stridebr_e(stridebr_t('common.clear')); ?></a>
-                        <button type="button" class="secondary-button" data-open-name-review<?php echo $nameReview === [] ? ' hidden' : ''; ?>><?php echo stridebr_e(stridebr_t('library.review_names')); ?></button>
+                            </div>
+                        </details>
                     </form>
-                    <div class="exercise-library-summary"><?php echo stridebr_e(stridebr_tn('library.exercises_count.one', 'library.exercises_count.other', $exerciseTotal)); ?></div>
+                    <div class="exercise-library-summary">
+                        <strong><?php echo stridebr_e(stridebr_tn('library.exercises_count.one', 'library.exercises_count.other', $exerciseTotal)); ?></strong>
+                        <?php foreach ($exerciseFilters as $key => $label): ?>
+                            <a class="exercise-library-filter-chip" aria-label="<?php echo stridebr_e(stridebr_t('library.remove_filter', ['filter'=>$label])); ?>" href="?<?php echo stridebr_e($exerciseFilterQuery([$key=>''])); ?>"><?php echo stridebr_e($label); ?> <span aria-hidden="true">×</span></a>
+                        <?php endforeach; ?>
+                        <?php if ($exerciseFilters !== [] || $exerciseQuery !== ''): ?><a href="<?php echo stridebr_e($clearExercises); ?>"><?php echo stridebr_e(stridebr_t('library.clear_filters')); ?></a><?php endif; ?>
+                        <?php if ($nameReview !== []): ?><button type="button" class="secondary-button" data-open-name-review><?php echo stridebr_e(stridebr_t('library.review_names')); ?> (<?php echo count($nameReview); ?>)</button><?php endif; ?>
+                    </div>
                     <?php if ($exerciseResults === []): ?>
-                        <section class="workout-library-empty content-card"><strong><?php echo stridebr_e(stridebr_t('library.empty')); ?></strong><?php if ($exerciseQuery !== '' || $exerciseSource !== 'all' || $exerciseMuscle !== '' || $exerciseEquipment !== '' || $exerciseTracking !== ''): ?><a class="secondary-button" href="/user/biblioteca.php?tab=exercicios"><?php echo stridebr_e(stridebr_t('common.clear')); ?></a><?php else: ?><button type="button" class="primary-button" data-new-exercise><?php echo stridebr_e(stridebr_t('library.create_exercise')); ?></button><?php endif; ?></section>
+                        <?php $personalEmpty = $exerciseSource === 'personal' && $exerciseData === []; ?>
+                        <section class="workout-library-empty content-card">
+                            <strong><?php echo stridebr_e(stridebr_t($personalEmpty ? 'library.no_personal_exercises' : ($exerciseQuery !== '' || $exerciseFilters !== [] ? 'library.no_matching_exercises' : 'library.no_exercises'))); ?></strong>
+                            <?php if ($personalEmpty || ($exerciseQuery === '' && $exerciseFilters === [])): ?>
+                                <button type="button" class="primary-button" data-new-exercise><?php echo stridebr_e(stridebr_t('library.create_exercise')); ?></button>
+                            <?php else: ?>
+                                <a class="secondary-button" href="<?php echo stridebr_e($clearExercises); ?>"><?php echo stridebr_e(stridebr_t('library.clear_filters')); ?></a>
+                            <?php endif; ?>
+                        </section>
                     <?php else: ?>
                         <section class="exercise-library-list" data-exercise-library-list>
                             <?php foreach ($exerciseResults as $item): $isPersonal = $item['idusuario'] !== null; $primary = $item['grupos_musculares_primarios'][0] ?? ''; $aliasNames = array_map(static fn(array $alias): string => (string) ($alias['alias'] ?? ''), $item['aliases'] ?? []); ?>
@@ -327,13 +371,42 @@ $nameReview = cronogramaRevisarNomesExercicios($pdo, $idUsuario);
     </main>
 </div>
 
-<dialog class="exercise-library-detail" data-exercise-detail-dialog><header><div><span class="eyebrow" data-exercise-detail-origin></span><strong data-exercise-detail-name></strong></div><button type="button" data-close-exercise-detail aria-label="<?php echo stridebr_e(stridebr_t('common.close')); ?>">×</button></header><dl><div><dt><?php echo stridebr_e(stridebr_t('library.muscle')); ?></dt><dd data-exercise-detail-primary></dd></div><div><dt><?php echo stridebr_e(stridebr_t('library.equipment')); ?></dt><dd data-exercise-detail-equipment></dd></div><div><dt><?php echo stridebr_e(stridebr_t('library.tracking')); ?></dt><dd data-exercise-detail-tracking></dd></div><div data-exercise-detail-alias-row><dt><?php echo stridebr_e(stridebr_t('library.aliases')); ?></dt><dd data-exercise-detail-aliases></dd></div></dl></dialog>
+<dialog class="exercise-library-detail" data-exercise-detail-dialog aria-labelledby="library-exercise-detail-title"><header><div><span class="eyebrow" data-exercise-detail-origin></span><strong id="library-exercise-detail-title" data-exercise-detail-name></strong></div><button type="button" data-close-exercise-detail aria-label="<?php echo stridebr_e(stridebr_t('common.close')); ?>">×</button></header><dl><div><dt><?php echo stridebr_e(stridebr_t('library.muscle')); ?></dt><dd data-exercise-detail-primary></dd></div><div><dt><?php echo stridebr_e(stridebr_t('library.equipment')); ?></dt><dd data-exercise-detail-equipment></dd></div><div><dt><?php echo stridebr_e(stridebr_t('library.tracking')); ?></dt><dd data-exercise-detail-tracking></dd></div><div data-exercise-detail-alias-row><dt><?php echo stridebr_e(stridebr_t('library.aliases')); ?></dt><dd data-exercise-detail-aliases></dd></div></dl></dialog>
 
-<dialog data-name-review-dialog><header><strong><?php echo stridebr_e(stridebr_t('library.review_names')); ?></strong><button type="button" data-close-name-review aria-label="<?php echo stridebr_e(stridebr_t('common.close')); ?>">×</button></header><form method="post"><input type="hidden" name="action" value="apply_safe_name_reviews"><?php echo stridebr_csrf_field(); ?><button type="submit"><?php echo stridebr_e(stridebr_t('library.apply_safe_corrections')); ?></button></form><?php foreach ($nameReview as $review): ?><article data-name-review-item><small><?php echo stridebr_e(stridebr_t($review['kind']==='safe'?'library.safe_correction':'library.suggestion')); ?></small><strong><?php echo stridebr_e($review['name']); ?></strong><span>→ <?php echo stridebr_e($review['candidate']); ?></span><form method="post"><?php echo stridebr_csrf_field(); ?><input type="hidden" name="action" value="apply_name_review"><input type="hidden" name="idexercicio" value="<?php echo stridebr_e($review['id']); ?>"><input type="hidden" name="candidate" value="<?php echo stridebr_e($review['candidate']); ?>"><button type="submit"><?php echo stridebr_e(stridebr_t($review['kind']==='safe'?'common.apply':'library.use_suggestion')); ?></button></form><?php if($review['kind']!=='safe'): ?><button type="button" data-name-review-keep><?php echo stridebr_e(stridebr_t('library.keep_as_is')); ?></button><?php endif; ?></article><?php endforeach; ?></dialog>
+<?php if ($nameReview !== []): ?>
+<dialog class="exercise-library-detail library-name-review" data-name-review-dialog aria-labelledby="library-review-title">
+    <header><strong id="library-review-title"><?php echo stridebr_e(stridebr_t('library.review_names')); ?></strong><button type="button" data-close-name-review aria-label="<?php echo stridebr_e(stridebr_t('common.close')); ?>">×</button></header>
+    <p><?php echo stridebr_e(stridebr_t('library.review_help')); ?></p>
+    <?php if (in_array('safe', array_column($nameReview, 'kind'), true)): ?>
+        <form method="post">
+            <input type="hidden" name="action" value="apply_safe_name_reviews"><?php echo stridebr_csrf_field(); ?>
+            <button class="secondary-button" type="submit"><?php echo stridebr_e(stridebr_t('library.apply_safe_corrections')); ?></button>
+        </form>
+    <?php endif; ?>
+    <?php foreach ($nameReview as $review): $safe = $review['kind'] === 'safe'; ?>
+        <article data-name-review-item>
+            <small><?php echo stridebr_e(stridebr_t($safe ? 'library.safe_correction' : 'library.suggestion')); ?></small>
+            <dl>
+                <div><dt><?php echo stridebr_e(stridebr_t('library.review_found')); ?></dt><dd><?php echo stridebr_e($review['name']); ?></dd></div>
+                <div><dt><?php echo stridebr_e(stridebr_t('library.review_reference')); ?></dt><dd><?php echo stridebr_e($review['candidate']); ?></dd></div>
+            </dl>
+            <div class="library-review-actions">
+                <form method="post">
+                    <?php echo stridebr_csrf_field(); ?><input type="hidden" name="action" value="apply_name_review">
+                    <input type="hidden" name="idexercicio" value="<?php echo stridebr_e($review['id']); ?>">
+                    <input type="hidden" name="candidate" value="<?php echo stridebr_e($review['candidate']); ?>">
+                    <button class="secondary-button" type="submit"><?php echo stridebr_e(stridebr_t($safe ? 'common.apply' : 'library.use_suggestion')); ?></button>
+                </form>
+                <?php if (!$safe): ?><button class="secondary-button" type="button" data-name-review-keep><?php echo stridebr_e(stridebr_t('library.keep_as_is')); ?></button><?php endif; ?>
+            </div>
+        </article>
+    <?php endforeach; ?>
+</dialog>
+<?php endif; ?>
 
 <div class="library-editor-modal" data-workout-library-modal data-initial-edit="<?php echo stridebr_e((string) ($editModel['idtreino_modelo'] ?? '')); ?>"<?php echo $editModel === [] ? ' hidden' : ''; ?>>
     <button type="button" class="library-editor-backdrop" tabindex="-1" data-close-workout-library aria-label="<?php echo stridebr_e(stridebr_t('common.close')); ?>"></button>
-    <section class="library-editor-dialog" role="dialog" aria-modal="true" aria-labelledby="workout-library-dialog-title"><header class="library-editor-header"><div><span class="eyebrow"><?php echo stridebr_e(stridebr_t('library.reusable_workout')); ?></span><h2 id="workout-library-dialog-title" data-library-modal-title><?php echo stridebr_e($editModel !== [] ? stridebr_t('library.edit_workout') : stridebr_t('library.new_workout')); ?></h2></div><button type="button" class="library-editor-close" data-close-workout-library aria-label="<?php echo stridebr_e(stridebr_t('common.close')); ?>">×</button></header><form method="POST" class="workout-library-form" data-workout-library-form><?php echo stridebr_csrf_field(); ?><input type="hidden" name="action" value="save_model"><input type="hidden" name="idtreino_modelo" value="<?php echo stridebr_e((string) ($editModel['idtreino_modelo'] ?? '')); ?>"><label class="is-wide"><?php echo stridebr_e(stridebr_t('library.workout_name')); ?><input type="text" name="titulo" maxlength="120" value="<?php echo stridebr_e((string) ($editModel['titulo'] ?? '')); ?>" required></label><label><?php echo stridebr_e(stridebr_t('schedule.code')); ?><input type="text" name="codigo" maxlength="24" value="<?php echo stridebr_e((string) ($editModel['codigo'] ?? '')); ?>"></label><div class="workout-library-sport-field"><span class="form-field-label"><?php echo stridebr_e(stridebr_t('library.modality')); ?></span><?php echo sportPickerRenderSelect($modalidadesTreino, ['name' => 'idmodalidade', 'selected' => (string) ($editModel['idmodalidade'] ?? ''), 'empty_label' => stridebr_t('library.auto_modality')]); ?></div><label class="is-wide"><?php echo stridebr_e(stridebr_t('schedule.focus')); ?><input type="text" name="foco" maxlength="160" value="<?php echo stridebr_e((string) ($editModel['foco'] ?? '')); ?>"></label><label class="is-wide"><?php echo stridebr_e(stridebr_t('common.description')); ?><textarea name="descricao" rows="4"><?php echo stridebr_e((string) ($editModel['descricao'] ?? '')); ?></textarea></label><label class="workout-library-propagate is-wide" data-workout-propagate<?php echo $editModel === [] || (int) ($editModel['usos_total'] ?? 0) < 1 ? ' hidden' : ''; ?>><input type="checkbox" name="propagar_vinculados" value="1"><span><?php echo stridebr_e(stridebr_t('library.update_linked_schedules')); ?> <small><strong data-workout-uses><?php echo (int) ($editModel['usos_total'] ?? 0); ?></strong> <?php echo stridebr_e(stridebr_t('library.uses')); ?></small></span></label><div class="workout-library-form-actions is-wide"><a class="secondary-button" data-workout-exercises-link<?php if ($editModel === []): ?> hidden<?php else: ?> href="/user/exerciciostreinomodelo.php?idtreino_modelo=<?php echo rawurlencode((string) $editModel['idtreino_modelo']); ?>&return_to=<?php echo rawurlencode('/user/biblioteca.php?tab=treinos'); ?>"<?php endif; ?>><?php echo stridebr_e(stridebr_t('schedule.edit_exercises')); ?></a><span></span><button type="button" class="secondary-button" data-close-workout-library><?php echo stridebr_e(stridebr_t('common.cancel')); ?></button><button type="submit" class="primary-button" name="continue_exercises" value="1" data-library-save-continue><?php echo stridebr_e(stridebr_t('library.save_and_add_exercises')); ?></button><button type="submit" class="secondary-button" data-library-save-only><?php echo stridebr_e(stridebr_t('schedule.save_workout')); ?></button></div></form></section>
+    <section class="library-editor-dialog" role="dialog" aria-modal="true" aria-labelledby="workout-library-dialog-title"><header class="library-editor-header"><div><span class="eyebrow"><?php echo stridebr_e(stridebr_t('library.reusable_workout')); ?></span><h2 id="workout-library-dialog-title" data-library-modal-title><?php echo stridebr_e($editModel !== [] ? stridebr_t('library.edit_workout') : stridebr_t('library.new_workout')); ?></h2></div><button type="button" class="library-editor-close" data-close-workout-library aria-label="<?php echo stridebr_e(stridebr_t('common.close')); ?>">×</button></header><form method="POST" class="workout-library-form" data-workout-library-form><?php echo stridebr_csrf_field(); ?><input type="hidden" name="action" value="save_model"><input type="hidden" name="idtreino_modelo" value="<?php echo stridebr_e((string) ($editModel['idtreino_modelo'] ?? '')); ?>"><label class="is-wide"><?php echo stridebr_e(stridebr_t('library.workout_name')); ?><input type="text" name="titulo" maxlength="120" value="<?php echo stridebr_e((string) ($editModel['titulo'] ?? '')); ?>" required></label><label><?php echo stridebr_e(stridebr_t('schedule.code')); ?><input type="text" name="codigo" maxlength="24" value="<?php echo stridebr_e((string) ($editModel['codigo'] ?? '')); ?>"></label><div class="workout-library-sport-field"><span class="form-field-label"><?php echo stridebr_e(stridebr_t('library.modality')); ?></span><?php echo sportPickerRenderSelect($modalidadesTreino, ['name' => 'idmodalidade', 'selected' => (string) ($editModel['idmodalidade'] ?? ''), 'empty_label' => stridebr_t('library.auto_modality')]); ?></div><label class="is-wide"><?php echo stridebr_e(stridebr_t('schedule.focus')); ?><input type="text" name="foco" maxlength="160" value="<?php echo stridebr_e((string) ($editModel['foco'] ?? '')); ?>"></label><label class="is-wide"><?php echo stridebr_e(stridebr_t('common.description')); ?><textarea name="descricao" rows="4"><?php echo stridebr_e((string) ($editModel['descricao'] ?? '')); ?></textarea></label><label class="workout-library-propagate is-wide" data-workout-propagate<?php echo $editModel === [] || (int) ($editModel['usos_total'] ?? 0) < 1 ? ' hidden' : ''; ?>><input type="checkbox" name="propagar_vinculados" value="1"><span><?php echo stridebr_e(stridebr_t('library.update_linked_schedules')); ?> <small><strong data-workout-uses><?php echo (int) ($editModel['usos_total'] ?? 0); ?></strong> <?php echo stridebr_e(stridebr_t('library.uses')); ?></small></span></label><div class="workout-library-form-actions is-wide"><a class="secondary-button" data-workout-exercises-link<?php if ($editModel === []): ?> hidden<?php else: ?> href="/user/exerciciostreinomodelo.php?idtreino_modelo=<?php echo rawurlencode((string) $editModel['idtreino_modelo']); ?>&return_to=<?php echo rawurlencode($libraryUrl('treinos')); ?>"<?php endif; ?>><?php echo stridebr_e(stridebr_t('schedule.edit_exercises')); ?></a><span></span><button type="button" class="secondary-button" data-close-workout-library><?php echo stridebr_e(stridebr_t('common.cancel')); ?></button><button type="submit" class="primary-button" name="continue_exercises" value="1" data-library-save-continue><?php echo stridebr_e(stridebr_t('library.save_and_add_exercises')); ?></button><button type="submit" class="secondary-button" data-library-save-only><?php echo stridebr_e(stridebr_t('schedule.save_workout')); ?></button></div></form></section>
 </div>
 
 <div class="library-editor-modal" data-exercise-library-modal data-initial-edit="<?php echo isset($exerciseData[$editExerciseId]) ? stridebr_e($editExerciseId) : ''; ?>"<?php echo $editExerciseId === '' || !isset($exerciseData[$editExerciseId]) ? ' hidden' : ''; ?>>

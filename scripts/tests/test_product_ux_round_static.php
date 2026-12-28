@@ -9,6 +9,7 @@ $progress = file_get_contents($root . '/public/user/progresso.php');
 $progressFn = file_get_contents($root . '/src/function/sport_hub.php');
 $progressCss = file_get_contents($root . '/public/assets/css/sport-hub.css');
 $progressJs = file_get_contents($root . '/public/assets/js/progresso.js');
+$compareJs = file_get_contents($root . '/public/assets/js/activity-comparison-v2.js');
 $activities = file_get_contents($root . '/public/user/atividades.php');
 $activitiesJs = file_get_contents($root . '/public/assets/js/atividades.js');
 $activitiesCss = file_get_contents($root . '/public/assets/css/atividades.css');
@@ -21,23 +22,23 @@ $checks = [
     'home present before analysis' => strpos($home, 'data-dashboard-today') < strpos($home, 'dashboard-week-consistency'),
 
     'progress compact period presets' => str_contains($progress, "'4w'") && str_contains($progress, "'12w'") && str_contains($progress, "'6m'") && str_contains($progress, "'1y'"),
-    'progress sport filter from available data' => str_contains($progress, 'sportHubAvailableSports') && str_contains($progress, 'progress.all_sports'),
+    'progress sport filter from available data' => str_contains($progress, 'sportHubNavigationSports($pdo, $idUsuario)') && str_contains($progress, "stridebr_t('progress.overview')") && str_contains($progressFn, 'ra.excluido_em IS NULL'),
     'progress contextual kpis without forced cards' => str_contains($progress, '$summaryItems') && str_contains($progressCss, '.progress-kpi-strip') && !str_contains($progressCss, '.progress-kpi-card'),
-    'progress binary consistency' => str_contains($progress, 'sportHubConsistencyDays') && str_contains($progressCss, '.progress-consistency-day.is-active'),
+    'progress binary consistency' => str_contains($progress, 'sportHubConsistencySummary($filteredActivities, $periodWindow)') && str_contains($progress, "['active'] ? '✓' : '·'") && str_contains($progress, 'progress.week_activity_count'),
     'progress weekly volume zero baseline' => str_contains($progress, 'progress-zero-line') && str_contains($progressCss, '.progress-zero-line'),
-    'progress missing data breaks line' => str_contains($progress, '$segments = []') && str_contains($progress, 'if ($value === null)'),
-    'progress sparse trend fallback' => str_contains($progress, '$trendUsesLine = $knownPointCount >= 3') && str_contains($progress, 'progress-trend-sparse'),
+    'progress missing data breaks line' => str_contains($compareJs, '(!known || Number(row.gap_before_ms) > 0)') && str_contains($compareJs, "if (known) group.push") && str_contains($compareJs, "value !== null"),
+    'progress sparse trend fallback' => str_contains($progress, 'count($knownSeriesValues) < 3') && str_contains($progress, 'progress.sparse_observations') && str_contains($progress, 'progress-bar-column'),
     'progress modalities are readable list' => str_contains($progress, 'progress-sport-list') && !str_contains(strtolower($progress), 'donut') && !str_contains(strtolower($progress), '<canvas'),
-    'progress comparison neutral' => str_contains($progress, 'progress-comparison-list') && str_contains($progress, 'progress.no_change'),
-    'progress small multiples disclosed' => str_contains($progress, '<details class="progress-disclosure">') && str_contains($progress, 'progress-small-multiples'),
-    'progress small multiples preserve missing metrics' => str_contains($progress, '!empty($row[\'distance_known\'])') && str_contains($progress, 'class="is-missing"'),
-    'progress small multiples expose text alternative' => str_contains($progress, 'class="visually-hidden"') && str_contains($progress, "stridebr_t('progress.no_data')"),
+    'progress comparison neutral' => str_contains($progress, '$previousPeriodContext !==') && str_contains($progress, 'progress.current_previous_values') && str_contains($progress, 'progress.same_activity_count'),
+    'progress exposes individual chart values on demand' => str_contains($progress, '<details class="progress-chart-values">') && str_contains($progress, "stridebr_t('progress.chart_values')"),
+    'progress chart preserves missing metrics' => str_contains($progress, 'sportHubSeriesMeasure($bucket, $metric)') && str_contains($progressFn, "['distance_known']) ?") && str_contains($progressFn, "['duration_known']) ?") && str_contains($progress, 'progress.metric_not_recorded'),
+    'progress chart has text alternative' => str_contains($progress, '$bucketValue($bucket, $seriesValues[$index])') && str_contains($progress, 'aria-label="<?php echo stridebr_e($tooltip); ?>"'),
     'progress stale navigation protected' => str_contains($progressJs, 'AbortController') && str_contains($progressJs, 'navigationId'),
     'progress no invented training score' => !preg_match('/Fitness|Fatigue|Readiness|Training Load|Stride Score/i', $progress),
 
     'activities primary actions reprioritized' => str_contains($activities, 'activity-toolbar-essential') && !str_contains($activities, 'class="activity-toolbar-tools"'),
     'activities global progress removed' => !str_contains($activities, 'activity-toolbar-progress'),
-    'activities compare is action in detail header' => str_contains($activities, 'activity-detail-header-actions') && str_contains($activities, 'activity-detail-compare'),
+    'activities compare is action in detail header' => str_contains($activities, 'activity-detail-header-actions') && str_contains($activities, 'data-detail-compare data-activity-tool="compare"') && str_contains($activitiesJs, 'compareLink.href = `/user/comparar-atividades.php?a=${encodeURIComponent(activity.id)}`'),
     'activities detail uses structural skeleton' => str_contains($activities, 'activity-detail-skeleton-metrics') && str_contains($activitiesCss, 'activity-detail-skeleton-block') && str_contains($activitiesCss, '.activity-detail-skeleton-metrics i{width:auto;height:58px;flex:auto;border:0'),
     'activities detail cache avoids skeleton' => str_contains($activitiesJs, 'if (cached)') && str_contains($activitiesJs, 'renderDetail(cached)') && str_contains($activitiesJs, 'detailSkeletonTimer'),
     'activities stale detail protected' => str_contains($activitiesJs, 'detailOpenSequence') && str_contains($activitiesJs, 'sequence !== detailOpenSequence'),

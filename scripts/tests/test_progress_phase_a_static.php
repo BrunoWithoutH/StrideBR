@@ -64,9 +64,9 @@ $assert(str_contains($progress, "stridebr_t('progress.practice_distribution')") 
 $summaryPos = strpos($progress, "stridebr_t('progress.period_summary')");
 $sportsPos = strpos($progress, "stridebr_t('progress.your_sports')");
 $goalsPos = strpos($progress, "id=\"progress-goals-title\"");
-$consistencyPos = strpos($progress, "id=\"progress-consistency-title\"");
+$consistencyPos = strpos($progress, '$renderConsistency();', $goalsPos === false ? 0 : $goalsPos);
 $distributionPos = strpos($progress, "stridebr_t('progress.practice_distribution')");
-$assert($summaryPos !== false && $sportsPos !== false && $goalsPos !== false && $consistencyPos !== false && $distributionPos !== false && $summaryPos < $sportsPos && $sportsPos < $goalsPos && $goalsPos < $consistencyPos && $consistencyPos < $distributionPos, 'Visão geral precisa seguir a ordem de produto da Fase A.');
+$assert(str_contains($progress, 'id="progress-consistency-title"') && $summaryPos !== false && $sportsPos !== false && $goalsPos !== false && $consistencyPos !== false && $distributionPos !== false && $summaryPos < $sportsPos && $sportsPos < $goalsPos && $goalsPos < $consistencyPos && $consistencyPos < $distributionPos, 'Visão geral precisa seguir a ordem de produto da Fase A.');
 $assert(str_contains($progress, 'progress-event-nav') && str_contains($progress, "['event' => \$eventSlug") && str_contains($hub, "'slug' => 'atletismo'"), 'Atletismo precisa ter uma tab global e navegação local por prova.');
 $assert(str_contains($progress, "stridebr_t('progress.e1rm_source'") && str_contains($progress, "stridebr_t('progress.direct_sets')") && str_contains($progress, "stridebr_t('progress.secondary_involvement')"), 'UI de força precisa mostrar provenance e separar músculos.');
 $assert(str_contains($progress, 'sportHubTrainingLoad($currentActivities)') && str_contains($progress, "stridebr_t('progress.rpe_coverage'"), 'sRPE precisa permanecer com cobertura explícita.');

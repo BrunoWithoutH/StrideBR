@@ -3030,3 +3030,32 @@ html.calendar-quick-open .floating-utility-dock{display:none!important}
         grid-template-columns: minmax(0, 1fr);
     }
 }
+
+.library-page .exercise-library-toolbar{grid-template-columns:minmax(0,2fr) minmax(136px,1fr) auto}
+.library-page .exercise-library-advanced{grid-column:1/-1}
+.exercise-library-advanced summary{width:fit-content;cursor:pointer;color:var(--ui-text);font-weight:650;padding-block:7px}
+.exercise-library-advanced-fields{display:grid;grid-template-columns:repeat(3,minmax(0,1fr)) auto;align-items:end;gap:8px}
+.exercise-library-advanced-fields label{min-width:0}
+.exercise-library-summary{display:flex;align-items:center;flex-wrap:wrap;gap:5px 12px}
+.exercise-library-filter-chip{display:inline-flex;gap:6px;align-items:center;min-height:30px;padding-inline:8px;border:1px solid var(--ui-border);border-radius:var(--radius-control);color:var(--ui-text)}
+.library-page .workout-library-card-actions .library-schedule-workout{background:var(--ui-accent);color:var(--ui-on-accent,#fff)}
+.library-page .workout-library-card-actions .library-schedule-workout:is(:focus-visible,:hover){filter:brightness(1.12)}
+.library-name-review article{margin-top:12px;padding-top:10px;border-top:1px solid var(--ui-border)}
+.library-name-review article dl{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.library-review-actions{display:flex;flex-wrap:wrap;gap:8px}
+@media(max-width:720px){
+    .library-page .exercise-library-toolbar{grid-template-columns:minmax(0,1fr) auto}
+    .exercise-library-toolbar .exercise-library-search{grid-column:1/-1}
+    .exercise-library-advanced-fields{grid-template-columns:repeat(2,minmax(0,1fr))}
+    .exercise-library-filter-chip{min-height:44px}
+    .library-page .exercise-library-toolbar :is(button,select), .library-page .exercise-library-advanced summary{min-height:44px}
+    .library-page .exercise-library-advanced summary{align-content:center}
+    .library-name-review article dl{grid-template-columns:minmax(0,1fr)}
+}
+.workout-library-card[hidden]{display:none!important}
+.library-page .workout-library-card-top{grid-template-columns:fit-content(30%) minmax(0,1fr)}
+.library-page .workout-library-code{width:auto;max-width:100%;padding-inline:6px;overflow-wrap:anywhere}
+.library-page .workout-library-card-actions .library-schedule-workout{min-height:36px;padding:5px 10px;font-size:.75rem}
+@media(max-width:720px){.library-page .workout-library-card-actions .library-schedule-workout{min-height:44px}}
+.library-name-review{padding-bottom:14px}
+.library-name-review>p,.library-name-review>form,.library-name-review>article{margin-inline:14px}

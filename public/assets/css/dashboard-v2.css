@@ -9,3 +9,28 @@
 .dashboard-home-rail .is-empty-rail .dashboard-panel-heading{margin:0}
 .dashboard-home-rail .is-empty-rail .dashboard-empty{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:4px 10px;min-height:0;padding:0;background:none;border:0}
 .dashboard-home-rail .is-empty-rail .dashboard-empty strong{font-weight:500;color:var(--ui-muted)}
+
+.dashboard-today[data-dashboard-today]{grid-template-columns:minmax(92px,auto) minmax(0,1fr) auto;align-items:center}
+.dashboard-today[data-dashboard-today]:has(.dashboard-tomorrow-context){grid-template-columns:minmax(92px,auto) minmax(0,1fr) auto minmax(130px,190px)}
+.dashboard-today[data-dashboard-today] .dashboard-today-actions{grid-column:auto}
+.dashboard-today-actions:empty{display:none}
+.dashboard-tomorrow-context{color:var(--ui-text);text-decoration:none;border-right:0;padding-right:0}
+.dashboard-tomorrow-context:is(:hover,:focus-visible) strong{text-decoration:underline}
+.dashboard-tomorrow-context strong,.dashboard-tomorrow-context small{overflow-wrap:anywhere;white-space:normal}
+.dashboard-week-summary>span,.dashboard-period-note{color:var(--ui-muted);font-size:.8rem;margin:0}
+.dashboard-week-summary{display:flex;flex-wrap:wrap;justify-content:space-between;gap:4px 14px}
+.dashboard-home-rail .dashboard-secondary-actions{display:flex}
+.dashboard-secondary-actions a{display:inline-flex;align-items:center;min-height:36px;text-align:start}
+@media(max-width:900px){
+    .dashboard-today[data-dashboard-today]:has(.dashboard-tomorrow-context){grid-template-columns:minmax(84px,auto) minmax(0,1fr) auto}
+    .dashboard-tomorrow-context{grid-column:2/-1}
+}
+@media(max-width:680px){
+    .dashboard-today[data-dashboard-today],.dashboard-today[data-dashboard-today]:has(.dashboard-tomorrow-context){grid-template-columns:minmax(0,1fr)}
+    .dashboard-today[data-dashboard-today] .dashboard-today-actions,.dashboard-tomorrow-context{grid-column:1}
+    .dashboard-secondary-actions{display:flex}
+    .dashboard-secondary-actions a{min-height:44px}
+}
+.dashboard-shell>.dashboard-secondary-actions{margin-block:6px}
+.dashboard-home-rail .dashboard-secondary-actions button{min-height:36px}
+@media(max-width:680px){.dashboard-home-rail .dashboard-secondary-actions button{min-height:44px}}

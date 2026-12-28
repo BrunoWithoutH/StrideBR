@@ -1467,6 +1467,8 @@ document.addEventListener('DOMContentLoaded', () => {
     const quickConfirmation = document.querySelector('[data-quick-confirmation]');
     const quickConfirmationDetails = quickConfirmation?.querySelector('[data-quick-confirmation-details]');
     const quickViewPlan = quickConfirmation?.querySelector('[data-quick-view-plan]');
+    const quickBackToLibrary = quickConfirmation?.querySelector('[data-quick-return-library]');
+    let quickLibraryReturn = pageParams.get('new') === 'saved-workout' ? quickModal?.dataset.libraryReturn : '';
     const scheduleDateLabel = date => new Intl.DateTimeFormat(localeTag(), {dateStyle: 'long', timeZone: 'UTC'}).format(new Date(date + 'T00:00:00Z'));
     const quickDraftKey = 'stridebr.schedule.quickDraft';
     let quickAnchor = null;
@@ -1722,9 +1724,12 @@ document.addEventListener('DOMContentLoaded', () => {
         if (focusTarget?.isConnected) focusTarget.focus({preventScroll: true});
         quickReturnFocus = null;
     };
-    quickModal?.querySelectorAll('[data-close-quick-create]').forEach(button => button.addEventListener('click', () => {
-        if (!quickSaving) closeQuickCreate(true);
-    }));
+    const cancelQuickCreate = () => {
+        if (quickSaving) return;
+        closeQuickCreate(true);
+        if (quickLibraryReturn) window.location.replace(quickLibraryReturn);
+    };
+    quickModal?.querySelectorAll('[data-close-quick-create]').forEach(button => button.addEventListener('click', cancelQuickCreate));
     window.addEventListener('resize', () => {
         if (quickModal && !quickModal.hidden) positionQuickPopover(quickAnchor);
     });
@@ -1736,7 +1741,7 @@ document.addEventListener('DOMContentLoaded', () => {
     });
     document.addEventListener('keydown', event => {
         if (!quickPopover || quickModal.hidden || event.defaultPrevented) return;
-        if (event.key === 'Escape' && !quickSaving && !quickPopover.querySelector('[data-time24-menu]:not([hidden])')) closeQuickCreate(true);
+        if (event.key === 'Escape' && !quickPopover.querySelector('[data-time24-menu]:not([hidden])')) cancelQuickCreate();
         if (event.key !== 'Tab') return;
         const focusable = [...quickPopover.querySelectorAll('button, input, select, textarea, summary, a[href], [tabindex]')]
             .filter(element => element.tabIndex >= 0 && !element.matches(':disabled') && element.getClientRects().length);
@@ -1872,12 +1877,14 @@ document.addEventListener('DOMContentLoaded', () => {
                         date: state.date, scheduled_workout: data.idtreino,
                     });
                     quickViewPlan.href = `/user/cronogramatreinos.php?${params}`;
+                    if (quickBackToLibrary) quickBackToLibrary.hidden = !quickLibraryReturn;
                     quickConfirmation.hidden = false;
                     quickConfirmationDetails.textContent = tr('schedule.scheduled_details', {
                         workout: state.title.trim(), schedule: scheduleName.trim(), date: scheduleDateLabel(state.date), time: state.start,
                     });
                 }
                 closeQuickCreate(true, quickViewPlan);
+                quickLibraryReturn = '';
                 quickConfirmation?.scrollIntoView({block:'nearest'});
                 if (state.scheduleId === monthShell?.dataset.scheduleId) {
                     refreshAfterWorkoutSave(data.idtreino, state.date).catch(() => uiNotify(tr('schedule.update_error')));
@@ -1910,6 +1917,7 @@ document.addEventListener('DOMContentLoaded', () => {
         url.searchParams.delete('new');
         url.searchParams.delete('route');
         url.searchParams.delete('model');
+        if (quickModal) url.searchParams.delete('library_return');
         if (quickModal) {
             history.replaceState({}, '', `${url.pathname}${url.search}${url.hash}`);
             openQuickCreate({
