@@ -19,14 +19,20 @@ const ok = (condition, message) => {
     if (!condition) throw new Error(message)
 }
 
-same('4 × 8–12 reps · 30 kg · 90 s', prescription.structuredSummary('standard', {sets:4,reps:{mode:'range',min:8,max:12},load:{value:30,unit:'kg'},rest_after_s:90}), 'Standard range summary changed')
-same('3 blocos · 4+4+3 · 80 kg · 20 s intra · 120 s descanso', prescription.structuredSummary('cluster', {blocks:3,clusters:[{reps:4},{reps:4},{reps:3}],load:{value:80,unit:'kg'},intra_cluster_rest_s:20,between_blocks_rest_s:120}), 'Cluster summary changed')
+same('4 × 8–12 reps · 30 kg · 90 s de descanso', prescription.structuredSummary('standard', {sets:4,reps:{mode:'range',min:8,max:12},load:{value:30,unit:'kg'},rest_after_s:90}), 'Standard range summary changed')
+same('3 blocos · 4+4+3 · 80 kg · 20 s intra · 120 s de descanso', prescription.structuredSummary('cluster', {blocks:3,clusters:[{reps:4},{reps:4},{reps:3}],load:{value:80,unit:'kg'},intra_cluster_rest_s:20,between_blocks_rest_s:120}), 'Cluster summary changed')
 same('40×10 → 30×8 → 20×AMRAP', prescription.structuredSummary('drop_set', {rounds:1,stages:[{load:{value:40},reps:{mode:'fixed',value:10}},{load:{value:30},reps:{mode:'fixed',value:8}},{load:{value:20},reps:{mode:'amrap'}}]}), 'Drop summary changed')
 same('Até a falha', prescription.repTargetText({mode:'failure'}), 'Failure target changed')
 same('AMRAP', prescription.repTargetText({mode:'amrap'}), 'AMRAP target changed')
 same('54,73 m', prescription.formatDistance('54.73 m'), 'Meter precision changed')
 same(400, prescription.distanceMeters('0.4 km'), 'km to m parser changed')
 same(1200, prescription.durationSeconds('20mn'), 'Legacy duration parser changed')
+const strength = {sets:3,reps:{mode:'fixed',value:10},load:{value:12.5,unit:'kg'},duration_s:null,distance_m:'',rest_after_s:60}
+same('3 × 10 reps · 12,5 kg · 60 s de descanso', prescription.structuredSummary('standard', strength), 'Campos vazios são omitidos')
+same('1 min 30 s · 1,5 km · 0 s de descanso', prescription.structuredSummary('standard', {duration_s:90,distance_m:1500,distance_display_unit:'km',rest_after_s:0}), 'Duração, distância e descanso zero aparecem')
+same('3 × 10 reps · 12,5 kg', prescription.structuredSummary('standard', {...strength,rest_after_s:null}), 'Descanso ausente fica de fora')
+sandbox.StrideBRI18n = {locale:'en',t:(key, params, fallback) => key.endsWith('.rest') ? `${params.seconds} s rest` : fallback}
+same('3 × 10 reps · 12.5 kg · 60 s rest', prescription.structuredSummary('standard', strength), 'Idioma e decimal em inglês')
 ok(builderSource.includes("event.altKey && event.key === 'ArrowUp'"), 'Keyboard reorder up missing')
 ok(builderSource.includes("event.altKey && event.key === 'ArrowDown'"), 'Keyboard reorder down missing')
 ok(builderSource.includes("[data-wb-move]"), 'Pointer reorder alternative missing')

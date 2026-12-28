@@ -16,7 +16,19 @@ function sportHubBucket(string $category, string $slug, string $family = ''): st
     return sportCatalogFamilyKey($family, $category, $slug);
 }
 
-function sportHubResolvePeriod(string $view = '12w', string $anchor = '', ?DateTimeImmutable $historyStart = null): array
+function sportHubCivilPeriod(DateTimeImmutable $lastDay, int $days): array
+{
+    $lastDay = $lastDay->setTimezone(new DateTimeZone('America/Sao_Paulo'))->setTime(12, 0);
+    $start = $lastDay->modify('-' . ($days - 1) . ' days');
+    return [
+        'current_start' => $start->setTime(0, 0),
+        'current_end' => $lastDay->modify('+1 day')->setTime(0, 0),
+        'previous_start' => $start->modify('-' . $days . ' days')->setTime(0, 0),
+        'previous_end' => $start->setTime(0, 0),
+    ];
+}
+
+function sportHubResolvePeriod(string $view = '12w', string $anchor = '', ?DateTimeImmutable $historyStart = null, string $through = ''): array
 {
     $timezone = new DateTimeZone('America/Sao_Paulo');
     $now = new DateTimeImmutable('now', $timezone);
@@ -51,9 +63,26 @@ function sportHubResolvePeriod(string $view = '12w', string $anchor = '', ?DateT
         }
     }
     $calendarEnd = $anchorStart->modify('+1 month');
+    if ($view === '4w') {
+        $lastDay = $anchorStart == $currentMonth ? $now->setTime(0, 0) : $calendarEnd->modify('-1 day');
+        $requestedEnd = preg_match('/^\d{4}-\d{2}-\d{2}$/D', $through)
+            ? DateTimeImmutable::createFromFormat('!Y-m-d', $through, $timezone)
+            : false;
+        $hasExactEnd = $requestedEnd && $requestedEnd->format('Y-m-d') === $through && $requestedEnd <= $now;
+        if ($hasExactEnd) $lastDay = $requestedEnd;
+        $window = sportHubCivilPeriod($lastDay, 28);
+        return $window + [
+            'view' => $view,
+            'months' => 0,
+            'anchor' => $lastDay->format('Y-m'),
+            'anchor_start' => $lastDay->modify('first day of this month'),
+            'through' => $hasExactEnd ? $through : '',
+            'span_seconds' => $window['current_end']->getTimestamp() - $window['current_start']->getTimestamp(),
+            'has_previous' => true,
+        ];
+    }
     $currentEnd = $anchorStart == $currentMonth ? $now->modify('+1 second') : $calendarEnd;
     $currentStart = match ($view) {
-        '4w' => $currentEnd->modify('-28 days'),
         '12w' => $currentEnd->modify('-84 days'),
         '6m' => $currentEnd->modify('-6 months'),
         default => $currentEnd->modify('-1 year'),
@@ -454,12 +483,13 @@ function sportHubSummaryMetrics(array $activities): array
 {
     $summary = ['activities' => 0, 'active_days' => 0, 'duration_s' => 0.0, 'distance_m' => 0.0, 'elevation_m' => 0.0];
     $days = [];
+    $timezone = new DateTimeZone('America/Sao_Paulo');
     foreach ($activities as $row) {
         $summary['activities']++;
         $summary['duration_s'] += max(0.0, (float) ($row['duration_s'] ?? 0));
         $summary['distance_m'] += max(0.0, (float) ($row['distancia_metros'] ?? 0));
         $summary['elevation_m'] += max(0.0, (float) ($row['ganho_elevacao_m'] ?? 0));
-        try { $days[(new DateTimeImmutable((string) ($row['data_inicio'] ?? '')))->format('Y-m-d')] = true; } catch (Throwable) {}
+        try { $days[(new DateTimeImmutable((string) ($row['data_inicio'] ?? '')))->setTimezone($timezone)->format('Y-m-d')] = true; } catch (Throwable) {}
     }
     $summary['active_days'] = count($days);
     return $summary;

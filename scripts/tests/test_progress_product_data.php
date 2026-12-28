@@ -5,6 +5,7 @@ declare(strict_types=1);
 $root = dirname(__DIR__, 2);
 require_once $root . '/src/includes/app.php';
 require_once $root . '/src/function/sport_hub.php';
+require_once $root . '/src/function/progress_service.php';
 
 $assertions = 0;
 $assert = static function (bool $condition, string $message) use (&$assertions): void {
@@ -61,5 +62,25 @@ foreach (['4w','12w','6m','1y'] as $period) {
     $assert($window['view'] === $period, "período {$period} é aceito");
     $assert($window['current_start'] < $window['current_end'] && $window['previous_end'] == $window['current_start'], "período {$period} possui janela anterior equivalente contígua");
 }
+
+$civil = progressResolveRange(['from' => '2026-08-04', 'to' => '2026-08-31']);
+$preset = sportHubResolvePeriod('4w', '', null, $civil['to']);
+$assert($preset['current_start'] == $civil['start'] && $preset['current_end'] == $civil['end'], 'O período aberto pela Home tem os mesmos limites');
+$assert($preset['previous_start'] == $civil['previous_start'], 'A janela anterior também tem 28 dias civis');
+$assert($preset['current_start']->format('Y-m-d H:i:sP') === '2026-08-04 00:00:00-03:00', 'Meia-noite inicial no fuso de São Paulo');
+$assert($preset['current_end']->format('Y-m-d H:i:sP') === '2026-09-01 00:00:00-03:00', 'Meia-noite final exclusiva no fuso de São Paulo');
+$boundaryRows = array_map(static fn(string $date): array => ['data_inicio' => $date, 'duration_s' => 120, 'distancia_metros' => 500], [
+    '2026-08-04T02:59:59Z', '2026-08-04T03:00:00Z', '2026-09-01T01:00:00Z', '2026-09-01T02:59:59Z', '2026-09-01T03:00:00Z',
+]);
+$current = sportHubActivitiesInWindow($boundaryRows, $preset['current_start'], $preset['current_end']);
+$windowSummary = sportHubSummaryMetrics($current);
+$assert($windowSummary['activities'] === 3 && $windowSummary['active_days'] === 2, 'Inclui início e exclui o fim, agrupando pelos dias locais');
+$assert($windowSummary['distance_m'] === 1500.0 && $windowSummary['duration_s'] === 360.0, 'Os totais contam somente atividades do intervalo');
+$assert(sportHubResolvePeriod('all', '', $civil['start'], $civil['to'])['view'] === 'all', 'A troca para histórico ignora a data da Home');
+$dst = progressResolveRange(['from' => '2018-11-04', 'to' => '2018-11-05']);
+$assert($dst['days'] === 2, 'O início do horário de verão preserva os dois dias civis');
+$assert($dst['start']->format('Y-m-d H:i P') === '2018-11-04 01:00 -02:00', 'O primeiro dia começa na primeira hora local disponível');
+$assert($dst['end']->format('Y-m-d H:i P') === '2018-11-06 00:00 -02:00', 'O limite seguinte volta à meia-noite');
+$assert(stridebr_sport_name('corrida-de-rua', 'Corrida de rua', 'en') === 'Road running', 'Corrida de rua é traduzida pelo catálogo central');
 
 echo "✓ progress product data: {$assertions} assertions\n";

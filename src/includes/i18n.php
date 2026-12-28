@@ -280,15 +280,9 @@ function stridebr_sport_translation_key(string $slug): ?string
 {
     $slug = strtolower(trim($slug));
     if ($slug === '') return null;
-    $known = [
-        'corrida','caminhada','corrida-em-trilha','trilha','corrida-em-esteira','ciclismo','mountain-bike','gravel','bicicleta-eletrica','e-mountain-bike','ciclismo-indoor','handcycle','velomovel',
-        'natacao','natacao-piscina','natacao-aguas-abertas','remo','remo-indoor','canoagem','caiaque','stand-up-paddle','surfe','kitesurf','windsurf','vela',
-        'musculacao','calistenia','crossfit','hiit','treino-funcional','cardio','eliptico','simulador-de-escada','pular-corda','yoga','pilates','mobilidade','danca',
-        'tenis','tenis-de-mesa','badminton','pickleball','squash','raquetebol','futebol','futsal','basquete','volei','volei-de-praia','handebol','rugby','futebol-americano','criquete',
-        'judo','jiu-jitsu','boxe','muay-thai','taekwondo','capoeira','luta-olimpica','kickboxing','esgrima','atletismo','marcha-atletica','salto-em-distancia','salto-triplo','salto-em-altura','salto-com-vara','arremesso-de-peso','lancamento-de-disco','lancamento-de-dardo','lancamento-de-martelo',
-        'escalada','boulder','patinacao-inline','patins','skate','roller-ski','esqui-alpino','esqui-nordico','esqui-fora-de-pista','snowboard','raquete-de-neve','patinacao-no-gelo','golfe','equitacao','cadeira-de-rodas','downhill','bmx'
-    ];
-    return in_array($slug, $known, true) ? 'sport.' . str_replace('-', '_', $slug) : null;
+    if (!preg_match('/^[a-z0-9-]+$/D', $slug)) return null;
+    $key = 'sport.' . str_replace('-', '_', $slug);
+    return isset(stridebr_locale_dictionary('pt-BR')[$key]) ? $key : null;
 }
 
 function stridebr_sport_name(string $slug, ?string $fallback = null, ?string $locale = null): string

@@ -343,7 +343,7 @@ function atividadeHistoricoStrengthPreviewHtml(array $item): string
     return $html;
 }
 
-function atividadeHistoricoLinhaHtml(array $item): string
+function atividadeHistoricoLinhaHtml(array $item, bool $linked = false): string
 {
     $id = (string) ($item['id'] ?? '');
     $title = (string) ($item['titulo'] ?? $item['modalidade'] ?? 'Atividade');
@@ -361,7 +361,7 @@ function atividadeHistoricoLinhaHtml(array $item): string
     if ($strengthClass !== '') $metrics = atividadeHistoricoStrengthPreviewHtml($item);
     $icon = (string) ($item['icone_html'] ?? '');
 
-    return '<article class="activity-list-row' . $strengthClass . '" data-history-row data-activity-id="' . stridebr_e($id) . '" data-activity-title="' . stridebr_e($title) . '" data-activity-sport="' . stridebr_e($sportSlug) . '">' .
+    return '<article class="activity-list-row' . $strengthClass . '" data-history-row' . ($linked ? ' data-history-linked-row' : '') . ' data-activity-id="' . stridebr_e($id) . '" data-activity-title="' . stridebr_e($title) . '" data-activity-sport="' . stridebr_e($sportSlug) . '">' .
         '<label class="activity-row-select" aria-label="Selecionar ' . stridebr_e($title) . '"><input type="checkbox" value="' . stridebr_e($id) . '" data-bulk-row-select><span aria-hidden="true"></span></label>' .
         '<button type="button" class="activity-row-main" data-open-activity-detail="' . stridebr_e($id) . '">' .
             '<div class="activity-row-date"><strong>' . stridebr_e((string) ($item['dia'] ?? '')) . '</strong><span>' . stridebr_e((string) ($item['mes'] ?? '')) . '</span></div>' .
@@ -459,7 +459,7 @@ function atividadeResumoHistorico(PDO $pdo, string $idUsuario, string $modalidad
     ];
 }
 
-function atividadeListarRegistrosPagina(PDO $pdo, string $idUsuario, int $limite = 20, ?string $cursor = null, string $busca = '', string $modalidadeSlug = '', array $filters = []): array
+function atividadeListarRegistrosPagina(PDO $pdo, string $idUsuario, int $limite = 20, ?string $cursor = null, string $busca = '', string $modalidadeSlug = '', array $filters = [], ?string $linkedActivityId = null): array
 {
     $limite = max(5, min(50, $limite));
     $params = [':usuario' => $idUsuario];
@@ -468,6 +468,10 @@ function atividadeListarRegistrosPagina(PDO $pdo, string $idUsuario, int $limite
         $activityAccess = "(ra.idusuario = :usuario OR EXISTS (SELECT 1 FROM activity_participants ap WHERE ap.idregistro=ra.idregistro AND ap.idusuario=:usuario AND ap.status='accepted'))";
     }
     $where = [$activityAccess, 'ra.excluido_em IS NULL'];
+    if ($linkedActivityId !== null) {
+        $where[] = 'ra.idregistro = :linked_activity';
+        $params[':linked_activity'] = $linkedActivityId;
+    }
     if ($cursor !== null && $cursor !== '') {
         $parts = explode('|', $cursor, 2);
         if (count($parts) === 2 && preg_match('/^\d{4}-\d{2}-\d{2}T/', $parts[0])) {

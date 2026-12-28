@@ -2,6 +2,19 @@
 
 declare(strict_types=1);
 
+function sportCatalogDisplayNames(PDO $pdo, string $userId): array
+{
+    $query = $pdo->prepare('SELECT idmodalidade, slug, nome, idusuario FROM modalidades WHERE idusuario IS NULL OR idusuario = :user');
+    $query->execute([':user' => $userId]);
+    $names = [];
+    foreach ($query->fetchAll() as $sport) {
+        $names[$sport['idmodalidade']] = $sport['idusuario'] !== null
+            ? (string) $sport['nome']
+            : stridebr_sport_name((string) $sport['slug'], (string) $sport['nome']);
+    }
+    return $names;
+}
+
 function sportCatalogFamilies(): array
 {
     return [

@@ -85,17 +85,21 @@ $benchmarkHistoryStart = benchmarkHistoryStart($pdo, $idUsuario, $selectedModali
 if ($selectedSport === 'atletismo') $benchmarkHistoryStart = null;
 $historyStart = $activityHistoryStart;
 if ($benchmarkHistoryStart instanceof DateTimeImmutable && (!$historyStart instanceof DateTimeImmutable || $benchmarkHistoryStart < $historyStart)) $historyStart = $benchmarkHistoryStart;
-$periodWindow = sportHubResolvePeriod($requestedPeriod, $periodAnchor, $historyStart);
+$through = is_string($_GET['through'] ?? null) ? $_GET['through'] : '';
+$periodWindow = sportHubResolvePeriod($requestedPeriod, $periodAnchor, $historyStart, $through);
+$periodThrough = $periodWindow['through'] ?? '';
 $period = (string) $periodWindow['view'];
 $now = new DateTimeImmutable('now', new DateTimeZone('America/Sao_Paulo'));
 $activityDays = null;
-if ($period !== 'all') {
+if ($period !== 'all' && $period !== '4w') {
     $queryStart = !empty($periodWindow['has_previous']) && $periodWindow['previous_start'] instanceof DateTimeImmutable
         ? $periodWindow['previous_start']
         : $periodWindow['current_start'];
     $activityDays = min(36500, max(90, (int) ceil(max(0, $now->getTimestamp() - $queryStart->getTimestamp()) / 86400) + 14));
 }
-$activities = sportHubActivityRows($pdo, $idUsuario, $activityDays);
+$activities = $period === '4w'
+    ? sportHubActivityRowsQuery($pdo, $idUsuario, $periodWindow['previous_start'], $periodWindow['current_end'])
+    : sportHubActivityRows($pdo, $idUsuario, $activityDays);
 $filteredActivities = sportHubFilterSport($activities, $selectedSport, $selectedEvent);
 $currentActivities = sportHubActivitiesInWindow($filteredActivities, $periodWindow['current_start'], $periodWindow['current_end']);
 $navigationPeriodActivities = sportHubActivitiesInWindow($activities, $periodWindow['current_start'], $periodWindow['current_end']);
@@ -495,12 +499,15 @@ if ($lastActivityRaw !== '') {
     try { $lastActivityLabel = stridebr_t('progress.last_activity_date', ['date' => stridebr_format_date_short(new DateTimeImmutable($lastActivityRaw))]); } catch (Throwable) {}
 }
 
-$buildUrl = static function (array $changes) use ($period, $periodAnchor, $selectedSport, $selectedEvent, $metric, $selectedSeasonId): string {
+$buildUrl = static function (array $changes) use ($period, $periodAnchor, $periodThrough, $selectedSport, $selectedEvent, $metric, $selectedSeasonId): string {
     $params = ['period' => $period, 'sport' => $selectedSport];
     if ($selectedSeasonId !== '') $params['season'] = $selectedSeasonId;
     if ($selectedEvent !== '') $params['event'] = $selectedEvent;
     if ($metric !== '') $params['metric'] = $metric;
     if ($periodAnchor !== '') $params['month'] = $periodAnchor;
+    if ($periodThrough !== '' && !array_key_exists('period', $changes) && !array_key_exists('month', $changes)) {
+        $params['through'] = $periodThrough;
+    }
     foreach ($changes as $key => $value) {
         if ($value === null || $value === '') unset($params[$key]); else $params[$key] = $value;
     }

@@ -2,6 +2,14 @@
 
 declare(strict_types=1);
 
+final class ZoneProfileValidationException extends InvalidArgumentException
+{
+    public function __construct(public readonly string $translationKey, string $message)
+    {
+        parent::__construct($message);
+    }
+}
+
 /** Return only a local, header-safe destination for the contextual Zones flow. */
 function zoneProfileReturnTo(string $value): string
 {
@@ -11,7 +19,7 @@ function zoneProfileReturnTo(string $value): string
 function zoneProfileNormalizeType(string $type): string
 {
     $type = strtolower(trim($type));
-    if (!in_array($type, ['heart_rate', 'pace'], true)) throw new InvalidArgumentException('profile_type precisa ser heart_rate ou pace.');
+    if (!in_array($type, ['heart_rate', 'pace'], true)) throw new ZoneProfileValidationException('zones.error.type', 'profile_type precisa ser heart_rate ou pace.');
     return $type;
 }
 
@@ -27,33 +35,33 @@ function zoneProfileSportId(PDO $pdo, string $userId, mixed $sport): ?string
     $stmt = $pdo->prepare('SELECT idmodalidade FROM modalidades WHERE ativo=TRUE AND (idmodalidade=:sport OR slug=:sport) AND (idusuario IS NULL OR idusuario=:user) LIMIT 1');
     $stmt->execute([':sport' => $sport, ':user' => $userId]);
     $id = $stmt->fetchColumn();
-    if (!is_string($id) || $id === '') throw new InvalidArgumentException('Modalidade do perfil de zonas não encontrada.');
+    if (!is_string($id) || $id === '') throw new ZoneProfileValidationException('zones.error.sport', 'Modalidade do perfil de zonas não encontrada.');
     return $id;
 }
 
 function zoneProfileValidateRanges(string $type, array $ranges): array
 {
-    if ($ranges === [] || !array_is_list($ranges) || count($ranges) > 20) throw new InvalidArgumentException('Informe entre 1 e 20 zonas.');
+    if ($ranges === [] || !array_is_list($ranges) || count($ranges) > 20) throw new ZoneProfileValidationException('zones.error.count', 'Informe entre 1 e 20 zonas.');
     $normalized = [];
     $previousMax = null;
     foreach ($ranges as $index => $range) {
-        if (!is_array($range)) throw new InvalidArgumentException('Cada zona precisa ser um objeto.');
+        if (!is_array($range)) throw new ZoneProfileValidationException('zones.error.range', 'Cada zona precisa ser um objeto.');
         $code = strtoupper(trim((string) ($range['code'] ?? '')));
-        if ($code === '' || strlen($code) > 20) throw new InvalidArgumentException('Cada zona precisa de code com até 20 caracteres.');
+        if ($code === '' || strlen($code) > 20) throw new ZoneProfileValidationException('zones.error.code', 'Cada zona precisa de code com até 20 caracteres.');
         $label = trim((string) ($range['label'] ?? ''));
-        if (strlen($label) > 80) throw new InvalidArgumentException('label da zona é muito longo.');
+        if (strlen($label) > 80) throw new ZoneProfileValidationException('zones.error.label', 'label da zona é muito longo.');
         $min = array_key_exists('min', $range) && $range['min'] !== null ? activityStreamFinite($range['min']) : null;
         $max = array_key_exists('max', $range) && $range['max'] !== null ? activityStreamFinite($range['max']) : null;
-        if (array_key_exists('min', $range) && $range['min'] !== null && $min === null) throw new InvalidArgumentException('min da zona precisa ser numérico.');
-        if (array_key_exists('max', $range) && $range['max'] !== null && $max === null) throw new InvalidArgumentException('max da zona precisa ser numérico.');
-        if ($min !== null && $min < 0) throw new InvalidArgumentException('min da zona precisa ser não negativo.');
-        if ($max !== null && $max <= 0) throw new InvalidArgumentException('max da zona precisa ser positivo.');
-        if ($min !== null && $max !== null && $max <= $min) throw new InvalidArgumentException('max da zona precisa ser maior que min.');
-        if ($index > 0 && $previousMax !== null && $min !== null && abs($min - $previousMax) > 0.001) throw new InvalidArgumentException('As zonas precisam ser contíguas, sem gaps ou sobreposição.');
-        if ($index > 0 && $min === null) throw new InvalidArgumentException('Somente a primeira zona pode ter min nulo.');
-        if ($index < count($ranges) - 1 && $max === null) throw new InvalidArgumentException('Somente a última zona pode ter max nulo.');
+        if (array_key_exists('min', $range) && $range['min'] !== null && $min === null) throw new ZoneProfileValidationException('zones.error.min_numeric', 'min da zona precisa ser numérico.');
+        if (array_key_exists('max', $range) && $range['max'] !== null && $max === null) throw new ZoneProfileValidationException('zones.error.max_numeric', 'max da zona precisa ser numérico.');
+        if ($min !== null && $min < 0) throw new ZoneProfileValidationException('zones.error.min_nonnegative', 'min da zona precisa ser não negativo.');
+        if ($max !== null && $max <= 0) throw new ZoneProfileValidationException('zones.error.max_positive', 'max da zona precisa ser positivo.');
+        if ($min !== null && $max !== null && $max <= $min) throw new ZoneProfileValidationException('zones.error.order', 'max da zona precisa ser maior que min.');
+        if ($index > 0 && $previousMax !== null && $min !== null && abs($min - $previousMax) > 0.001) throw new ZoneProfileValidationException('zones.error.continuity', 'As zonas precisam ser contíguas, sem gaps ou sobreposição.');
+        if ($index > 0 && $min === null) throw new ZoneProfileValidationException('zones.error.first_unbounded', 'Somente a primeira zona pode ter min nulo.');
+        if ($index < count($ranges) - 1 && $max === null) throw new ZoneProfileValidationException('zones.error.last_unbounded', 'Somente a última zona pode ter max nulo.');
         if ($type === 'heart_rate') {
-            if (($min !== null && $min < 20) || ($max !== null && $max > 260)) throw new InvalidArgumentException('Zonas de FC precisam ficar entre 20 e 260 bpm.');
+            if (($min !== null && $min < 20) || ($max !== null && $max > 260)) throw new ZoneProfileValidationException('zones.error.heart_rate', 'Zonas de FC precisam ficar entre 20 e 260 bpm.');
         }
         $normalized[] = ['order' => $index + 1, 'code' => $code, 'label' => $label !== '' ? $label : null, 'min' => $min, 'max' => $max];
         $previousMax = $max;
@@ -65,14 +73,14 @@ function zoneProfileSave(PDO $pdo, string $userId, array $payload, ?string $prof
 {
     $type = zoneProfileNormalizeType((string) ($payload['profile_type'] ?? ''));
     $name = trim((string) ($payload['name'] ?? ''));
-    if ($name === '' || strlen($name) > 80) throw new InvalidArgumentException('name precisa ter entre 1 e 80 caracteres.');
+    if ($name === '' || strlen($name) > 80) throw new ZoneProfileValidationException('zones.error.name', 'name precisa ter entre 1 e 80 caracteres.');
     $sportId = zoneProfileSportId($pdo, $userId, $payload['sport'] ?? $payload['sport_id'] ?? null);
     $isDefault = !empty($payload['is_default']);
     $ranges = zoneProfileValidateRanges($type, is_array($payload['zones'] ?? null) ? $payload['zones'] : []);
     if ($profileId !== null) {
         $owner = $pdo->prepare('SELECT 1 FROM zone_profiles WHERE idprofile=:id AND idusuario=:user LIMIT 1');
         $owner->execute([':id' => $profileId, ':user' => $userId]);
-        if (!$owner->fetchColumn()) throw new InvalidArgumentException('Perfil de zonas não encontrado.');
+        if (!$owner->fetchColumn()) throw new ZoneProfileValidationException('zones.error.not_found', 'Perfil de zonas não encontrado.');
     }
     $owns = !$pdo->inTransaction();
     if ($owns) $pdo->beginTransaction();
@@ -134,7 +142,7 @@ function zoneProfileDelete(PDO $pdo, string $userId, string $profileId): void
 {
     $stmt = $pdo->prepare('DELETE FROM zone_profiles WHERE idprofile=:id AND idusuario=:user');
     $stmt->execute([':id' => $profileId, ':user' => $userId]);
-    if ($stmt->rowCount() === 0) throw new InvalidArgumentException('Perfil de zonas não encontrado.');
+    if ($stmt->rowCount() === 0) throw new ZoneProfileValidationException('zones.error.not_found', 'Perfil de zonas não encontrado.');
     $pdo->prepare("DELETE FROM activity_analysis_cache a USING registros_atividade ra WHERE a.idregistro=ra.idregistro AND ra.idusuario=:user")->execute([':user' => $userId]);
 }
 

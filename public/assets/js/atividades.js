@@ -8361,7 +8361,13 @@ document.addEventListener('DOMContentLoaded', () => {
         if (summaryPeriod) summaryPeriod.textContent = String(summary.periodo || tr('activity.summary.last_7_days'))
     }
     const syncActiveDetailRow = () => {
-        historyList?.querySelectorAll('[data-history-row]').forEach(row => row.classList.toggle('is-active-detail', String(row.dataset.activityId || '') === activeDetailId))
+        historyList?.querySelectorAll('[data-history-row]').forEach(row => {
+            const active = row.dataset.activityId === activeDetailId
+            row.classList.toggle('is-active-detail', active)
+            const button = row.querySelector('[data-open-activity-detail]')
+            if (active) button?.setAttribute('aria-current', 'true')
+            else button?.removeAttribute('aria-current')
+        })
     }
 
     const activityMetricKind = (label) => {
@@ -8601,7 +8607,7 @@ document.addEventListener('DOMContentLoaded', () => {
         if (historySkeleton) historySkeleton.hidden = state !== 'loading'
         if (historyError) historyError.hidden = state !== 'error'
         if (historyEmpty) historyEmpty.hidden = state !== 'empty'
-        if (historyList) historyList.hidden = state === 'loading' || state === 'error' || state === 'empty'
+        if (historyList) historyList.hidden = state !== 'ready' && !historyList.querySelector('[data-history-linked-row]')
         if (historyMore && state !== 'ready') historyMore.hidden = true
     }
 
@@ -8666,6 +8672,8 @@ document.addEventListener('DOMContentLoaded', () => {
                 historyList.replaceChildren()
                 if (!preserveDetail && selectionAtStart === detailOpenSequence) closeActivityDetails()
             }
+            const linkedRow = historyList.querySelector('[data-history-linked-row]')
+            if (linkedRow && (data.items || []).some(item => String(item.id) === linkedRow.dataset.activityId)) linkedRow.remove()
             const fragment = document.createDocumentFragment()
             ;(data.items || []).forEach((item) => fragment.appendChild(renderHistoryRow(item)))
             historyList.appendChild(fragment)
@@ -9082,6 +9090,17 @@ document.addEventListener('DOMContentLoaded', () => {
             return
         }
         const restoreScroll = !usesDesktopActivityPanel() ? historyReturnScrollY : null
+        const restoreFocus = detailDrawer?.contains(document.activeElement)
+        const activeRow = historyList?.querySelector('.is-active-detail [data-open-activity-detail]')
+        const url = new URL(window.location.href)
+        if (url.searchParams.has('activity') && url.searchParams.get('view') !== 'detail') {
+            history.replaceState(history.state, '', detailViewUrl(''))
+        }
+        const linkedRow = historyList?.querySelector('[data-history-linked-row]')
+        if (linkedRow) {
+            linkedRow.remove()
+            if (historyTotal === 0) setHistoryState('empty')
+        }
         detailOpenSequence += 1
         window.clearTimeout(detailSkeletonTimer)
         detailSkeletonTimer = 0
@@ -9096,6 +9115,7 @@ document.addEventListener('DOMContentLoaded', () => {
         if (detailPlaceholder) detailPlaceholder.hidden = false
         syncDetailScrollOwnership()
         if (restoreScroll !== null) window.requestAnimationFrame(() => window.scrollTo({top: restoreScroll, behavior: 'auto'}))
+        if (restoreFocus) (activeRow?.isConnected ? activeRow : historySearch)?.focus({preventScroll: true})
     }
     const syncActivityDetailFromLocation = async (state = history.state) => {
         const params = new URLSearchParams(window.location.search)
@@ -9108,6 +9128,10 @@ document.addEventListener('DOMContentLoaded', () => {
             return
         }
         if (detailExpanded) setDetailExpanded(false)
+        if (id && !routePicker && (activeDetailId !== id || !activeDetailActivity)) {
+            await openActivityDetail(id)
+            if (activeDetailId === id) detailDrawer?.querySelector('[data-close-activity-detail]')?.focus({preventScroll: true})
+        }
     }
     detailBackButton?.addEventListener('click', () => leaveFullActivityDetail())
     window.addEventListener('popstate', event => syncActivityDetailFromLocation(event.state))
@@ -9357,6 +9381,7 @@ document.addEventListener('DOMContentLoaded', () => {
             window.clearTimeout(detailSkeletonTimer)
             detailSkeletonTimer = 0
             if (detailLoading) detailLoading.hidden = true
+            if (title && !sourceRow) title.textContent = tr('common.activity')
             detailContent.hidden = false
             detailContent.innerHTML = `<div class="activity-detail-section"><h3>${escapeHtml(tr('activity.load_short_error'))}</h3><p>${escapeHtml(error?.message || tr('common.try_again'))}</p></div>`
         }
@@ -9460,6 +9485,8 @@ document.addEventListener('DOMContentLoaded', () => {
             setRowSelected(row, !bulkSelected.has(id))
             return
         }
+        if (!detailExpanded && activeDetailId && activeDetailId !== id
+            && new URLSearchParams(window.location.search).has('activity')) closeActivityDetails()
         openActivityDetail(id)
         if (routePicker) enterFullActivityDetail()
     })

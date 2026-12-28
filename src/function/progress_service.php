@@ -32,21 +32,19 @@ function progressResolveRange(array $filters, int $defaultDays = 28): array
         $from = $to->modify('-' . max(0, $defaultDays - 1) . ' days');
     }
     if ($to < $from) throw new InvalidArgumentException('to precisa ser igual ou posterior a from.');
-    $days = (int) ($from->diff($to)->days ?? 0) + 1;
+    $days = (int) ($from->setTime(12, 0)->diff($to->setTime(12, 0))->days ?? 0) + 1;
     if ($days > 1827) throw new InvalidArgumentException('O intervalo de progresso deve ter no máximo 1827 dias.');
-    $end = $to->modify('+1 day');
-    $previousEnd = $from;
-    $previousStart = $previousEnd->modify('-' . $days . ' days');
+    $window = sportHubCivilPeriod($to, $days);
     return [
         'from' => $from->format('Y-m-d'),
         'to' => $to->format('Y-m-d'),
         'days' => $days,
-        'start' => $from,
-        'end' => $end,
-        'previous_from' => $previousStart->format('Y-m-d'),
-        'previous_to' => $previousEnd->modify('-1 day')->format('Y-m-d'),
-        'previous_start' => $previousStart,
-        'previous_end' => $previousEnd,
+        'start' => $window['current_start'],
+        'end' => $window['current_end'],
+        'previous_from' => $window['previous_start']->format('Y-m-d'),
+        'previous_to' => $window['previous_end']->modify('-1 day')->format('Y-m-d'),
+        'previous_start' => $window['previous_start'],
+        'previous_end' => $window['previous_end'],
         'timezone' => 'America/Sao_Paulo',
     ];
 }

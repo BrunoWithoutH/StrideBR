@@ -1,5 +1,7 @@
 (() => {
     const text = value => String(value ?? '').trim()
+    const t = (key, params, fallback) => globalThis.StrideBRI18n?.t?.(key, params, fallback)
+        ?? fallback.replace(/\{(\w+)\}/g, (_, name) => params[name] ?? '')
     const first = (source, keys) => {
         for (const key of keys) {
             if (!Object.prototype.hasOwnProperty.call(source || {}, key)) continue
@@ -14,7 +16,7 @@
         const parsed = Number(raw)
         return Number.isFinite(parsed) ? parsed : null
     }
-    const decimal = (value, maximum = 2) => Number(value).toLocaleString('pt-BR', {maximumFractionDigits: maximum})
+    const decimal = (value, maximum = 2) => Number(value).toLocaleString(globalThis.StrideBRI18n?.locale || 'pt-BR', {maximumFractionDigits: maximum})
     const durationSeconds = value => {
         if (value === null || value === undefined || value === '') return null
         if (typeof value === 'number' && Number.isFinite(value)) return Math.max(0, value)
@@ -65,9 +67,8 @@
     const formatLoad = value => {
         const raw = text(value)
         if (!raw) return ''
-        if (/[a-z]/i.test(raw)) return raw
-        const numeric = number(raw)
-        return numeric === null ? raw : `${decimal(numeric, 2)} kg`
+        const match = raw.match(/^([-+]?\d+(?:[.,]\d+)?)\s*(kg)?$/i)
+        return match ? `${decimal(number(match[1]), 2)} kg` : raw
     }
     const formatReps = value => {
         const raw = text(value)
@@ -78,30 +79,37 @@
     }
     const repTargetText = reps => {
         const target = reps && typeof reps === 'object' ? reps : {}
-        if (target.mode === 'range') return `${target.min ?? ''}–${target.max ?? ''} reps`
+        if (target.mode === 'range' && number(target.min) !== null && number(target.max) !== null) return `${target.min}–${target.max} reps`
         if (target.mode === 'amrap') return 'AMRAP'
-        if (target.mode === 'failure') return 'Até a falha'
+        if (target.mode === 'failure') return t('workout_builder.rep.failure', {}, 'Até a falha')
         if (target.mode === 'legacy') return text(target.text)
         if (target.mode === 'fixed' && target.value !== null && target.value !== undefined && text(target.value) !== '') return `${target.value} reps`
         return ''
     }
+    const restText = (value, key = 'rest', fallback = '{seconds} s de descanso') => {
+        const seconds = number(value)
+        return seconds === null ? '' : t(`workout_builder.summary.${key}`, {seconds: decimal(seconds)}, fallback)
+    }
     const structuredSummary = (method, config = {}) => {
         if (method === 'cluster') {
             const pattern = Array.isArray(config.clusters) ? config.clusters.map(item => item?.reps).filter(value => value !== null && value !== undefined && value !== '').join('+') : ''
-            const load = config.load?.value !== undefined ? formatLoad(`${config.load.value}${config.load.unit ? ` ${config.load.unit}` : ''}`) : ''
-            return [`${config.blocks || 1} blocos`, pattern, load, config.intra_cluster_rest_s !== undefined ? `${config.intra_cluster_rest_s} s intra` : '', config.between_blocks_rest_s !== undefined ? `${config.between_blocks_rest_s} s descanso` : ''].filter(Boolean).join(' · ')
+            const load = text(config.load?.value) !== '' ? formatLoad(`${config.load.value} ${config.load.unit || 'kg'}`) : ''
+            const blocks = t('workout_builder.summary.blocks', {count: config.blocks || 1}, '{count} blocos')
+            return [blocks, pattern, load, restText(config.intra_cluster_rest_s, 'intra_rest', '{seconds} s intra'), restText(config.between_blocks_rest_s)].filter(Boolean).join(' · ')
         }
         if (method === 'drop_set') {
             const stages = Array.isArray(config.stages) ? config.stages.map(stage => {
-                const load = stage?.load?.value !== undefined ? decimal(stage.load.value, 2) : ''
+                const load = number(stage?.load?.value)
                 const reps = repTargetText(stage?.reps || {}).replace(/ reps$/i, '')
-                return `${load}${load && reps ? '×' : ''}${reps}`
+                return [load === null ? '' : decimal(load), reps].filter(Boolean).join('×')
             }).filter(Boolean) : []
-            return `${Number(config.rounds || 1) > 1 ? `${config.rounds} rodadas · ` : ''}${stages.join(' → ')}`
+            const rounds = Number(config.rounds) > 1
+                ? t('workout_builder.summary.rounds', {count: config.rounds}, '{count} rodadas') : ''
+            return [rounds, stages.join(' → '), restText(config.round_rest_s)].filter(Boolean).join(' · ')
         }
         const parts = []
         const reps = repTargetText(config.reps || {})
-        if (config.sets) parts.push(`${config.sets} × ${reps || '—'}`)
+        if (config.sets) parts.push(reps ? `${config.sets} × ${reps}` : `${config.sets} ${t('common.series', {}, 'séries').toLocaleLowerCase()}`)
         else if (reps) parts.push(reps)
         if (config.load?.value !== undefined && config.load?.value !== null && text(config.load.value) !== '') parts.push(formatLoad(`${config.load.value} ${config.load.unit || 'kg'}`))
         if (config.duration_s !== undefined && config.duration_s !== null && text(config.duration_s) !== '') parts.push(formatDurationSeconds(config.duration_s))
@@ -110,7 +118,7 @@
             const meters = Number(config.distance_m)
             parts.push(unit === 'km' ? `${decimal(meters / 1000, 3)} km` : `${decimal(meters, 2)} m`)
         }
-        if (config.rest_after_s !== undefined && config.rest_after_s !== null && text(config.rest_after_s) !== '') parts.push(`${config.rest_after_s} s`)
+        parts.push(restText(config.rest_after_s))
         return parts.filter(Boolean).join(' · ')
     }
     const structured = source => {

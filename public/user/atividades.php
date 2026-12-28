@@ -237,6 +237,10 @@ $historySportValue = trim((string) ($_GET['sport'] ?? ''));
 $historyEquipmentOptions = $equipamentos !== [] ? $equipamentos : atividadeListarEquipamentosLeve($pdo, $idUsuario, false);
 
 $initialHistory = ['items' => [], 'next_cursor' => null];
+$linkedHistoryItem = null;
+$requestedPreview = is_string($_GET['activity'] ?? null) && ($_GET['view'] ?? '') !== 'detail'
+    ? trim($_GET['activity'])
+    : '';
 $initialHistorySummary = null;
 $initialHistoryState = 'error';
 $historyStartedAt = microtime(true);
@@ -245,6 +249,11 @@ $historyLockTimeout = min((int) ($dbLockTimeout ?? 5000), 1500);
 try {
     $pdo->exec("SET statement_timeout TO '{$historyStatementTimeout}ms'; SET lock_timeout TO '{$historyLockTimeout}ms'");
     $initialHistory = atividadeListarRegistrosPagina($pdo, $idUsuario, 20, null, $historySearchValue, $historySportValue, $historyFilters);
+    if (!$routePicker && preg_match('/^[a-z0-9_-]{1,64}$/iD', $requestedPreview)
+        && !in_array($requestedPreview, array_column($initialHistory['items'], 'id'), true)) {
+        $linkedHistory = atividadeListarRegistrosPagina($pdo, $idUsuario, linkedActivityId: $requestedPreview);
+        $linkedHistoryItem = $linkedHistory['items'][0] ?? null;
+    }
     $initialHistorySummary = atividadeResumoHistorico($pdo, $idUsuario, $historySportValue);
     $initialHistory['resumo'] = $initialHistorySummary;
     $initialHistoryState = !empty($initialHistory['items']) ? 'ready' : 'empty';
@@ -608,7 +617,8 @@ $recentes = array_slice($recentes, 0, 5);
                     <div class="activity-history-skeleton-row"><span></span><i></i><div><b></b><em></em></div><small></small></div>
                 <?php endfor; ?>
             </div>
-            <div class="activity-list" data-activity-list<?php echo $initialHistoryState === 'ready' ? '' : ' hidden'; ?>>
+            <div class="activity-list" data-activity-list<?php echo $initialHistoryState === 'ready' || $linkedHistoryItem !== null ? '' : ' hidden'; ?>>
+                <?php if ($linkedHistoryItem !== null) echo atividadeHistoricoLinhaHtml($linkedHistoryItem, true); ?>
                 <?php foreach ($initialHistoryItems as $initialHistoryItem): ?>
                     <?php echo atividadeHistoricoLinhaHtml($initialHistoryItem); ?>
                 <?php endforeach; ?>

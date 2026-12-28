@@ -24,7 +24,7 @@ $read = static fn(string $path): string => file_get_contents($root . '/' . $path
 $standard = workoutPrescriptionNormalize(['prescription' => ['method'=>'standard','sets'=>4,'reps'=>['mode'=>'range','min'=>8,'max'=>12],'load'=>['value'=>30,'unit'=>'kg'],'rest_after_s'=>90]]);
 $same('standard', $standard['method'], 'Standard precisa manter método.');
 $same(['mode'=>'range','min'=>8,'max'=>12], $standard['config']['reps'], 'Faixa precisa manter min/max separados.');
-$same('4 × 8–12 · 30 kg · 90 s', workoutPrescriptionSummary(['metodo_prescricao'=>'standard','config_prescricao'=>workoutPrescriptionJson($standard['config'])]), 'Summary standard precisa ser compacto.');
+$same('4 × 8–12 · 30 kg · 90 s rest', workoutPrescriptionSummary(['metodo_prescricao'=>'standard','config_prescricao'=>workoutPrescriptionJson($standard['config'])]), 'Summary standard precisa diferenciar o descanso.');
 
 $amrap = workoutPrescriptionNormalize(['prescription'=>['method'=>'standard','sets'=>3,'reps'=>['mode'=>'amrap']]]);
 $same('amrap', $amrap['config']['reps']['mode'], 'AMRAP precisa ser target e não método.');

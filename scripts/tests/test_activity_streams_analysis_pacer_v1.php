@@ -5,6 +5,13 @@ declare(strict_types=1);
 require_once dirname(__DIR__, 2) . '/src/function/api_v1.php';
 
 return function (PDO $pdo): void {
+    try {
+        zoneProfileNormalizeType('invalid');
+        throw new LogicException('Um tipo de zona inválido deveria ser rejeitado.');
+    } catch (ZoneProfileValidationException $e) {
+        AlphaTest::same('profile_type precisa ser heart_rate ou pace.', $e->getMessage(), 'Mensagem de validação da API deve permanecer estável');
+        AlphaTest::same('zones.error.type', $e->translationKey, 'A interface Web deve receber a chave de tradução');
+    }
     $boundaryProfile = ['id' => 'test', 'name' => 'Ritmo', 'unit' => 's_per_km', 'zones' => [
         ['code' => 'Z1', 'label' => null, 'min' => 240, 'max' => 360],
         ['code' => 'Z2', 'label' => null, 'min' => 360, 'max' => 540],

@@ -106,10 +106,7 @@ try {
     error_log('StrideBR home competition: ' . $e->getMessage());
 }
 try {
-    $progress28 = progressOverview($pdo, $idUsuario, [
-        'from' => $hoje->modify('-27 days')->format('Y-m-d'),
-        'to' => $hoje->format('Y-m-d'),
-    ]);
+    $progress28 = progressOverview($pdo, $idUsuario, []);
 } catch (Throwable $e) {
     error_log('StrideBR home progress: ' . $e->getMessage());
 }
@@ -377,7 +374,7 @@ $weekSummary = implode(' · ', $weekSummaryParts);
 
             <?php $progressSummary = is_array($progress28['summary'] ?? null) ? $progress28['summary'] : []; ?>
             <section class="dashboard-period-strip" aria-label="<?php echo stridebr_e(stridebr_t('home.last_28_days')); ?>">
-                <div class="dashboard-period-strip-head"><div><span class="dashboard-eyebrow"><?php echo stridebr_e(stridebr_t('home.last_28_days')); ?></span></div><a class="dashboard-period-action" href="/user/progresso.php"><?php echo stridebr_e(stridebr_t('home.view_progress')); ?> <span aria-hidden="true">→</span></a></div>
+                <div class="dashboard-period-strip-head"><div><span class="dashboard-eyebrow"><?php echo stridebr_e(stridebr_t('home.last_28_days')); ?></span></div><a class="dashboard-period-action" href="<?php echo stridebr_e('/user/progresso.php?' . http_build_query(['period' => '4w', 'sport' => 'all', 'through' => $progress28['range']['to'] ?? $hoje->format('Y-m-d')])); ?>"><?php echo stridebr_e(stridebr_t('home.view_progress')); ?> <span aria-hidden="true">→</span></a></div>
                 <div class="dashboard-period-strip-stats">
                     <div><strong><?php echo (int) ($progressSummary['active_days'] ?? 0); ?></strong><span><?php echo stridebr_e(stridebr_t('progress.active_days')); ?></span></div>
                     <div><strong><?php echo is_numeric($progressSummary['total_distance_m'] ?? null) ? stridebr_e(stridebr_format_number((float) $progressSummary['total_distance_m'] / 1000, 1)) : '—'; ?></strong><span>km</span></div>

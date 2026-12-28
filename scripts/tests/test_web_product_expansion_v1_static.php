@@ -88,11 +88,14 @@ $assert(str_contains($activityModel, 'total_atividades') && str_contains($activi
 $assert(!str_contains($equipmentPage, 'mais rápido') && !str_contains($equipmentPage, 'desgastado'), 'Equipment V2 não deve inferir performance/desgaste.');
 $assert(str_contains($equipmentPage, 'name="eq_q"') && str_contains($equipmentPage, 'name="eq_from"') && str_contains($equipmentPage, 'name="eq_to"'), 'Equipment V2 precisa permitir filtrar o histórico por busca e período.');
 
-$assert(str_contains($competitionsPage, 'interessado') && str_contains($competitionsPage, 'inscrito') && str_contains($competitionsPage, 'participou') && str_contains($competitionsPage, 'cancelou'), 'Competition V2 precisa expor participação coerente.');
+$assert(str_contains($competitions, "['interessado', 'inscrito', 'participou', 'cancelou']")
+    && str_contains($competitionsPage, 'competitionParticipationLabels()')
+    && str_contains($competitionsPage, 'name="participacao_status"')
+    && str_contains($competitionsPage, 'foreach($participationLabels as $value=>$label)'), 'Competition V2 precisa expor todos os estados de participação com os mesmos valores do serviço.');
 $assert(str_contains($competitionsPage, 'resultado_tempo_s') && str_contains($competitionsPage, 'resultado_posicao_geral') && str_contains($competitionsPage, 'resultado_medalha'), 'Competition V2 precisa editar resultados factuais.');
 $assert(str_contains($competitions, 'function competitionLinkActivity') && str_contains($competitions, 'UPDATE registros_atividade SET idcompeticao=:competicao'), 'Competition precisa vincular Activity explicitamente.');
 $assert(str_contains($competitions, "':participacao'=>\$data['participacao_status']") && str_contains($competitions, "':resultado_tempo'=>\$data['resultado_tempo_s']"), 'UPDATE de competição precisa bindar os novos campos V2.');
-$assert(str_contains($competitionsPage, 'Preparação') && str_contains($competitionsPage, '/user/pacer.php') && str_contains($competitionsPage, '/user/cronogramatreinos.php'), 'competição futura precisa conectar preparação sem AI plan.');
+$assert(str_contains($competitionsPage, "stridebr_t('competitions.preparation')") && str_contains($competitionsPage, '/user/pacer.php') && str_contains($competitionsPage, '/user/cronogramatreinos.php') && str_contains($competitionsPage, '/user/metas.php'), 'Competição futura precisa conectar preparação a treinos, Pacer e metas.');
 $assert(str_contains($competitionsPage, "stridebr_t('competitions.empty')") && str_contains($competitionsPage, "stridebr_t('competitions.empty_help')") && str_contains($competitionsPage, "stridebr_t('competitions.history')") && str_contains($competitionsPage, "stridebr_t('competitions.upcoming')"), 'Competições precisa ter empty state útil e separar próximas de histórico.');
 
 $assert(str_contains($routes, 'function routeSavedCreateFromActivity') && str_contains($routes, 'function routeSavedValidateForWorkout') && str_contains($routes, 'function routeSavedLinkActivityFromWorkout'), 'Routes precisa salvar de Activity, validar Workout e registrar reuso.');

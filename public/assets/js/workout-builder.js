@@ -6,7 +6,9 @@
     const qa = (root, selector) => [...root.querySelectorAll(selector)]
     const text = value => String(value ?? '').trim()
     const numeric = value => {
-        const parsed = Number(text(value).replace(',', '.'))
+        const raw = text(value)
+        if (raw === '') return null
+        const parsed = Number(raw.replace(',', '.'))
         return Number.isFinite(parsed) ? parsed : null
     }
     const randomKey = () => `grp_${Date.now().toString(36)}_${Math.random().toString(36).slice(2, 9)}`
@@ -118,12 +120,14 @@
             })
         }
 
-        const repTarget = (scope, prefix = '') => {
-            const mode = text(q(scope, `${prefix}[data-wb-rep-mode]`)?.value || q(scope, '[data-wb-rep-mode]')?.value || 'fixed')
-            const panel = selector => q(scope, selector)
-            const findValue = suffix => numeric(panel(`input[name$="${suffix}"]`)?.value)
+        const repTarget = scope => {
+            const modeSelect = q(scope, '[data-wb-rep-mode]')
+            const target = modeSelect?.closest('.wb-rep-target')
+            const mode = modeSelect?.value || 'fixed'
+            const findValue = suffix => numeric(target?.querySelector(`input[name$="${suffix}"]`)?.value)
             if (mode === 'range') return {mode, min: findValue('[min]'), max: findValue('[max]')}
             if (mode === 'amrap' || mode === 'failure') return {mode}
+            if (mode === 'legacy') return {mode, text: target?.querySelector('[data-wb-rep-legacy]')?.value || ''}
             return {mode: 'fixed', value: findValue('[value]')}
         }
         const standardConfig = card => {

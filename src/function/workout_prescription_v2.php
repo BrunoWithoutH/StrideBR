@@ -303,7 +303,9 @@ function workoutPrescriptionNormalize(array $row): array
 
 function workoutPrescriptionText(string $key, string $fallback, array $replace = []): string
 {
-    return function_exists('stridebr_t') ? stridebr_t($key, $replace, $fallback) : $fallback;
+    if (function_exists('stridebr_t')) return stridebr_t($key, $replace, $fallback);
+    foreach ($replace as $name => $value) $fallback = str_replace('{' . $name . '}', (string) $value, $fallback);
+    return $fallback;
 }
 
 function workoutPrescriptionRepText(array $reps): ?string
@@ -394,7 +396,7 @@ function workoutPrescriptionSummary(array $row): string
     if (($load = workoutPrescriptionLoadText($config['load'] ?? null)) !== null) $parts[] = $load;
     if (isset($config['duration_s'])) $parts[] = workoutPrescriptionFormatDuration((int) $config['duration_s']);
     if (isset($config['distance_m'])) $parts[] = workoutPrescriptionFormatDistance((float) $config['distance_m'], (string) ($config['distance_display_unit'] ?? 'm'));
-    if (isset($config['rest_after_s'])) $parts[] = $config['rest_after_s'] . ' s';
+    if (isset($config['rest_after_s'])) $parts[] = workoutPrescriptionText('workout_builder.summary.rest', '{seconds} s rest', ['seconds' => (string) $config['rest_after_s']]);
     return implode(' · ', array_filter($parts));
 }
 

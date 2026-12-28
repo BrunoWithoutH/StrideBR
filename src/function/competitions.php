@@ -30,6 +30,15 @@ function competitionStatusLabel(string $status): string
     return stridebr_t('competitions.status.' . str_replace('-', '_', $status));
 }
 
+function competitionParticipationLabels(): array
+{
+    $labels = [];
+    foreach (['interessado', 'inscrito', 'participou', 'cancelou'] as $status) {
+        $labels[$status] = stridebr_t('competitions.participation.' . $status);
+    }
+    return $labels;
+}
+
 function competitionOfficialityLabel(string $officiality): string
 {
     return match ($officiality) {
@@ -117,14 +126,14 @@ function competitionNormalizeInput(PDO $pdo, string $userId, array $input, ?arra
     }
 
     $participacao = stridebr_lower(trim((string) ($input['participacao_status'] ?? $existing['participacao_status'] ?? 'interessado')));
-    if (!in_array($participacao, ['interessado','inscrito','participou','cancelou'], true)) throw new InvalidArgumentException('Estado de participação inválido.');
+    if (!isset(competitionParticipationLabels()[$participacao])) throw new InvalidArgumentException(stridebr_t('competitions.error.invalid_participation'));
     $numeric = static function (mixed $value): ?float { $value=str_replace(',', '.', trim((string)$value)); return $value!=='' && is_numeric($value) ? (float)$value : null; };
     $integer = static function (mixed $value): ?int { $value=trim((string)$value); return $value!=='' && ctype_digit($value) && (int)$value>0 ? (int)$value : null; };
     $resultTime = $integer($input['resultado_tempo_s'] ?? $existing['resultado_tempo_s'] ?? null);
     $resultDistance = $numeric($input['resultado_distancia_m'] ?? $existing['resultado_distancia_m'] ?? null);
     $resultOverall = $integer($input['resultado_posicao_geral'] ?? $existing['resultado_posicao_geral'] ?? null);
     $resultCategory = $integer($input['resultado_posicao_categoria'] ?? $existing['resultado_posicao_categoria'] ?? null);
-    if ($resultDistance !== null && $resultDistance <= 0) throw new InvalidArgumentException('Distância do resultado inválida.');
+    if ($resultDistance !== null && $resultDistance <= 0) throw new InvalidArgumentException(stridebr_t('competitions.error.invalid_result_distance'));
 
     return [
         'nome' => $name,
