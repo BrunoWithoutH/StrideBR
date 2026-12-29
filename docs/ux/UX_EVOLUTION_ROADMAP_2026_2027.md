@@ -50,7 +50,9 @@ O gate estático e a cobertura i18n passaram. As suítes de navegador das três 
 
 ## Rodada 5 · Global UX Polish & Accessibility
 
-**PLANEJADO.** Tokens, espaçamento, tipografia, contraste, claro/escuro, botões, foco, ícones, toque, feedback, carregamento, erros e estados vazios. Revisar modais, menus, popovers, formulários, teclado virtual, áreas seguras, i18n, Pacer, Rotas, Zonas, Treinador e onboarding. Aplicar o protocolo com aproximadamente cinco pessoas novas e medir onde a interface ainda exige explicação.
+**IMPLEMENTADO.** Acabamento do sistema visual, navegação por teclado, diálogos, seleção em lote, prévia móvel, cobertura de métricas e exploração acessível do Pacer. O [relatório da Rodada 5](UX_GLOBAL_POLISH_ACCESSIBILITY_ROUND5_REPORT.md) registra a comparação e as pendências. O [Padrão Global de Interface V1](GLOBAL_INTERFACE_STANDARD_V1.md) complementa o Layout Standard V1.
+
+As cinco rodadas chegaram a **IMPLEMENTADO** e encerram a fase de implementação. A validação do programa permanece aberta para dispositivos físicos, leitores de tela, participantes e cenários dependentes do Docker. O [protocolo permanente](UX_GLOBAL_VALIDATION_PROTOCOL.md) reúne as tarefas e os critérios de aceite.
 
 ## Decisões e alternativas descartadas
 
@@ -63,4 +65,4 @@ O gate estático e a cobertura i18n passaram. As suítes de navegador das três 
 | Manter análise por modalidade | Um score universal de desempenho esconderia diferenças entre modalidades, períodos e disponibilidade de dados. |
 | Retomar mudanças maiores na rodada correspondente | Redesenho de calendário, Workout Builder, onboarding e hierarquia global exigem evidência própria. |
 
-Iniciar cada rodada a partir do working tree real. Registrar evidências, limitações e decisões. A Rodada 2 exige uma solicitação independente.
+Iniciar cada rodada a partir do working tree real. Registrar evidências, limitações e decisões.

@@ -585,7 +585,7 @@ $recentes = array_slice($recentes, 0, 5);
                     <button type="button" class="activity-inline-action" data-history-clear-all><?php echo stridebr_e(stridebr_t('activity.filter.clear')); ?></button>
                 </div>
                 <div class="activity-bulk-toolbar" data-bulk-toolbar hidden>
-                    <strong data-bulk-count><?php echo stridebr_e(stridebr_t('activity.bulk_selected.none')); ?></strong>
+                    <strong data-bulk-count role="status"><?php echo stridebr_e(stridebr_t('activity.bulk_selected.none')); ?></strong>
                     <div class="activity-bulk-toolbar-actions">
                         <button type="button" class="activity-secondary-button" data-bulk-select-visible><?php echo stridebr_e(stridebr_t('activity.bulk_select_loaded')); ?></button>
                         <button type="button" class="activity-secondary-button" data-bulk-edit disabled><?php echo stridebr_e(stridebr_t('activity.bulk_edit')); ?></button>
@@ -640,7 +640,7 @@ $recentes = array_slice($recentes, 0, 5);
             </div>
             <div class="activity-history-more" data-history-more<?php echo $initialHistoryState === 'ready' && $initialHistoryCursor !== '' ? '' : ' hidden'; ?>>
                 <button type="button" class="activity-secondary-button" data-history-load-more><?php echo stridebr_e(stridebr_t('activity.load_more')); ?></button>
-                <span data-history-count><?php echo $initialHistoryState === 'ready' ? $initialHistoryTotal . ' atividade' . ($initialHistoryTotal === 1 ? ' carregada.' : 's carregadas.') : ''; ?></span>
+                <span data-history-count><?php echo $initialHistoryState === 'ready' ? stridebr_e(stridebr_tn('activity.history.loaded.one', 'activity.history.loaded.other', $initialHistoryTotal)) : ''; ?></span>
             </div>
         </section>
         </div>
@@ -652,7 +652,7 @@ $recentes = array_slice($recentes, 0, 5);
             </div>
         </aside>
         <div class="activity-detail-drawer" data-activity-detail-drawer hidden>
-            <section class="activity-detail-panel" role="region" aria-labelledby="activity-detail-title" data-activity-detail-panel>
+            <section class="activity-detail-panel" role="region" aria-labelledby="activity-detail-title" data-activity-detail-panel data-ui-trap-focus>
                 <div class="activity-detail-topbar" data-detail-topbar hidden><button type="button" class="activity-detail-back-link" data-back-activity-workspace>← <span><?php echo stridebr_e(stridebr_t('activity.back_to_activities')); ?></span></button></div>
                 <button type="button" class="activity-detail-close" data-close-activity-detail aria-label="<?php echo stridebr_e(stridebr_t('common.close')); ?>">×</button>
                 <header>

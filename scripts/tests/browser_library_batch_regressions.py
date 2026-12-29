@@ -35,16 +35,29 @@ ACTIVITY_HTML = '''<!doctype html><html><head><meta charset="utf-8"><meta name="
 <main class="main-content"><div class="activity-history-workspace"><div class="activity-history-left">
 <section class="activity-history" data-activity-history data-initial-state="ready" data-initial-cursor="" data-initial-total="4">
   <div class="activity-history-toolbar"><div><h2>Histórico</h2><span>Mais recentes primeiro</span></div><div class="activity-history-filters"><input type="search" placeholder="Buscar"><select><option>Todos os esportes</option></select><button type="button" class="activity-secondary-button activity-bulk-toggle" data-bulk-toggle>Selecionar</button></div></div>
-  <form class="activity-bulk-bar" data-bulk-bar hidden>
-    <div class="activity-bulk-count"><strong data-bulk-count>0 selecionadas</strong><button type="button" data-bulk-select-visible>Selecionar 4 carregadas</button></div>
+  <div class="activity-bulk-toolbar" data-bulk-toolbar hidden>
+    <strong data-bulk-count role="status">0 selecionadas</strong>
+    <div class="activity-bulk-toolbar-actions">
+      <button type="button" class="activity-secondary-button" data-bulk-select-visible>Selecionar carregadas</button>
+      <button type="button" class="activity-secondary-button" data-bulk-edit disabled>Editar</button>
+      <button type="button" class="activity-secondary-button is-danger" data-bulk-delete disabled>Apagar</button>
+      <button type="button" class="activity-secondary-button" data-bulk-cancel>Cancelar seleção</button>
+    </div>
+  </div>
+  <dialog class="activity-bulk-dialog" data-bulk-dialog aria-label="Editar selecionadas">
+    <form class="activity-bulk-dialog-form" data-bulk-bar>
+    <div class="activity-bulk-dialog-head"><div><span></span><h3>Editar selecionadas</h3></div><button type="button" data-bulk-dialog-close aria-label="Fechar">×</button></div>
     <div class="activity-bulk-fields">
       <div class="activity-bulk-sport-field"><span>Modalidade</span><select name="idmodalidade" data-bulk-sport><option value="">Não alterar</option><option value="run">Corrida</option></select></div>
       <label>Duração<span class="activity-bulk-duration" data-bulk-duration-control><select name="duracao_modo" data-bulk-duration-mode><option value="keep">Não alterar</option><option value="set">Definir</option><option value="clear">Limpar</option></select><span data-bulk-duration-value hidden><input type="number" name="duracao_minutos"><small>min</small></span></span></label>
       <label>Visibilidade<select name="visibilidade"><option value="">Não alterar</option><option value="publico">Público</option></select></label>
+    </div>
+    <div class="activity-bulk-dialog-actions">
+      <button type="button" class="activity-secondary-button" data-bulk-dialog-close>Cancelar</button>
       <button type="submit" class="activity-primary-action" disabled>Aplicar</button>
     </div>
-    <div class="activity-bulk-actions"><button type="button" class="activity-secondary-button" data-bulk-cancel>Cancelar seleção</button><button type="button" class="activity-secondary-button is-danger" data-bulk-delete disabled>Apagar</button></div>
-  </form>
+    </form>
+  </dialog>
   <div class="activity-list" data-activity-list>
     <article class="activity-list-row" data-history-row data-activity-id="1"><label class="activity-row-select"><input type="checkbox" data-bulk-row-select><span></span></label><button class="activity-row-main"><div class="activity-row-date"><strong>08</strong><span>SET</span></div><div class="activity-row-title"><strong>Academia</strong><span>Musculação · 08:15</span></div></button></article>
     <article class="activity-list-row" data-history-row data-activity-id="2"><label class="activity-row-select"><input type="checkbox" data-bulk-row-select><span></span></label><button class="activity-row-main"><div class="activity-row-date"><strong>07</strong><span>SET</span></div><div class="activity-row-title"><strong>Corrida leve</strong><span>Corrida · 18:20</span></div></button></article>
@@ -75,12 +88,10 @@ def boxes_overlap(a, b):
     return not (a['x'] + a['width'] <= b['x'] or b['x'] + b['width'] <= a['x'] or a['y'] + a['height'] <= b['y'] or b['y'] + b['height'] <= a['y'])
 
 
-def assert_no_action_overlap(page):
-    buttons = [
-        page.locator('[data-bulk-bar] button[type="submit"]'),
-        page.locator('[data-bulk-cancel]'),
-        page.locator('[data-bulk-delete]'),
-    ]
+def assert_no_action_overlap(page, dialog=False):
+    surface = page.locator('[data-bulk-dialog]' if dialog else '[data-bulk-toolbar]')
+    selectors = '[data-bulk-dialog-close], button[type="submit"]' if dialog else '[data-bulk-select-visible], [data-bulk-edit], [data-bulk-delete], [data-bulk-cancel]'
+    buttons = surface.locator(selectors).all()
     boxes = [button.bounding_box() for button in buttons]
     if any(box is None for box in boxes):
         raise AssertionError('batch action missing from layout')
@@ -88,7 +99,7 @@ def assert_no_action_overlap(page):
         for j in range(i + 1, len(boxes)):
             if boxes_overlap(boxes[i], boxes[j]):
                 raise AssertionError(f'batch actions overlap: {i} and {j}')
-    bar_locator = page.locator('[data-bulk-bar]')
+    bar_locator = surface
     bar = bar_locator.bounding_box()
     if not bar:
         raise AssertionError('batch toolbar missing')
@@ -181,24 +192,35 @@ def main():
         screenshot(page, 'D-library-exercises-mobile.png')
 
         prepare_activity(page, (1440, 900), 'dark')
-        if not page.locator('[data-bulk-bar] button[type="submit"]').is_disabled() or not page.locator('[data-bulk-delete]').is_disabled():
+        if not page.locator('[data-bulk-edit]').is_disabled() or not page.locator('[data-bulk-delete]').is_disabled():
             raise AssertionError('zero-selection batch actions should be disabled')
         assert_no_action_overlap(page); checks += 4
         screenshot(page, 'E-activities-selection-zero.png')
         page.locator('[data-bulk-select-visible]').click(); page.wait_for_timeout(20)
         if page.locator('[data-bulk-row-select]:checked').count() != 4:
             raise AssertionError('select loaded did not select four loaded rows')
-        if not page.locator('[data-bulk-bar] button[type="submit"]').is_disabled() or page.locator('[data-bulk-delete]').is_disabled():
+        if page.locator('[data-bulk-edit]').is_disabled() or page.locator('[data-bulk-delete]').is_disabled():
             raise AssertionError('four-selected batch disabled state is wrong')
         checks += 2
         assert_no_action_overlap(page); checks += 1
         screenshot(page, 'F-activities-selection-four.png')
+        page.locator('[data-bulk-edit]').press('Enter')
+        assert_no_action_overlap(page, dialog=True)
+        apply = page.locator('[data-bulk-bar] button[type="submit"]')
+        assert apply.is_disabled()
+        page.locator('[data-bulk-bar] select[name="visibilidade"]').select_option('publico')
+        assert apply.is_enabled()
+        page.keyboard.press('Escape')
+        assert page.locator('[data-bulk-dialog]').is_hidden()
+        assert page.locator('[data-bulk-row-select]:checked').count() == 4
+        assert page.locator('[data-bulk-edit]').evaluate('e => e === document.activeElement')
+        checks += 6
 
         for width, height, name in [(1024, 900, 'G-batch-1024.png'), (768, 900, 'H-batch-768.png'), (390, 844, 'I-batch-390.png')]:
             prepare_activity(page, (width, height), 'dark' if width != 390 else 'light')
             page.locator('[data-bulk-select-visible]').click(); page.wait_for_timeout(20)
             assert_no_action_overlap(page); checks += 1
-            if page.locator('[data-bulk-cancel]').is_hidden() or page.locator('[data-bulk-delete]').is_hidden() or page.locator('[data-bulk-bar] button[type="submit"]').is_hidden():
+            if page.locator('[data-bulk-cancel]').is_hidden() or page.locator('[data-bulk-delete]').is_hidden() or page.locator('[data-bulk-edit]').is_hidden():
                 raise AssertionError(f'batch action hidden at {width}px')
             checks += 1
             scroll_ok = page.evaluate('document.documentElement.scrollWidth <= document.documentElement.clientWidth')
@@ -226,10 +248,17 @@ def main():
 
         prepare_activity(page, (390, 844), 'light')
         page.locator('[data-bulk-select-visible]').click(); page.wait_for_timeout(20)
+        page.locator('[data-bulk-edit]').click()
         page.select_option('[data-bulk-bar] select[name="visibilidade"]', 'publico'); page.wait_for_timeout(10)
         if page.locator('[data-bulk-bar] button[type="submit"]').is_disabled():
             raise AssertionError('Apply did not enable after a real batch change')
         checks += 1
+        page.locator('.activity-bulk-dialog-actions [data-bulk-dialog-close]').click()
+        assert page.locator('[data-bulk-row-select]:checked').count() == 4
+        page.locator('[data-bulk-edit]').click()
+        assert page.locator('[data-bulk-bar] button[type="submit"]').is_disabled()
+        page.keyboard.press('Escape')
+        checks += 2
         page.locator('[data-bulk-cancel]').click(); page.wait_for_timeout(10)
         if not page.locator('[data-bulk-bar]').is_hidden() or page.locator('[data-bulk-row-select]:checked').count() != 0:
             raise AssertionError('Cancel selection did not leave selection mode cleanly')

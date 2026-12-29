@@ -44,7 +44,7 @@ $assert(str_contains($routes, 'if ($routeTotal === 0 && $detail === null)') && s
 $assert(str_contains($routes, "stridebr_t('routes.new')") && str_contains($routes, 'data-route-detail-map'), 'Rotas precisa manter CTA útil e detail com mapa quando houver dados.');
 
 $assert(str_contains($pacer, '$hasAnyPlans') && str_contains($pacer, 'is-first-use'), 'Pacer zero-state precisa priorizar o editor real.');
-$assert(str_contains($pacer, 'Estratégias de ritmo para treinos e provas.') && str_contains($pacerCss, '.pacer-layout.is-first-use'), 'Pacer precisa ter descoberta e layout de primeiro uso próprios.');
+$assert(str_contains($pacer, 'pacer.web.page_intro') && str_contains($pacerCss, '.pacer-layout.is-first-use'), 'Pacer precisa ter descoberta e layout de primeiro uso próprios.');
 
 
 $fixture = sys_get_temp_dir() . '/stridebr-revision-' . bin2hex(random_bytes(8));

@@ -6,3 +6,11 @@
 .pacer-chart-frame{touch-action:pan-y;cursor:crosshair}.pacer-chart-cursor{stroke:var(--ui-text-secondary);stroke-width:1;stroke-dasharray:3 3;pointer-events:none}.pacer-chart-inspector{display:grid;gap:6px;padding:10px 11px;border:1px solid var(--ui-border-soft);border-radius:var(--radius-detail);background:var(--ui-panel);color:var(--ui-text-secondary);font-size:.68rem}.pacer-chart-inspector>div{display:flex;flex-wrap:wrap;gap:6px 12px}.pacer-chart-inspector span{color:var(--ui-muted)}.pacer-chart-inspector b{color:var(--ui-text-secondary);font-weight:750}@media(max-width:620px){.pacer-chart-inspector>div{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px 10px}}
 
 .pacer-input-unit.field-with-unit:focus-within{border-color:var(--ui-accent);box-shadow:0 0 0 2px var(--ui-focus-ring);}
+.pacer-chart-distance{display:grid;gap:3px;margin-top:10px;color:var(--ui-text-secondary);font-size:.76rem;font-weight:700}
+.pacer-page .pacer-chart-distance input[type="range"]{display:block;width:100%;min-height:var(--control-touch);height:auto;padding:0;accent-color:var(--ui-action-fill)}
+.pacer-preview-table{overscroll-behavior-x:contain}
+.pacer-preview-table table{width:100%;border-collapse:collapse;font-size:.72rem}
+.pacer-preview-table .pacer-preview-row{display:table-row}
+.pacer-preview-row :is(th,td){padding:8px 10px;text-align:start;white-space:nowrap}
+.pacer-preview-row+tr{border-top:1px solid var(--ui-border-soft)}
+:root[data-theme="dark"] .pacer-toolbar a.is-active{color:var(--ui-link)}

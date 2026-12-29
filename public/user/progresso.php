@@ -246,24 +246,34 @@ if ($renderer === 'overview') {
     ];
 } elseif ($discipline !== null && is_array($cardioDashboard)) {
     $cardioSummary = (array) ($cardioDashboard['summary'][$discipline]['current'] ?? []);
+    $cardioTotal = (int) ($cardioSummary['activities'] ?? 0);
+    $distanceCount = (int) ($cardioSummary['distance_activities'] ?? 0);
+    $durationCount = (int) ($cardioSummary['duration_activities'] ?? 0);
+    $paceCount = (int) ($cardioSummary['pace_activities'] ?? 0);
+    $paceShown = in_array($renderer, ['running', 'walking'], true);
+    $partialCoverage = $distanceCount < $cardioTotal || $durationCount < $cardioTotal || ($paceShown && $paceCount < $cardioTotal);
+    $coverage = static fn(int $count, string $key = 'progress.summary_coverage'): string => $partialCoverage
+        ? stridebr_t($key, ['covered' => stridebr_format_number($count), 'total' => stridebr_format_number($cardioTotal)])
+        : '';
+    $volumeItems = [
+        ['label' => stridebr_t('progress.distance'), 'value' => !empty($cardioSummary['distance_m']) ? $fmtDistance((float) $cardioSummary['distance_m']) : '—', 'coverage' => $coverage($distanceCount)],
+        ['label' => stridebr_t('progress.time'), 'value' => !empty($cardioSummary['duration_s']) ? $fmtDuration((float) $cardioSummary['duration_s']) : '—', 'coverage' => $coverage($durationCount)],
+    ];
     if (in_array($renderer, ['running','walking'], true)) {
         $summaryItems = [
-            ['label' => stridebr_t('progress.distance'), 'value' => !empty($cardioSummary['distance_m']) ? $fmtDistance((float) $cardioSummary['distance_m']) : '—'],
-            ['label' => stridebr_t('progress.time'), 'value' => !empty($cardioSummary['duration_s']) ? $fmtDuration((float) $cardioSummary['duration_s']) : '—'],
-            ['label' => stridebr_t('progress.avg_pace'), 'value' => is_numeric($cardioSummary['avg_pace_km_s'] ?? null) ? $fmtPace((float) $cardioSummary['avg_pace_km_s'], '/km') : '—'],
+            ...$volumeItems,
+            ['label' => stridebr_t('progress.avg_pace'), 'value' => is_numeric($cardioSummary['avg_pace_km_s'] ?? null) ? $fmtPace((float) $cardioSummary['avg_pace_km_s'], '/km') : '—', 'coverage' => $coverage($paceCount, 'progress.summary_pace_coverage')],
             ['label' => stridebr_t($renderer === 'walking' ? 'progress.walks' : 'progress.runs'), 'value' => stridebr_format_number((float) ($cardioSummary['activities'] ?? 0), 0)],
             ['label' => stridebr_t('progress.active_days'), 'value' => stridebr_format_number((float) ($cardioSummary['active_days'] ?? 0), 0)],
         ];
     } elseif ($renderer === 'cycling') {
         $summaryItems = [
-            ['label' => stridebr_t('progress.distance'), 'value' => !empty($cardioSummary['distance_m']) ? $fmtDistance((float) $cardioSummary['distance_m']) : '—'],
-            ['label' => stridebr_t('progress.time'), 'value' => !empty($cardioSummary['duration_s']) ? $fmtDuration((float) $cardioSummary['duration_s']) : '—'],
+            ...$volumeItems,
             ['label' => stridebr_t('progress.rides'), 'value' => stridebr_format_number((float) ($cardioSummary['activities'] ?? 0), 0)],
         ];
     } else {
         $summaryItems = [
-            ['label' => stridebr_t('progress.distance'), 'value' => !empty($cardioSummary['distance_m']) ? $fmtDistance((float) $cardioSummary['distance_m']) : '—'],
-            ['label' => stridebr_t('progress.time'), 'value' => !empty($cardioSummary['duration_s']) ? $fmtDuration((float) $cardioSummary['duration_s']) : '—'],
+            ...$volumeItems,
             ['label' => stridebr_t('progress.sessions'), 'value' => stridebr_format_number((float) ($cardioSummary['activities'] ?? 0), 0)],
         ];
     }
@@ -756,7 +766,13 @@ $renderConsistency = static function () use ($consistency): void {
             <?php if ($currentActivities !== []): ?>
             <section class="progress-section progress-summary-section" aria-labelledby="progress-summary-title">
                 <header><div><h2 id="progress-summary-title"><?php echo stridebr_e($singleRun && (int) ($emptyMeta['history_count'] ?? 0) === 1 ? stridebr_t('progress.first_run_mark') : stridebr_t('progress.period_summary')); ?></h2></div></header>
-                <div class="progress-kpi-strip" aria-label="<?php echo stridebr_e(stridebr_t('progress.summary_aria')); ?>"><?php foreach ($summaryItems as $item): ?><div><span><?php echo stridebr_e($item['label']); ?></span><strong><?php echo stridebr_e($item['value']); ?></strong></div><?php endforeach; ?></div>
+                <div class="progress-kpi-strip" aria-label="<?php echo stridebr_e(stridebr_t('progress.summary_aria')); ?>">
+                    <?php foreach ($summaryItems as $item): ?>
+                        <div><span><?php echo stridebr_e($item['label']); ?></span><strong><?php echo stridebr_e($item['value']); ?></strong>
+                            <?php if (!empty($item['coverage'])): ?><small class="progress-kpi-coverage"><?php echo stridebr_e($item['coverage']); ?></small><?php endif; ?>
+                        </div>
+                    <?php endforeach; ?>
+                </div>
                 <?php if ($singleRun): ?><p class="progress-benchmark-empty"><?php echo stridebr_e(stridebr_t('progress.only_one_run')); ?></p><?php endif; ?>
             </section>
 

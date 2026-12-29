@@ -3794,6 +3794,10 @@ html.activity-detail-expanded,html.activity-detail-expanded body,html.activity-d
 .activity-effort-optional>.activity-effort-section{border:0}
 .activity-detail-preview-host .activity-detail-panel>header{padding-right:0}
 .activity-detail-preview-host .activity-detail-header-copy{padding-right:calc(var(--control-touch) + 12px)}
+.activity-detail-preview-host .activity-detail-panel[aria-modal="true"] > [data-detail-content] {
+    overscroll-behavior-y: contain;
+    padding-bottom: max(16px, env(safe-area-inset-bottom));
+}
 .activity-detail-full-actions{min-width:0;flex-wrap:wrap}
 @media(max-width:760px){
     .activities-page .activities-toolbar-actions{display:flex;flex-wrap:wrap;gap:6px}

@@ -21,14 +21,19 @@ $service = $read('src/function/pacer_service.php');
 $cronograma = $read('src/function/cronograma.php');
 $schedulePage = $read('public/user/cronogramatreinos.php');
 $scheduleJs = $read('public/assets/js/cronogramas.js');
+$pt = require $root . '/src/i18n/pt-BR.php';
+$en = require $root . '/src/i18n/en.php';
 $header = $read('src/layout/header.php');
 $navigation = $read('src/layout/navigation.php');
 
+foreach (['pacer.web.help', 'pacer.web.hr_note', 'pacer.web.invalid_hr_order', 'pacer.web.chart_help', 'pacer.web.close_help'] as $key) {
+    $assert(!empty($pt[$key]) && !empty($en[$key]) && $pt[$key] !== $en[$key], "Pacer precisa traduzir {$key} em PT-BR e EN.");
+}
 $assert(str_contains($page, 'pacerPlanList(') && str_contains($page, 'pacerPlanSave(') && str_contains($page, 'pacerPlanArchive('), 'Pacer Web deve operar no service canônico.');
-$assert(str_contains($page, 'action" value="duplicate') && str_contains($page, 'Estratégia duplicada.'), 'Pacer Web precisa permitir duplicar planos sem domínio paralelo.');
-$assert(str_contains($page, 'Ritmo constante') && str_contains($page, 'negative split') && str_contains($page, 'Personalizada') && str_contains($page, 'Positive split'), 'editor precisa explicar as estratégias suportadas pelo Core.');
+$assert(str_contains($page, 'action" value="duplicate') && str_contains($page, 'pacer.web.plan_duplicated'), 'Pacer Web precisa permitir duplicar planos sem domínio paralelo.');
+$assert(str_contains($page, 'pacer.web.even') && str_contains($page, 'value="negative_split"') && str_contains($page, 'pacer.web.custom') && str_contains($page, 'Positive split'), 'editor precisa explicar as estratégias suportadas pelo Core.');
 $assert(str_contains($page, 'target_distance_km') && str_contains($page, 'target_time') && str_contains($page, 'tolerance_s_per_km'), 'editor precisa coletar distância, tempo e tolerância.');
-$assert(str_contains($page, 'heart_rate_floor_bpm') && str_contains($page, 'heart_rate_ceiling_bpm') && str_contains($page, 'Não são recomendação médica.'), 'constraints de FC precisam ser opcionais e não médicas.');
+$assert(str_contains($page, 'heart_rate_floor_bpm') && str_contains($page, 'heart_rate_ceiling_bpm') && str_contains($page, 'pacer.web.hr_note'), 'constraints de FC precisam ser opcionais e não médicas.');
 $assert(str_contains($page, 'generated_options_changed') && str_contains($page, "'_preserve_segments'") && str_contains($page, "\$payload['segments'] = \$existing['segments']"), 'edições administrativas não podem regenerar silenciosamente segmentos gerados.');
 $assert(str_contains($js, '/api/pacer-preview.php') && str_contains($previewApi, 'pacerBlueprint('), 'preview Web precisa usar a geração determinística canônica do Core.');
 $assert(str_contains($js, 'pacer-preview-row') && str_contains($js, 'target_average_pace_s_per_km') && str_contains($js, 'calculated_target_time_s') === false, 'preview deve apresentar segmentos, pace médio e alvo sem algoritmo alternativo.');
@@ -45,12 +50,12 @@ $assert(str_contains($schedulePage, 'name="pacer_plan_id"') && str_contains($sch
 $assert(str_contains($schedulePage, "'pacer_plan_id' => (string) (\$item['idpacerplan'] ?? '')"), 'payload do editor precisa carregar o Pacer já vinculado.');
 $assert(str_contains($scheduleJs, "set('pacer_plan_id'") && str_contains($scheduleJs, 'syncEditorPacer') && str_contains($scheduleJs, 'option.dataset.sport === sport'), 'editor JS precisa restaurar o plano e filtrar por modalidade compatível.');
 $assert(str_contains($header, '/user/pacer.php') && str_contains($navigation, "'/user/pacer.php', '/user/rotas.php', '/user/zonas.php', '/user/ferramentastreino.php' => 'tools'"), 'Pacer deve estar acessível pela navegação de Ferramentas.');
-$assert(str_contains($page, '$hasAnyPlans') && str_contains($page, 'is-first-use') && str_contains($page, 'Estratégias de ritmo para treinos e provas.'), 'Primeiro acesso ao Pacer precisa priorizar criação e preview, sem coluna vazia.');
+$assert(str_contains($page, '$hasAnyPlans') && str_contains($page, 'is-first-use') && str_contains($page, 'pacer.web.page_intro'), 'Primeiro acesso ao Pacer precisa priorizar criação e preview, sem coluna vazia.');
 $assert(str_contains($css, '@media(max-width:980px)') && str_contains($css, '@media(max-width:620px)'), 'Pacer Web precisa ter layout responsivo.');
 $assert(str_contains($page, 'data-pacer-help-dialog') && str_contains($page, 'data-pacer-help-section="strategy"') && str_contains($js, 'helpDialog.showModal()') && !str_contains($page, 'class="pacer-guide"'), 'Editor precisa oferecer ajuda contextual sob demanda sem guia lateral permanente.');
 $assert(str_contains($page, 'field-with-unit') && str_contains($css, '.pacer-page .pacer-editor .pacer-input-unit.field-with-unit input[type="number"]{') && !str_contains($page, '<b>km</b>'), 'Campos com unidade precisam usar um único contorno visual.');
 $assert(str_contains($js, 'simulationDistance') && str_contains($js, 'maxDistance*.5') && !str_contains($js, 'data.target_distance_m*.62'), 'Simulador precisa preservar posição e usar 50% apenas no estado inicial.');
-$assert(str_contains($js, 'A FC mínima não pode ser maior que a FC máxima.') && str_contains($js, 'Informe um valor entre 20 e 260 bpm.'), 'Validação de FC opcional precisa explicar range e ordem dos limites.');
+$assert(str_contains($js, 'pacer.web.invalid_hr_order') && str_contains($js, 'pacer.web.invalid_hr'), 'Validação de FC opcional precisa explicar range e ordem dos limites.');
 $assert(!str_contains($page, 'IA') && !str_contains($js, 'OpenAI'), 'Pacer Web não deve depender de IA generativa.');
 
 printf("✓ Web Pacer v1 static: %d assertions\n", $count);

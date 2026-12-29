@@ -68,6 +68,7 @@ $headerMenuLink = static function (string $href, string $label, string $icon, st
     return '<a href="' . stridebr_e($href) . '">' . $headerIcon($icon) . $copy . '</a>';
 };
 ?>
+<a class="skip-to-content" data-skip-to-content href="#main-content"><?php echo stridebr_e(stridebr_t('nav.skip_to_content')); ?></a>
 <header class="site-header">
     <div class="header-inner">
         <a class="brand-link" href="<?php echo $headerLoggedIn ? '/home.php' : '/index.php'; ?>" aria-label="<?php echo stridebr_e(stridebr_t('library.stridebr')); ?>">

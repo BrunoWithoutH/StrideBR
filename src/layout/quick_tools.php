@@ -18,16 +18,16 @@ $globalCsrf = stridebr_csrf_token();
     </div>
 
     <div class="quick-tools-modal" data-quick-tools-modal hidden>
-        <button type="button" class="quick-tools-backdrop" data-quick-tools-close aria-label="<?php echo stridebr_e(stridebr_t('quick_tools.close')); ?>"></button>
-        <section class="quick-tools-panel" role="dialog" aria-modal="true" aria-labelledby="quick-tools-title">
+        <button type="button" class="quick-tools-backdrop" data-quick-tools-close tabindex="-1" aria-label="<?php echo stridebr_e(stridebr_t('quick_tools.close')); ?>"></button>
+        <section class="quick-tools-panel" role="dialog" aria-modal="true" aria-labelledby="quick-tools-title" data-ui-trap-focus>
             <div class="quick-tools-header">
                 <div><span class="eyebrow"><?php echo stridebr_e(stridebr_t('quick_tools.always_ready')); ?></span><h2 id="quick-tools-title"><?php echo stridebr_e(stridebr_t('common.quick_tools')); ?></h2></div>
                 <button type="button" class="quick-tools-close" data-quick-tools-close aria-label="<?php echo stridebr_e(stridebr_t('common.close')); ?>">×</button>
             </div>
             <div class="quick-tools-tabs" role="tablist">
-                <button type="button" class="is-active" data-quick-tool-tab="timer"><?php echo stridebr_e(stridebr_t('quick_tools.timer')); ?></button>
-                <button type="button" data-quick-tool-tab="stopwatch"><?php echo stridebr_e(stridebr_t('quick_tools.stopwatch')); ?></button>
-                <button type="button" data-quick-tool-tab="sets"><?php echo stridebr_e(stridebr_t('quick_tools.sets')); ?></button>
+                <button type="button" class="is-active" aria-pressed="true" data-quick-tool-tab="timer"><?php echo stridebr_e(stridebr_t('quick_tools.timer')); ?></button>
+                <button type="button" aria-pressed="false" data-quick-tool-tab="stopwatch"><?php echo stridebr_e(stridebr_t('quick_tools.stopwatch')); ?></button>
+                <button type="button" aria-pressed="false" data-quick-tool-tab="sets"><?php echo stridebr_e(stridebr_t('quick_tools.sets')); ?></button>
             </div>
 
             <section class="quick-tool-view is-active" data-quick-tool-view="timer">

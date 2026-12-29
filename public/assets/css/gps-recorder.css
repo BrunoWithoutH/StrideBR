@@ -535,3 +535,5 @@ body.gps-controls-locked{overflow:hidden;overscroll-behavior:none}
 .gps-live-controls[hidden]{display:none}
 
 .gps-recorder-page [hidden], [data-gps-recorder] :is([data-gps-restore],[data-gps-goal-value],[data-gps-autostop-wrap])[hidden] { display: none; }
+
+.gps-web-warning p { color: var(--ui-text-secondary); }

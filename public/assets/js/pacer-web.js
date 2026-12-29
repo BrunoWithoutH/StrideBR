@@ -86,6 +86,9 @@
     let request=0
     let simulationDistance=null
     const escape=value=>String(value??'').replace(/[&<>"']/g,char=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#039;'}[char]))
+    const i18n = window.StrideBRI18n
+    const tr = (key, values = {}) => i18n?.t(key, values) ?? key
+    const km = (meters, decimals = 2) => i18n.number(Number(meters) / 1000, decimals, true)
     const seconds=value=>{
         const raw=String(value??'').trim()
         if(!raw)return null
@@ -130,9 +133,9 @@
     helpDialog?.addEventListener('close',()=>{helpReturnFocus?.focus();helpReturnFocus=null})
     const validateInputs=()=>{
         const time=form.elements.namedItem('target_time'),floor=form.elements.namedItem('heart_rate_floor_bpm'),ceiling=form.elements.namedItem('heart_rate_ceiling_bpm')
-        if(time)time.setCustomValidity(String(time.value||'').trim()!==''&&(!Number.isFinite(seconds(time.value))||seconds(time.value)<=0)?'Informe um tempo válido, como 52:00 ou 1:02:30.':'')
-        ;[floor,ceiling].forEach(input=>{if(!input)return;const value=String(input.value||'').trim();input.setCustomValidity(value!==''&&(!Number.isFinite(Number(value))||Number(value)<20||Number(value)>260)?'Informe um valor entre 20 e 260 bpm.':'')})
-        if(floor&&ceiling&&String(floor.value||'')!==''&&String(ceiling.value||'')!==''&&Number(floor.value)>Number(ceiling.value))ceiling.setCustomValidity('A FC mínima não pode ser maior que a FC máxima.')
+        if(time)time.setCustomValidity(String(time.value||'').trim()!==''&&(!Number.isFinite(seconds(time.value))||seconds(time.value)<=0)?tr('pacer.web.invalid_time'):'')
+        ;[floor,ceiling].forEach(input=>{if(!input)return;const value=String(input.value||'').trim();input.setCustomValidity(value!==''&&(!Number.isFinite(Number(value))||Number(value)<20||Number(value)>260)?tr('pacer.web.invalid_hr'):'')})
+        if(floor&&ceiling&&String(floor.value||'')!==''&&String(ceiling.value||'')!==''&&Number(floor.value)>Number(ceiling.value))ceiling.setCustomValidity(tr('pacer.web.invalid_hr_order'))
     }
     const syncMode=()=>{
         const current=String(strategy?.value||'even')
@@ -153,7 +156,7 @@
         const row=document.createElement('div')
         row.className='pacer-segment-row'
         row.dataset.pacerSegment='1'
-        row.innerHTML=`<input type="number" step="0.1" name="segments[${index}][start_km]" value="${escape(values.start_km??'')}" aria-label="Início em km"><input type="number" step="0.1" name="segments[${index}][end_km]" value="${escape(values.end_km??'')}" aria-label="Fim em km"><input type="text" name="segments[${index}][pace]" value="${escape(values.pace??'')}" placeholder="5:10" aria-label="Pace alvo"><input type="number" name="segments[${index}][tolerance]" value="${escape(values.tolerance??form.elements.namedItem('tolerance_s_per_km')?.value??10)}" aria-label="Tolerância"><input type="number" name="segments[${index}][hr_floor]" value="${escape(values.hr_floor??'')}" aria-label="FC mínima"><input type="number" name="segments[${index}][hr_ceiling]" value="${escape(values.hr_ceiling??'')}" aria-label="FC máxima"><button type="button" data-remove-pacer-segment aria-label="Remover segmento">×</button>`
+        row.innerHTML=`<input type="number" step="0.1" name="segments[${index}][start_km]" value="${escape(values.start_km??'')}" aria-label="${escape(tr('pacer.web.segment_start'))}"><input type="number" step="0.1" name="segments[${index}][end_km]" value="${escape(values.end_km??'')}" aria-label="${escape(tr('pacer.web.segment_end'))}"><input type="text" name="segments[${index}][pace]" value="${escape(values.pace??'')}" placeholder="5:10" aria-label="${escape(tr('pacer.web.target_pace'))}"><input type="number" name="segments[${index}][tolerance]" value="${escape(values.tolerance??form.elements.namedItem('tolerance_s_per_km')?.value??10)}" aria-label="${escape(tr('pacer.web.tolerance'))}"><input type="number" name="segments[${index}][hr_floor]" value="${escape(values.hr_floor??'')}" aria-label="${escape(tr('pacer.web.min_hr'))}"><input type="number" name="segments[${index}][hr_ceiling]" value="${escape(values.hr_ceiling??'')}" aria-label="${escape(tr('pacer.web.max_hr'))}"><button type="button" data-remove-pacer-segment aria-label="${escape(tr('pacer.web.remove_segment'))}">×</button>`
         rows.appendChild(row)
     }
     const reindex=()=>rows?.querySelectorAll('[data-pacer-segment]').forEach((row,index)=>row.querySelectorAll('[name]').forEach(input=>{input.name=input.name.replace(/segments\[\d+\]/,`segments[${index}]`)}))
@@ -185,32 +188,125 @@
         })
         return data
     }
-    const renderPreview=data=>{
-        const segments=Array.isArray(data?.segments)?data.segments:[]
-        let cumulative=0
-        const chart=pacerChartGeometry(segments,data.target_distance_m,data.guidance_rules)
-        if(!chart){preview.innerHTML='<div class="pacer-preview-error"><strong>Revise a estratégia.</strong><span>Não foi possível desenhar a curva de pace.</span></div>';return}
-        const plot=chart.plot,band=chart.finalBand
-        const maxDistance=Number(data.target_distance_m);simulationDistance=Number.isFinite(simulationDistance)?Math.max(0,Math.min(maxDistance,simulationDistance)):maxDistance*.5
-        preview.innerHTML=`<div class="pacer-preview-summary"><div><span>Distância</span><strong>${(Number(data.target_distance_m)/1000).toLocaleString('pt-BR',{maximumFractionDigits:2})} km</strong></div><div><span>${data.guidance_rules?.goal_mode==='best_effort'?'Referência':'Meta'}</span><strong>${clock(data.target_time_s)}</strong></div><div><span>Pace médio</span><strong>${pace(data.target_average_pace_s_per_km)}</strong></div></div><div class="pacer-preview-chart" aria-label="Curva de pace da estratégia"><div class="pacer-chart-label">PACE · mais rápido acima</div><div class="pacer-chart-frame" data-pacer-chart-frame><svg class="pacer-plan-chart" viewBox="0 0 ${chart.chart.width} ${chart.chart.height}" preserveAspectRatio="xMidYMid meet" role="img" aria-labelledby="pacer-chart-title pacer-chart-description"><title id="pacer-chart-title">Perfil de pace do plano</title><desc id="pacer-chart-description">Passe ou arraste horizontalmente para consultar um ponto do plano. Pace mais rápido aparece acima.</desc><defs><clipPath id="pacer-plan-plot-clip"><rect x="${plot.x}" y="${plot.y}" width="${plot.width}" height="${plot.height}"></rect></clipPath></defs><rect class="pacer-plot-outline" x="${plot.x}" y="${plot.y}" width="${plot.width}" height="${plot.height}"></rect><g clip-path="url(#pacer-plan-plot-clip)"><rect class="pacer-final-band" x="${band.x}" y="${band.y}" width="${band.width}" height="${band.height}"></rect><polyline class="pacer-plan-line" points="${chart.points}" fill="none" vector-effect="non-scaling-stroke"></polyline><line class="pacer-chart-cursor" x1="${plot.x}" x2="${plot.x}" y1="${plot.y}" y2="${plot.bottom}" data-pacer-chart-cursor></line></g></svg></div><div class="pacer-chart-axis"><span>0</span><span>${(Number(data.target_distance_m)/2000).toLocaleString('pt-BR',{maximumFractionDigits:1})}</span><span>${(Number(data.target_distance_m)/1000).toLocaleString('pt-BR',{maximumFractionDigits:1})} km</span></div></div><div class="pacer-chart-inspector" data-pacer-chart-inspector aria-live="polite"></div><div class="pacer-preview-table"><div class="pacer-preview-row is-head"><span>Trecho</span><span>Alvo</span><span>Faixa</span><span>Acumulado</span></div>${segments.map(segment=>{const segmentTime=(segment.end_distance_m-segment.start_distance_m)/1000*segment.target_pace_s_per_km;cumulative+=segmentTime;return `<div class="pacer-preview-row"><strong>${(segment.start_distance_m/1000).toLocaleString('pt-BR',{maximumFractionDigits:2})}–${(segment.end_distance_m/1000).toLocaleString('pt-BR',{maximumFractionDigits:2})} km</strong><span>${escape(pace(segment.target_pace_s_per_km))}</span><span>${escape(pace(segment.target_pace_s_per_km-segment.tolerance_s_per_km))}–${escape(pace(segment.target_pace_s_per_km+segment.tolerance_s_per_km))}</span><span>${escape(clock(cumulative))}</span></div>`}).join('')}</div>`
-        const frame=preview.querySelector('[data-pacer-chart-frame]'),inspector=preview.querySelector('[data-pacer-chart-inspector]'),cursor=preview.querySelector('[data-pacer-chart-cursor]')
-        const updateInspector=(clientX,clientY)=>{const ratio=pacerPointerRatio(frame?.querySelector('svg'),clientX,clientY,plot);if(ratio===null)return;const item=pacerChartInspector(chart,ratio*maxDistance);if(!item)return;simulationDistance=item.distance;const x=plot.x+ratio*plot.width;cursor?.setAttribute('x1',String(x));cursor?.setAttribute('x2',String(x));const segment=item.segment;inspector.innerHTML=`<strong>${(item.distance/1000).toLocaleString('pt-BR',{minimumFractionDigits:2,maximumFractionDigits:2})} km · ${clock(item.targetElapsed)}</strong><div><span>Alvo <b>${pace(segment.pace)}</b></span><span>Faixa <b>${pace(segment.pace-segment.tolerance)}–${pace(segment.pace+segment.tolerance)}</b></span><span>Trecho <b>${item.index+1} de ${chart.segments.length}</b></span>${item.finalPhase?'<span>Fase <b>Final</b></span>':''}</div>`}
-        frame?.addEventListener('pointermove',event=>{if(event.pointerType==='mouse'||event.buttons)updateInspector(event.clientX,event.clientY)})
-        frame?.addEventListener('pointerdown',event=>{frame.setPointerCapture?.(event.pointerId);updateInspector(event.clientX,event.clientY)})
-        updateInspector((frame?.getBoundingClientRect().left||0)+(frame?.getBoundingClientRect().width||0)*simulationDistance/maxDistance)
+    const previewStatus = (kind, title, message) => {
+        const content = document.createElement('div')
+        content.className = `pacer-preview-${kind}`
+        content.setAttribute('role', 'status')
+        const heading = document.createElement('strong')
+        heading.textContent = tr(title)
+        const detail = document.createElement('span')
+        detail.textContent = message
+        content.append(heading, detail)
+        preview.replaceChildren(content)
+    }
+    const renderPreview = data => {
+        const segments = Array.isArray(data?.segments) ? data.segments : []
+        const chart = pacerChartGeometry(segments, data.target_distance_m, data.guidance_rules)
+        if (!chart) {
+            previewStatus('error', 'pacer.web.revise', tr('pacer.web.chart_error'))
+            return
+        }
+        const plot = chart.plot
+        const band = chart.finalBand
+        const maxDistance = Number(data.target_distance_m)
+        simulationDistance = Number.isFinite(simulationDistance) ? Math.min(maxDistance, simulationDistance) : maxDistance*.5
+        let cumulative = 0
+        const rows = segments.map(segment => {
+            const {start_distance_m: start, end_distance_m: end, target_pace_s_per_km: target, tolerance_s_per_km: tolerance} = segment
+            cumulative += (end - start) / 1000 * target
+            return `<tr class="pacer-preview-row"><th scope="row">${km(start)}–${km(end)} km</th><td>${pace(target)}</td><td>${pace(target - tolerance)}–${pace(target + tolerance)}</td><td>${clock(cumulative)}</td></tr>`
+        }).join('')
+        const text = key => escape(tr(key))
+        const goalKey = data.guidance_rules?.goal_mode === 'best_effort' ? 'pacer.web.reference' : 'pacer.web.goal_short'
+        preview.innerHTML = `
+            <div class="pacer-preview-summary">
+                <div><span>${text('pacer.web.distance')}</span><strong>${km(maxDistance)} km</strong></div>
+                <div><span>${text(goalKey)}</span><strong>${clock(data.target_time_s)}</strong></div>
+                <div><span>${text('pacer.web.avg_pace')}</span><strong>${pace(data.target_average_pace_s_per_km)}</strong></div>
+            </div>
+            <div class="pacer-preview-chart">
+                <div class="pacer-chart-label">${text('pacer.web.chart_axis')}</div>
+                <div class="pacer-chart-frame" data-pacer-chart-frame>
+                    <svg class="pacer-plan-chart" viewBox="0 0 ${chart.chart.width} ${chart.chart.height}" preserveAspectRatio="xMidYMid meet" role="img" aria-labelledby="pacer-chart-title pacer-chart-description">
+                        <title id="pacer-chart-title">${text('pacer.web.chart_name')}</title>
+                        <desc id="pacer-chart-description">${text('pacer.web.chart_help')}</desc>
+                        <defs><clipPath id="pacer-plan-plot-clip"><rect x="${plot.x}" y="${plot.y}" width="${plot.width}" height="${plot.height}"></rect></clipPath></defs>
+                        <rect class="pacer-plot-outline" x="${plot.x}" y="${plot.y}" width="${plot.width}" height="${plot.height}"></rect>
+                        <g clip-path="url(#pacer-plan-plot-clip)">
+                            <rect class="pacer-final-band" x="${band.x}" y="${band.y}" width="${band.width}" height="${band.height}"></rect>
+                            <polyline class="pacer-plan-line" points="${chart.points}" fill="none" vector-effect="non-scaling-stroke"></polyline>
+                            <line class="pacer-chart-cursor" x1="${plot.x}" x2="${plot.x}" y1="${plot.y}" y2="${plot.bottom}" data-pacer-chart-cursor></line>
+                        </g>
+                    </svg>
+                </div>
+                <div class="pacer-chart-axis" aria-hidden="true"><span>0</span><span>${km(maxDistance / 2, 1)}</span><span>${km(maxDistance, 1)} km</span></div>
+                <label class="pacer-chart-distance">${text('pacer.web.distance_slider')}
+                    <input type="range" min="0" max="100" step="1" data-pacer-chart-distance aria-describedby="pacer-chart-inspector">
+                </label>
+            </div>
+            <div class="pacer-chart-inspector" id="pacer-chart-inspector" data-pacer-chart-inspector></div>
+            <div class="pacer-preview-table" role="region" aria-label="${text('pacer.web.preview')}" tabindex="0">
+                <table>
+                    <thead><tr class="pacer-preview-row is-head"><th scope="col">${text('pacer.web.segment')}</th><th scope="col">${text('pacer.web.target')}</th><th scope="col">${text('pacer.web.range')}</th><th scope="col">${text('pacer.web.cumulative')}</th></tr></thead>
+                    <tbody>${rows}</tbody>
+                </table>
+            </div>`
+        const frame = preview.querySelector('[data-pacer-chart-frame]')
+        const slider = preview.querySelector('[data-pacer-chart-distance]')
+        const inspector = preview.querySelector('[data-pacer-chart-inspector]')
+        const cursor = preview.querySelector('[data-pacer-chart-cursor]')
+        const updateInspector = distance => {
+            const item = pacerChartInspector(chart, distance)
+            if (!item) return
+            simulationDistance = item.distance
+            const x = plot.x + item.distance / maxDistance * plot.width
+            cursor.setAttribute('x1', String(x))
+            cursor.setAttribute('x2', String(x))
+            const position = `${km(item.distance)} km · ${clock(item.targetElapsed)}`
+            const target = pace(item.segment.pace)
+            const range = `${pace(item.segment.pace - item.segment.tolerance)}–${pace(item.segment.pace + item.segment.tolerance)}`
+            const segmentCount = escape(tr('pacer.web.segment_count', {current: item.index + 1, total: chart.segments.length}))
+            slider.value = String(Math.round(item.distance / maxDistance * 100))
+            slider.setAttribute('aria-valuetext', `${position} · ${tr('pacer.web.target')} ${target}`)
+            inspector.innerHTML = `<strong>${position}</strong><div>
+                <span>${text('pacer.web.target')} <b>${target}</b></span>
+                <span>${text('pacer.web.range')} <b>${range}</b></span>
+                <span>${text('pacer.web.segment')} <b>${segmentCount}</b></span>
+                ${item.finalPhase ? `<span><b>${text('pacer.web.final_phase')}</b></span>` : ''}
+            </div>`
+        }
+        const inspectPointer = event => {
+            const ratio = pacerPointerRatio(frame.querySelector('svg'), event.clientX, event.clientY, plot)
+            if (ratio !== null) updateInspector(ratio * maxDistance)
+        }
+        frame.addEventListener('pointermove', event => {
+            if (event.pointerType === 'mouse' || event.buttons) inspectPointer(event)
+        })
+        frame.addEventListener('pointerdown', event => {
+            frame.setPointerCapture?.(event.pointerId)
+            inspectPointer(event)
+        })
+        slider.addEventListener('input', () => updateInspector(Number(slider.value) / 100 * maxDistance))
+        updateInspector(simulationDistance)
     }
     const updatePreview=async()=>{
         const current=++request
         const data=payload()
-        if(!Number.isFinite(data.target_distance_m)||!Number.isFinite(data.target_time_s)||data.target_distance_m<=0||data.target_time_s<=0){preview.innerHTML='<div class="pacer-preview-empty"><strong>Prévia da estratégia</strong><span>Preencha distância e tempo-alvo.</span></div>';return}
+        if(!Number.isFinite(data.target_distance_m)||!Number.isFinite(data.target_time_s)||data.target_distance_m<=0||data.target_time_s<=0){previewStatus('empty', 'pacer.web.preview', tr('pacer.web.fill_preview'));return}
         const body=new URLSearchParams({csrf_token:root.dataset.csrf||'',payload:JSON.stringify(data)})
         try{
             const response=await fetch('/api/pacer-preview.php',{method:'POST',headers:{'Content-Type':'application/x-www-form-urlencoded;charset=UTF-8','Accept':'application/json'},credentials:'same-origin',body})
             const result=await response.json().catch(()=>null)
             if(current!==request)return
-            if(!response.ok||!result?.ok)throw new Error(result?.error||'Não foi possível gerar a prévia.')
+            if (!response.ok || !result?.ok) {
+                const message = i18n.locale === 'pt-BR' && result?.error ? result.error : tr('pacer.web.preview_error')
+                previewStatus('error', 'pacer.web.revise', message)
+                return
+            }
             renderPreview(result.data)
-        }catch(error){if(current===request)preview.innerHTML=`<div class="pacer-preview-error"><strong>Revise a estratégia.</strong><span>${escape(error.message)}</span></div>`}
+        } catch (_) {
+            if (current === request) previewStatus('error', 'pacer.web.revise', tr('pacer.web.preview_error'))
+        }
     }
     const schedule=()=>{request++;clearTimeout(timer);timer=setTimeout(updatePreview,220)}
     form.addEventListener('invalid', event => {
@@ -223,7 +319,7 @@
         schedule()
     })
     form.addEventListener('change',event=>{if(event.target===strategy)syncMode();validateInputs();schedule()})
-    form.addEventListener('change',event=>{if(event.target.name==='goal_mode'){const best=event.target.value==='best_effort';form.querySelector('[data-target-time-label]').textContent=best?'Tempo de referência':'Tempo-alvo';const note=form.parentElement.querySelector('[data-best-effort-explainer]');if(note)note.hidden=!best}schedule()})
+    form.addEventListener('change',event=>{if(event.target.name==='goal_mode'){const best=event.target.value==='best_effort';form.querySelector('[data-target-time-label]').textContent=best?tr('pacer.web.reference_time'):tr('pacer.web.target_time');const note=form.parentElement.querySelector('[data-best-effort-explainer]');if(note)note.hidden=!best}schedule()})
     form.querySelector('[data-add-pacer-segment]')?.addEventListener('click',()=>{addRow();schedule()})
     rows?.addEventListener('click',event=>{const button=event.target.closest('[data-remove-pacer-segment]');if(!button)return;button.closest('[data-pacer-segment]')?.remove();reindex();schedule()})
     syncMode()

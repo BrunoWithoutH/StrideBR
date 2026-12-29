@@ -276,18 +276,32 @@ const stridebrCommonT = (key, values = {}, fallback = key) => window.StrideBRI18
         return createToast({message, type, timeout})
     }
 
+    let confirmSequence = 0
     const confirmAction = (message, options = {}) => new Promise(resolve => {
-        const supportsDialog = typeof HTMLDialogElement !== 'undefined'
+        const opener = document.activeElement
+        const supportsDialog = typeof window.HTMLDialogElement?.prototype.showModal === 'function'
         const overlay = document.createElement(supportsDialog ? 'dialog' : 'div')
         overlay.className = 'ui-confirm-overlay'
-        overlay.innerHTML = `<button type="button" class="ui-confirm-backdrop" data-ui-confirm-cancel></button><div class="ui-confirm-dialog" role="document"><h2></h2><div class="ui-confirm-copy"></div><div class="ui-confirm-actions"><button type="button" class="ui-confirm-cancel" data-ui-confirm-cancel></button><button type="button" class="ui-confirm-ok"></button></div></div>`
+        overlay.innerHTML = `<button type="button" tabindex="-1" class="ui-confirm-backdrop" data-ui-confirm-cancel></button><div class="ui-confirm-dialog"><h2></h2><div class="ui-confirm-copy"></div><div class="ui-confirm-actions"><button type="button" class="ui-confirm-cancel" data-ui-confirm-cancel></button><button type="button" class="ui-confirm-ok"></button></div></div>`
         overlay.querySelector('.ui-confirm-backdrop')?.setAttribute('aria-label', stridebrCommonT('common.cancel', {}, 'Cancel'))
-        overlay.querySelector('.ui-confirm-cancel').textContent = stridebrCommonT('common.cancel', {}, 'Cancel')
-        overlay.querySelector('.ui-confirm-ok').textContent = stridebrCommonT('common.confirm', {}, 'Confirm')
-        overlay.querySelector('h2').textContent = options.title || stridebrCommonT('common.confirm_action', {}, 'Confirm action')
+        const cancel = overlay.querySelector('.ui-confirm-cancel')
+        cancel.textContent = stridebrCommonT('common.cancel', {}, 'Cancel')
+        const heading = overlay.querySelector('h2')
+        heading.id = `ui-confirm-title-${++confirmSequence}`
+        heading.textContent = options.title || stridebrCommonT('common.confirm_action', {}, 'Confirm action')
+        overlay.setAttribute('aria-labelledby', heading.id)
+        if (!supportsDialog) {
+            overlay.setAttribute('role', 'dialog')
+            overlay.setAttribute('aria-modal', 'true')
+            overlay.dataset.uiTrapFocus = ''
+        }
         const copy = overlay.querySelector('.ui-confirm-copy')
         const blocks = Array.isArray(options.messageBlocks) && options.messageBlocks.length ? options.messageBlocks : [String(message || stridebrCommonT('common.confirm_prompt', {}, 'Confirm this action?'))]
         blocks.forEach(block => { const paragraph = document.createElement('p'); paragraph.textContent = String(block || ''); copy.appendChild(paragraph) })
+        if (blocks.length === 1) {
+            copy.id = `ui-confirm-description-${confirmSequence}`
+            overlay.setAttribute('aria-describedby', copy.id)
+        }
         const ok = overlay.querySelector('.ui-confirm-ok')
         ok.textContent = options.confirmLabel || stridebrCommonT('common.confirm', {}, 'Confirm')
         ok.classList.toggle('is-danger', Boolean(options.danger))
@@ -297,6 +311,7 @@ const stridebrCommonT = (key, values = {}, fallback = key) => window.StrideBRI18
             settled = true
             if (supportsDialog && overlay.open) overlay.close()
             overlay.remove()
+            if (opener instanceof HTMLElement && opener.isConnected) opener.focus({preventScroll: true})
             resolve(value)
         }
         overlay.querySelectorAll('[data-ui-confirm-cancel]').forEach(button => button.addEventListener('click', () => finish(false)))
@@ -304,8 +319,9 @@ const stridebrCommonT = (key, values = {}, fallback = key) => window.StrideBRI18
         overlay.addEventListener('cancel', event => { event.preventDefault(); finish(false) })
         overlay.addEventListener('keydown', event => { if (event.key === 'Escape' && !supportsDialog) finish(false) })
         document.body.appendChild(overlay)
-        if (supportsDialog && typeof overlay.showModal === 'function') overlay.showModal()
-        ok.focus()
+        if (supportsDialog) overlay.showModal()
+        const initialFocus = options.danger ? cancel : ok
+        initialFocus.focus()
     })
 
     const undo = (message, action, timeout = 8000) => {
@@ -488,7 +504,7 @@ document.addEventListener('DOMContentLoaded', () => {
         }
         event.preventDefault();
         const message = form.dataset.confirm || stridebrCommonT('common.confirm_prompt', {}, 'Confirm this action?');
-        const confirmed = await window.StrideBRUI.confirm(message, {danger: /apagar|excluir|encerrar|remover/i.test(message)});
+        const confirmed = await window.StrideBRUI.confirm(message, {danger: /apagar|excluir|encerrar|remover|delete|remove|revoke/i.test(message)});
         if (!confirmed) return;
         form.dataset.confirmed = '1';
         form.requestSubmit(event.submitter || undefined);
@@ -1173,7 +1189,20 @@ window.StrideBRSportPickerInit = (root = document) => {
     });
 };
 
-document.addEventListener('DOMContentLoaded', () => window.StrideBRSportPickerInit(document));
+document.addEventListener('DOMContentLoaded', () => {
+    window.StrideBRSportPickerInit(document);
+    const skip = document.querySelector('[data-skip-to-content]');
+    const main = document.querySelector('main, [role="main"]');
+    if (!skip || !main) return;
+    if (!main.id) main.id = 'main-content';
+    if (!main.hasAttribute('tabindex')) main.tabIndex = -1;
+    skip.hash = main.id;
+    skip.addEventListener('click', event => {
+        event.preventDefault();
+        main.focus();
+        main.scrollIntoView({block: 'start'});
+    });
+});
 
 // Existing dialogs share a page lock; nested dialogs must not unlock their parent.
 (() => {
@@ -1182,13 +1211,17 @@ document.addEventListener('DOMContentLoaded', () => window.StrideBRSportPickerIn
     let dialogs = [];
     let scheduled = false;
     const candidates = '[aria-modal="true"], dialog';
+    const isVisible = element => {
+        if (!element.isConnected || element.closest('[hidden], [inert]')) return false;
+        const disclosure = element.closest('details:not([open])');
+        const summary = element.closest('summary');
+        if (disclosure && summary?.parentElement !== disclosure) return false;
+        return getComputedStyle(element).visibility !== 'hidden' && element.getClientRects().length > 0;
+    };
+    const isModal = dialog => dialog.matches('dialog') ? dialog.matches('dialog:modal') : dialog.matches('[aria-modal="true"]');
     const refresh = () => { dialogs = [...document.querySelectorAll(candidates)]; };
     const sync = () => {
-        const visible = dialogs.some(dialog => dialog.isConnected
-            && dialog.matches('[aria-modal="true"], dialog[open]')
-            && !dialog.closest('[hidden], details:not([open])')
-            && getComputedStyle(dialog).visibility !== 'hidden'
-            && dialog.getClientRects().length > 0);
+        const visible = dialogs.some(dialog => isModal(dialog) && isVisible(dialog));
         if (visible === locked) return;
         locked = visible;
         if (locked) {
@@ -1201,6 +1234,20 @@ document.addEventListener('DOMContentLoaded', () => window.StrideBRSportPickerIn
             window.scrollTo({top: scrollY, behavior: 'instant'});
         }
     };
+    document.addEventListener('keydown', event => {
+        if (event.key !== 'Tab' || event.defaultPrevented || document.querySelector('dialog:modal')) return;
+        const top = dialogs.filter(dialog => isModal(dialog) && isVisible(dialog)).at(-1);
+        if (!top?.hasAttribute('data-ui-trap-focus')) return;
+        const controls = [...top.querySelectorAll('a[href], button, input, select, textarea, summary, iframe, [tabindex]')]
+            .filter(control => control.tabIndex >= 0 && !control.matches(':disabled') && isVisible(control));
+        const first = controls[0];
+        const last = controls.at(-1);
+        const active = document.activeElement;
+        if (!controls.length || !top.contains(active) || active === (event.shiftKey ? first : last)) {
+            event.preventDefault();
+            (event.shiftKey ? last : first)?.focus();
+        }
+    });
     document.addEventListener('DOMContentLoaded', () => {
         refresh();
         const schedule = () => {

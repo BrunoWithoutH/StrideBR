@@ -843,7 +843,7 @@
 
 .goal-card header div > span,
 .goal-status > span {
-    color: #78818c;
+    color: var(--ui-muted);
     font-size: .67rem;
 }
 
@@ -892,7 +892,7 @@
 
 .goal-numbers strong small,
 .goal-numbers > span {
-    color: #6f7883;
+    color: var(--ui-muted);
     font-size: .72rem;
     font-weight: 500;
 }
@@ -926,7 +926,7 @@
 .goal-card footer button {
     border: 0;
     background: transparent;
-    color: var(--ui-accent);
+    color: var(--ui-link);
     padding: 0;
     font: inherit;
     font-size: .72rem;
@@ -936,7 +936,7 @@
 }
 
 .goal-card footer button {
-    color: #7a5350;
+    color: var(--ui-danger-text);
 }
 
 .goals-empty {
@@ -1335,7 +1335,7 @@ body:has(.goals-editor-modal) {
     display: inline-flex;
     align-items: center;
     gap: 6px;
-    color: #5d6876;
+    color: var(--ui-muted);
     font-size: .68rem;
     font-weight: 800;
     letter-spacing: .06em;
@@ -1400,7 +1400,7 @@ body:has(.goals-editor-modal) {
 }
 
 .dashboard-today-chip small {
-    color: #838b95;
+    color: var(--ui-muted);
     font-size: .64rem;
 }
 
@@ -1771,6 +1771,7 @@ body:has(.goals-editor-modal) {
 .dashboard-week-nav a { display:inline-flex;align-items:center;justify-content:center;min-width:36px;min-height:40px;padding:4px; }
 @media(max-width:600px) { .dashboard-week-panel .dashboard-panel-heading { flex-wrap:wrap;gap:8px; } .dashboard-week-panel .dashboard-week-summary { padding:12px 14px; } }
 .dashboard-week-panel .dashboard-week-summary a,.dashboard-week-panel .dashboard-week-nav a { color:var(--ui-accent);text-decoration:none; }
+.dashboard-week-panel .dashboard-week-summary a { color:var(--ui-link);text-decoration:underline;text-underline-offset:.15em; }
 .dashboard-week-panel .dashboard-week-summary a:hover,.dashboard-week-panel .dashboard-week-nav a:hover { text-decoration:underline; }
 .dashboard-week-panel .dashboard-week-day.is-today .dashboard-week-date { color:var(--ui-text-strong); }
 .dashboard-week-panel a:focus-visible { outline:2px solid var(--ui-accent);outline-offset:2px; }

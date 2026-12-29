@@ -1090,6 +1090,7 @@ function sportHubCardioDashboard(array $activities, ?array $periodWindow = null)
         $base = [
             'activities' => 0, 'active_days' => 0, 'duration_s' => 0.0, 'distance_m' => 0.0, 'elevation_m' => 0.0, 'calories_kcal' => 0.0,
             'pace_duration_s' => 0.0, 'pace_distance_m' => 0.0,
+            'distance_activities' => 0, 'duration_activities' => 0, 'pace_activities' => 0,
             'best_pace_s' => null, 'best_speed_kmh' => null, 'longest_distance_m' => 0.0,
             'hr_weighted' => 0.0, 'hr_weight_s' => 0.0, 'max_hr_bpm' => null,
             'cadence_weighted' => 0.0, 'cadence_weight_s' => 0.0, 'power_weighted' => 0.0, 'power_weight_s' => 0.0, 'days' => [],
@@ -1120,7 +1121,10 @@ function sportHubCardioDashboard(array $activities, ?array $periodWindow = null)
             $data['activities']++;
             $data['duration_s'] += $duration;
             $data['distance_m'] += $distance;
+            if ($duration > 0) $data['duration_activities']++;
+            if ($distance > 0) $data['distance_activities']++;
             if ($pace !== null) {
+                $data['pace_activities']++;
                 $data['pace_duration_s'] += $duration;
                 $data['pace_distance_m'] += $distance;
             }

@@ -34,6 +34,16 @@ $assert(abs($summary['duration_s'] - 5400) < .01, 'tempo soma apenas duração c
 
 $start = new DateTimeImmutable('2026-08-03 00:00:00-03');
 $end = new DateTimeImmutable('2026-08-24 00:00:00-03');
+$coverageRows = [
+    ['data_inicio' => '2026-08-03 07:00:00-03', 'modalidade_slug' => 'corrida', 'hub_bucket' => 'cardio', 'duration_s' => 3240, 'distancia_metros' => 10000],
+    ['data_inicio' => '2026-08-04 07:00:00-03', 'modalidade_slug' => 'corrida', 'hub_bucket' => 'cardio', 'duration_s' => 1200, 'distancia_metros' => null],
+    ['data_inicio' => '2026-08-05 07:00:00-03', 'modalidade_slug' => 'corrida', 'hub_bucket' => 'cardio', 'duration_s' => null, 'distancia_metros' => 2000],
+    ['data_inicio' => '2026-08-24 00:00:00-03', 'modalidade_slug' => 'corrida', 'hub_bucket' => 'cardio', 'duration_s' => 900, 'distancia_metros' => 5000],
+];
+$cardio = sportHubCardioDashboard($coverageRows, ['current_start' => $start, 'current_end' => $end, 'has_previous' => false])['summary']['run']['current'];
+$assert($cardio['activities'] === 3 && $cardio['distance_activities'] === 2 && $cardio['duration_activities'] === 2, 'cada total usa apenas atividades do período com aquela medida');
+$assert($cardio['pace_activities'] === 1 && $cardio['avg_pace_km_s'] === 324.0, 'ritmo médio e cobertura usam somente registros com distância e duração');
+$assert($cardio['duration_s'] === 4440.0 && $cardio['distance_m'] === 12000.0, 'mostrar cobertura não altera distância, duração ou limites do período');
 $series = sportHubWeeklySeries($activities, $start, $end);
 $assert(count($series) === 3, 'período de três semanas produz três buckets semanais');
 $assert($series[0]['activities'] === 3, 'primeira semana agrega eventos discretos');

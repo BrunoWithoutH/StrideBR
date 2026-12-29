@@ -8351,6 +8351,12 @@ document.addEventListener('DOMContentLoaded', () => {
         if (activityDetailView) activityDetailView.hidden = !detailExpanded
         document.documentElement.classList.remove('activity-detail-open','activity-detail-expanded')
         if (detailBackButton) detailBackButton.hidden = !detailExpanded
+        if (detailPanel) {
+            const modal = !detailExpanded && !detailDrawer.hidden && !usesDesktopActivityPanel()
+            detailPanel.setAttribute('role', modal ? 'dialog' : 'region')
+            if (modal) detailPanel.setAttribute('aria-modal', 'true')
+            else detailPanel.removeAttribute('aria-modal')
+        }
     }
     window.addEventListener('resize', syncDetailScrollOwnership)
     const updateHistorySummary = (summary) => {
@@ -8550,12 +8556,18 @@ document.addEventListener('DOMContentLoaded', () => {
         if (bulkDelete) bulkDelete.disabled = bulkSelected.size === 0
     }
     const closeBulkDialog = () => { if (bulkDialog?.open) bulkDialog.close() }
-    const leaveBulkMode = () => { closeBulkDialog(); bulkMode = false; bulkSelected.clear(); updateBulkUi() }
+    const leaveBulkMode = () => {
+        closeBulkDialog()
+        bulkMode = false
+        bulkSelected.clear()
+        updateBulkUi()
+        bulkToggle?.focus({preventScroll: true})
+    }
     const openBulkDialog = () => {
         if (!bulkDialog || bulkSelected.size === 0) return
         if (typeof bulkDialog.showModal === 'function') bulkDialog.showModal()
         else bulkDialog.setAttribute('open', 'open')
-        requestAnimationFrame(() => bulkDialog.querySelector('select, input, button')?.focus({preventScroll: true}))
+        bulkDialog.querySelector('[data-bulk-dialog-close]')?.focus({preventScroll: true})
     }
     const setRowSelected = (row, selected) => {
         const id = String(row?.dataset.activityId || '')
@@ -9336,7 +9348,8 @@ document.addEventListener('DOMContentLoaded', () => {
         detailSkeletonTimer = 0
         detailRequest?.abort()
         detailRequest = new AbortController()
-        if (!usesDesktopActivityPanel() && detailDrawer.hidden) historyReturnScrollY = window.scrollY
+        const enteringMobilePreview = !usesDesktopActivityPanel() && !detailExpanded && detailDrawer.hidden
+        if (enteringMobilePreview) historyReturnScrollY = window.scrollY
         activeDetailId = key
         activeDetailActivity = null
         if (!detailExpanded) setDetailExpanded(false, false)
@@ -9344,6 +9357,7 @@ document.addEventListener('DOMContentLoaded', () => {
         detailDrawer.hidden = false
         if (detailPlaceholder) detailPlaceholder.hidden = true
         syncDetailScrollOwnership()
+        if (enteringMobilePreview) detailDrawer.querySelector('[data-close-activity-detail]:not(.activity-detail-backdrop)')?.focus({preventScroll: true})
 
         const cached = detailCache.get(key) || null
         if (cached) {
@@ -9442,11 +9456,22 @@ document.addEventListener('DOMContentLoaded', () => {
         if (event.target.closest('[data-close-activity-detail]')) closeActivityDetails()
         if (activityContextMenu && !event.target.closest('[data-activity-context-menu]')) closeActivityContextMenu()
     })
-    bulkToggle?.addEventListener('click', () => { bulkMode = !bulkMode; if (!bulkMode) bulkSelected.clear(); updateBulkUi() })
+    bulkToggle?.addEventListener('click', () => {
+        bulkMode = true
+        updateBulkUi()
+        bulkSelectVisible?.focus({preventScroll: true})
+    })
     bulkCancel?.addEventListener('click', leaveBulkMode)
     bulkEdit?.addEventListener('click', openBulkDialog)
     historyRoot?.querySelectorAll('[data-bulk-dialog-close]').forEach(button => button.addEventListener('click', closeBulkDialog))
     bulkDialog?.addEventListener('click', event => { if (event.target === bulkDialog) closeBulkDialog() })
+    bulkDialog?.addEventListener('close', () => {
+        bulkBar?.reset()
+        bulkBar?.elements.idmodalidade?.dispatchEvent(new Event('change', {bubbles: true}))
+        syncBulkDuration()
+        updateBulkUi()
+        if (bulkMode) bulkEdit?.focus({preventScroll: true})
+    })
     bulkSelectVisible?.addEventListener('click', () => {
         const rows = Array.from(historyList?.querySelectorAll('[data-history-row]') || [])
         const allSelected = rows.length > 0 && rows.every(row => bulkSelected.has(String(row.dataset.activityId || '')))
@@ -9507,10 +9532,14 @@ document.addEventListener('DOMContentLoaded', () => {
     window.addEventListener('resize', closeActivityContextMenu)
     window.addEventListener('scroll', closeActivityContextMenu, true)
     document.addEventListener('keydown', (event) => {
-        if (event.key === 'Escape') {
+        if (event.key === 'Escape' && !event.defaultPrevented && !document.querySelector('dialog:modal')) {
+            if (bulkMode && historyRoot?.contains(document.activeElement)) {
+                leaveBulkMode()
+                return
+            }
             document.querySelectorAll('[data-detail-actions-menu][open]').forEach(menu => menu.removeAttribute('open'))
             closeShareModal()
-            if (!detailExpanded) closeActivityDetails()
+            if (!detailExpanded && detailDrawer && !detailDrawer.hidden) closeActivityDetails()
             closeActivityContextMenu()
             closeSportPopover()
         }

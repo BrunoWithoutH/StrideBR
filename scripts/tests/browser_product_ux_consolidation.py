@@ -29,8 +29,15 @@ HTML = """
 <nav class='ux-context-nav'><a class='is-active'>Como atleta</a><a>Como treinador</a></nav>
 <section class='trainer-permission-summary'><span>Pode prescrever</span><span>Ver atividades</span></section>
 <section class='people-grid'><article class='person-card'><a class='person-identity-link'><span><strong>João da Silva</strong><small>@joao</small></span></a><details class='person-action-menu'><summary aria-label='Ações'><svg class='ui-icon' viewBox='0 0 24 24'><circle cx='5' cy='12' r='1'/><circle cx='12' cy='12' r='1'/><circle cx='19' cy='12' r='1'/></svg></summary><div><a>Perfil</a></div></details></article></section>
+<details data-test-disclosure><summary>Ações do cronograma</summary><section role='dialog' aria-modal='true' aria-label='Ações do cronograma'>Ações</section></details>
 <div style='height:1100px'></div>
-<div class='activity-detail-drawer' data-activity-detail-drawer><button class='activity-detail-backdrop'></button><aside class='activity-detail-panel' data-activity-detail-panel><header><h2>Atividade</h2></header><div style='height:1400px;padding:16px'>Conteúdo longo da atividade</div></aside></div>
+<div class='activity-detail-preview-host' data-activity-detail-preview-host>
+<div class='activity-detail-drawer' data-activity-detail-drawer>
+<section class='activity-detail-panel' role='region' aria-labelledby='test-detail-heading' data-activity-detail-panel data-ui-trap-focus>
+<header><h2 id='test-detail-heading'>Atividade</h2></header>
+<div data-detail-content><div style='height:1400px;padding:16px'>Conteúdo longo da atividade</div></div>
+</section></div></div>
+<div class='activity-detail-page' data-activity-detail-view hidden></div>
 </main></body></html>
 """.replace("__CSS__", CSS)
 
@@ -43,6 +50,8 @@ with sync_playwright() as p:
     browser = p.chromium.launch(**launch)
     page = browser.new_page(viewport={"width": 1440, "height": 900})
     page.set_content(HTML, wait_until="domcontentloaded")
+    page.add_script_tag(path=str(ROOT / 'public/assets/js/scripts.js'))
+    page.evaluate("document.dispatchEvent(new Event('DOMContentLoaded'))")
 
     marks = page.locator(".integration-provider-mark")
     for i in range(marks.count()):
@@ -69,12 +78,37 @@ with sync_playwright() as p:
     assert page.evaluate("scrollY") > before; checks += 1
 
     page.set_viewport_size({"width": 390, "height": 844})
-    page.evaluate("document.documentElement.dataset.theme='dark'; document.documentElement.classList.add('activity-detail-open')")
-    assert page.evaluate("getComputedStyle(document.documentElement).overflowY") == "hidden"; checks += 1
+    page.evaluate("""() => {
+        document.documentElement.dataset.theme = 'dark';
+        const panel = document.querySelector('[data-activity-detail-panel]');
+        panel.setAttribute('role', 'dialog');
+        panel.setAttribute('aria-modal', 'true');
+    }""")
+    page.wait_for_function("getComputedStyle(document.documentElement).overflowY === 'hidden'"); checks += 1
     drawer = page.locator(".activity-detail-drawer").bounding_box()
     assert drawer and drawer["width"] <= 390 and drawer["height"] <= 844; checks += 1
-    assert page.locator(".activity-detail-panel").evaluate("e => getComputedStyle(e).position") == "absolute"; checks += 1
-    page.evaluate("document.documentElement.classList.remove('activity-detail-open'); document.querySelector('.activity-detail-drawer').hidden=true")
+    content = panel.locator('[data-detail-content]')
+    assert content.evaluate("e => e.scrollHeight > e.clientHeight && getComputedStyle(e).overflowY === 'auto'"); checks += 1
+    content.evaluate('e => { e.scrollTop = 200; }')
+    assert content.evaluate('e => e.scrollTop') > 0; checks += 1
+    page.evaluate("""() => {
+        const host = document.querySelector('[data-activity-detail-view]');
+        const drawer = document.querySelector('[data-activity-detail-drawer]');
+        const panel = drawer.querySelector('[data-activity-detail-panel]');
+        host.appendChild(drawer);
+        host.hidden = false;
+        drawer.classList.add('is-expanded-detail');
+        panel.setAttribute('role', 'region');
+        panel.removeAttribute('aria-modal');
+    }""")
+    page.wait_for_function("getComputedStyle(document.documentElement).overflowY !== 'hidden'"); checks += 1
+    assert content.evaluate("e => getComputedStyle(e).overflowY") == 'visible'; checks += 1
+    page.locator('[data-activity-detail-view]').evaluate('e => { e.hidden = true; }')
+    disclosure = page.locator('[data-test-disclosure]')
+    disclosure.evaluate('e => { e.open = true; }')
+    page.wait_for_function("getComputedStyle(document.documentElement).overflowY === 'hidden'"); checks += 1
+    disclosure.evaluate('e => { e.open = false; }')
+    page.wait_for_function("getComputedStyle(document.documentElement).overflowY !== 'hidden'"); checks += 1
     nav = page.locator(".ux-context-nav").bounding_box()
     person = page.locator(".person-card").bounding_box()
     assert nav and nav["width"] <= 390; checks += 1

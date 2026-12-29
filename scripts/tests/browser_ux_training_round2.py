@@ -122,7 +122,9 @@ def verify_schedule_selection(page, fixture, tomorrow):
     expect(month_workout(page, saved, tomorrow)).to_be_visible()
 
     page.goto(page_path(LIBRARY, tab='treinos'))
-    page.locator(f'[data-schedule-library-model][href$="model={fixture["enduranceModel"]}"]').click()
+    schedule_link = page.get_by_role('link', name='Agendar Intervalos QA', exact=True)
+    assert parse_qs(urlsplit(schedule_link.get_attribute('href')).query)['model'] == [fixture['enduranceModel']]
+    schedule_link.click()
     expect(modal.locator('[data-quick-source]')).to_have_value(fixture['enduranceModel'])
     expect(modal.locator('[data-quick-source-row]')).to_be_hidden()
     expect(modal.locator('[data-quick-selected-workout]')).to_have_text('Intervalos QA')

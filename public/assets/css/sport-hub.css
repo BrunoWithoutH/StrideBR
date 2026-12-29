@@ -41,6 +41,7 @@ html[data-theme="dark"] .sport-session-row{background:var(--ui-panel);border-col
 .progress-kpi-strip>div:not(:last-child):after{content:"";position:absolute;right:0;top:14px;bottom:14px;width:1px;background:var(--ui-border,var(--border,#c9ced4))}
 .progress-kpi-strip span{color:var(--ui-muted,var(--muted,#667085));font-size:.68rem;font-weight:750;text-transform:uppercase;letter-spacing:.045em}
 .progress-kpi-strip strong{font:800 1.55rem/1.1 var(--font-display,"Inter Display",Inter,sans-serif);font-variant-numeric:tabular-nums;letter-spacing:-.025em;color:var(--ui-text-strong,var(--text,#20252b));white-space:nowrap}
+.progress-kpi-coverage{display:block;color:var(--ui-text-secondary);font-size:.74rem;line-height:1.35;align-self:start}
 .progress-section{display:grid;gap:10px;padding:14px 0 17px;border-bottom:1px solid var(--ui-border,var(--border,#c9ced4))}
 .progress-section>header{display:flex;justify-content:space-between;align-items:end;gap:20px}
 .progress-section>header>div{display:grid;gap:3px}.progress-section h2{margin:0;font:700 1.08rem/1.25 var(--font-display,"Inter Display",Inter,sans-serif)}

@@ -107,7 +107,7 @@
             button.className = 'pinned-tool-chip';
             button.dataset.openPinnedTool = tool;
             button.innerHTML = `<span>${icons[tool]}</span><strong>${labels[tool]}</strong>`;
-            button.addEventListener('click', () => open(tool));
+            button.addEventListener('click', () => open(tool, button));
             pinnedContainer.appendChild(button);
         });
     };
@@ -144,7 +144,11 @@
 
     const activate = tool => {
         activeTool = ['timer', 'stopwatch', 'sets'].includes(tool) ? tool : 'timer';
-        tabs.forEach(tab => tab.classList.toggle('is-active', tab.dataset.quickToolTab === activeTool));
+        tabs.forEach(tab => {
+            const selected = tab.dataset.quickToolTab === activeTool;
+            tab.classList.toggle('is-active', selected);
+            tab.setAttribute('aria-pressed', String(selected));
+        });
         views.forEach(view => {
             const active = view.dataset.quickToolView === activeTool;
             view.hidden = !active;
@@ -153,29 +157,39 @@
     };
 
     let opener = null;
-    const open = (tool = activeTool) => {
+    const open = (tool = activeTool, trigger = document.activeElement) => {
         if (standalone) {
             activeTool = ['timer', 'stopwatch', 'sets'].includes(tool) ? tool : 'timer';
             const view = views.find(item => item.dataset.quickToolView === activeTool);
-            view?.scrollIntoView({block: 'center', behavior: 'smooth'});
-            window.setTimeout(() => view?.querySelector('input, button:not([disabled])')?.focus(), 180);
+            const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+            view?.scrollIntoView({block: 'center', behavior: reduced ? 'instant' : 'smooth'});
+            window.setTimeout(() => view?.querySelector('input, button:not([disabled])')?.focus(), reduced ? 0 : 180);
             return;
         }
-        opener = document.activeElement;
+        opener = trigger;
         activate(tool);
         if (modal) modal.hidden = false;
         document.documentElement.classList.add('quick-tools-open');
         modal?.querySelector('.quick-tools-close')?.focus();
     };
     const close = () => {
+        const trigger = opener;
         if (modal) modal.hidden = true;
         document.documentElement.classList.remove('quick-tools-open');
-        opener?.focus({preventScroll: true});
         opener = null;
+        if (!(trigger instanceof HTMLElement)) return;
+        const target = trigger.isConnected ? trigger : dock?.querySelector('.quick-tools-launcher');
+        target?.focus({preventScroll: true});
+        if (document.activeElement === target) return;
+        window.requestAnimationFrame(() => window.requestAnimationFrame(() => {
+            if (modal?.hidden && (document.activeElement === document.body || modal.contains(document.activeElement))) {
+                target?.focus({preventScroll: true});
+            }
+        }));
     };
 
     document.querySelectorAll('[data-quick-tools-open]').forEach(button => {
-        button.addEventListener('click', () => open(button.dataset.quickTool || activeTool));
+        button.addEventListener('click', () => open(button.dataset.quickTool || activeTool, button));
     });
     root.querySelectorAll('[data-quick-tools-close]').forEach(button => button.addEventListener('click', close));
     tabs.forEach(tab => tab.addEventListener('click', () => activate(tab.dataset.quickToolTab)));
