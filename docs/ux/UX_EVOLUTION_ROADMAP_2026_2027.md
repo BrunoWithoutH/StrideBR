@@ -54,6 +54,10 @@ O gate estático e a cobertura i18n passaram. As suítes de navegador das três 
 
 As cinco rodadas chegaram a **IMPLEMENTADO** e encerram a fase de implementação. A validação do programa permanece aberta para dispositivos físicos, leitores de tela, participantes e cenários dependentes do Docker. O [protocolo permanente](UX_GLOBAL_VALIDATION_PROTOCOL.md) reúne as tarefas e os critérios de aceite.
 
+## Fechamento técnico · V1
+
+**Implementação encerrada.** O Pacer Web localiza a validação e preserva campos, segmentos e opções após rejeições. O [relatório de fechamento](UX_EVOLUTION_FINAL_CLOSURE_REPORT.md) registra as regressões executadas, o resultado nativo e a limitação do Compose. As cinco rodadas continuam **IMPLEMENTADO**, com homologação humana, física e assistiva pendente. O [Padrão Global de Interface V1](GLOBAL_INTERFACE_STANDARD_V1.md) e o [Layout Standard V1](LAYOUT_STANDARD_V1.md) continuam como requisitos de entregas futuras.
+
 ## Decisões e alternativas descartadas
 
 | Decisão | Justificativa |

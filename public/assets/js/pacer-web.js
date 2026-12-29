@@ -79,6 +79,7 @@
     const custom=form.querySelector('[data-custom-segments]')
     const rows=form.querySelector('[data-pacer-segments]')
     const preview=form.querySelector('[data-pacer-preview]')
+    const saveError = form.querySelector('[data-pacer-save-error]')
     const helpDialog=root.querySelector('[data-pacer-help-dialog]')
     const helpClose=helpDialog?.querySelector('[data-pacer-help-close]')
     let helpReturnFocus=null
@@ -89,10 +90,12 @@
     const i18n = window.StrideBRI18n
     const tr = (key, values = {}) => i18n?.t(key, values) ?? key
     const km = (meters, decimals = 2) => i18n.number(Number(meters) / 1000, decimals, true)
+    const sessionFailure = response => response.status === 401 || response.status === 403 || response.redirected
     const seconds=value=>{
         const raw=String(value??'').trim()
         if(!raw)return null
         if(/^\d+(?:\.\d+)?$/.test(raw))return Number(raw)
+        if (!/^\d{1,3}:\d{1,2}(?::\d{1,2})?$/.test(raw)) return null
         const parts=raw.split(':').map(Number)
         if(parts.some(value=>!Number.isFinite(value)||value<0))return null
         if(parts.length===2&&parts[1]<60)return parts[0]*60+parts[1]
@@ -295,25 +298,105 @@
         if(!Number.isFinite(data.target_distance_m)||!Number.isFinite(data.target_time_s)||data.target_distance_m<=0||data.target_time_s<=0){previewStatus('empty', 'pacer.web.preview', tr('pacer.web.fill_preview'));return}
         const body=new URLSearchParams({csrf_token:root.dataset.csrf||'',payload:JSON.stringify(data)})
         try{
-            const response=await fetch('/api/pacer-preview.php',{method:'POST',headers:{'Content-Type':'application/x-www-form-urlencoded;charset=UTF-8','Accept':'application/json'},credentials:'same-origin',body})
+            const response=await fetch('/api/pacer-preview.php',{method:'POST',headers:{'Content-Type':'application/x-www-form-urlencoded;charset=UTF-8','Accept':'application/json'},credentials:'same-origin',body,signal:AbortSignal.timeout(12000)})
             const result=await response.json().catch(()=>null)
             if(current!==request)return
             if (!response.ok || !result?.ok) {
-                const message = i18n.locale === 'pt-BR' && result?.error ? result.error : tr('pacer.web.preview_error')
+                const message = sessionFailure(response) ? tr('pacer.web.session_error') : result?.error || tr('pacer.web.preview_error')
                 previewStatus('error', 'pacer.web.revise', message)
                 return
             }
             renderPreview(result.data)
         } catch (_) {
-            if (current === request) previewStatus('error', 'pacer.web.revise', tr('pacer.web.preview_error'))
+            if (current === request) previewStatus('error', 'pacer.web.revise', tr(navigator.onLine ? 'pacer.web.preview_error' : 'common.offline_retry'))
         }
     }
     const schedule=()=>{request++;clearTimeout(timer);timer=setTimeout(updatePreview,220)}
-    form.addEventListener('invalid', event => {
-        const advanced = event.target.closest('.pacer-advanced')
-        if (advanced) advanced.open = true
-    }, true)
+    const clearError = () => {
+        form.querySelectorAll('[aria-describedby="pacer-save-error"]').forEach(field => {
+            field.removeAttribute('aria-invalid')
+            field.removeAttribute('aria-describedby')
+        })
+        saveError.hidden = true
+    }
+    const showError = (message, name) => {
+        clearError()
+        let field = form.elements.namedItem(name || '')
+        if (name === 'segments') field = form.querySelector('[data-add-pacer-segment]')
+        if (name === 'segments_end') field = rows?.lastElementChild?.querySelector('input[name$="[end_km]"]')
+        const target = field instanceof RadioNodeList ? [...field].find(input => input.checked) : field
+        if (target instanceof HTMLElement && !target.disabled && !target.closest('[hidden]')) {
+            if (target.matches('input, select')) target.setAttribute('aria-invalid', 'true')
+            target.setAttribute('aria-describedby', 'pacer-save-error')
+            const advanced = target.closest('.pacer-advanced')
+            if (advanced) advanced.open = true
+        }
+        saveError.textContent = message
+        saveError.hidden = false
+        saveError.focus()
+    }
+    if (saveError) {
+        let firstInvalid = null
+        form.addEventListener('invalid', event => {
+            event.preventDefault()
+            if (firstInvalid) return
+            firstInvalid = event.target
+            window.setTimeout(() => {
+                const field = firstInvalid
+                firstInvalid = null
+                const message = field.validity.customError ? field.validationMessage : tr(field.validity.valueMissing ? 'pacer.web.field_required' : 'pacer.web.field_invalid')
+                showError(message, field.name)
+            }, 0)
+        }, true)
+
+        const submit = form.querySelector('button[type="submit"]')
+        let sessionNeedsRefresh = false
+        form.addEventListener('submit', async event => {
+            event.preventDefault()
+            if (submit.disabled) return
+            clearError()
+            if (!navigator.onLine) {
+                showError(tr('common.offline_retry'))
+                return
+            }
+            const body = new URLSearchParams(new FormData(form))
+            submit.disabled = true
+            form.setAttribute('aria-busy', 'true')
+            let problem = null
+            try {
+                if (sessionNeedsRefresh) {
+                    const response = await window.StrideBRNet.fetch('/api/web-session.php', {headers: {Accept: 'application/json'}})
+                    const session = await response.json().catch(() => null)
+                    if (!response.ok || session?.user_id !== root.dataset.pacerUser || !session.csrf_token) {
+                        problem = {error: tr('pacer.web.session_error')}
+                        return
+                    }
+                    form.elements.csrf_token.value = root.dataset.csrf = session.csrf_token
+                    body.set('csrf_token', session.csrf_token)
+                    sessionNeedsRefresh = false
+                }
+                const response = await window.StrideBRNet.fetch(window.location.href, {method: 'POST', headers: {Accept: 'application/json'}, body})
+                const result = await response.json().catch(() => null)
+                if (response.ok && result?.ok && result.redirect) {
+                    window.location.assign(result.redirect)
+                    return
+                }
+                if (result?.idempotency_key) form.elements._idempotency_key.value = result.idempotency_key
+                sessionNeedsRefresh = sessionFailure(response)
+                if (sessionNeedsRefresh) problem = {error: tr('pacer.web.session_error')}
+                else if (response.status === 409) problem = {error: tr('pacer.web.duplicate_error')}
+                else problem = {error: result?.error || tr('pacer.web.save_unconfirmed'), field: result?.field}
+            } catch (_) {
+                problem = {error: tr(sessionNeedsRefresh ? 'pacer.web.session_error' : 'pacer.web.save_unconfirmed')}
+            } finally {
+                submit.disabled = false
+                form.removeAttribute('aria-busy')
+                if (problem) showError(problem.error, problem.field)
+            }
+        })
+    }
     form.addEventListener('input',event=>{
+        if (event.target.matches('[aria-describedby="pacer-save-error"]')) clearError()
         validateInputs()
         if(event.target.matches('[name="progression_percent"],[name="segment_distance_m"],[name="heart_rate_floor_bpm"],[name="heart_rate_ceiling_bpm"]')){form.dataset.generatedOptionsChanged='1';const marker=form.querySelector('[data-generated-options-changed]');if(marker)marker.value='1'}
         schedule()
@@ -324,5 +407,6 @@
     rows?.addEventListener('click',event=>{const button=event.target.closest('[data-remove-pacer-segment]');if(!button)return;button.closest('[data-pacer-segment]')?.remove();reindex();schedule()})
     syncMode()
     validateInputs()
+    if (saveError && !saveError.hidden) showError(saveError.textContent, saveError.dataset.errorField)
     updatePreview()
 })()

@@ -15,6 +15,7 @@ Recrute cerca de cinco pessoas que ainda não conheçam o StrideBR. Distribua de
 | Ache sua última corrida, edite uma informação complementar e compartilhe uma prévia. | Preservou medições, identificou detalhes e escolheu o conteúdo da prévia. |
 | Descubra o melhor 5 km, compare duas corridas e explique o resumo de distância, tempo e ritmo. | Interpretou período, cobertura de 2/3 e base do ritmo sem inferir melhora de condicionamento. |
 | Navegue até o Pacer, explique a curva usando teclado ou toque e volte ao treino. | Explorou um ponto, leu a faixa e voltou ao contexto. |
+| Corrija uma estratégia do Pacer com uma lacuna entre segmentos e salve. | Identificou o erro, corrigiu o segmento indicado e confirmou a gravação com os demais campos mantidos. |
 | Encontre Rotas, Zonas, Preferências e o vínculo de treinador. | Identificou os destinos e distinguiu as responsabilidades e papéis. |
 
 Para cada tarefa registre pessoa, ambiente, primeiro clique, caminho, tempo até concluir, conclusão sem ajuda, ajuda oferecida, desvios, rótulos que exigiram explicação e interpretação das métricas. Pergunte em quais telas os mesmos controles parecem ter significados diferentes. Pare a tarefa com cinco minutos ou após pedido explícito de ajuda e anote o motivo. Consolide sucessos por tarefa e problemas recorrentes. Registre observações em vez de generalizar para toda a base.

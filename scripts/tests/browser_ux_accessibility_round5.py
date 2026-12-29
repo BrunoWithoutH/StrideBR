@@ -183,7 +183,7 @@ def journeys(browser, fixture, output, engine, profile):
             page.keyboard.press('Shift+Tab')
             assert panel.evaluate('e => e.contains(document.activeElement)')
         else:
-            assert page.evaluate("!document.documentElement.classList.contains('ui-modal-scroll-locked')")
+            page.wait_for_function("() => !document.documentElement.classList.contains('ui-modal-scroll-locked')")
         panel.locator('[data-open-full-activity-details]').press('Enter')
         expect(panel).to_have_attribute('role', 'region')
         page.wait_for_function("() => !document.documentElement.classList.contains('ui-modal-scroll-locked')")

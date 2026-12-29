@@ -39,10 +39,26 @@ $assert(str_contains($js, '/api/pacer-preview.php') && str_contains($previewApi,
 $assert(str_contains($js, 'pacer-preview-row') && str_contains($js, 'target_average_pace_s_per_km') && str_contains($js, 'calculated_target_time_s') === false, 'preview deve apresentar segmentos, pace médio e alvo sem algoritmo alternativo.');
 $assert(str_contains($js, 'data-progressive-option') && str_contains($js, 'negative_split') && str_contains($js, 'positive_split'), 'progressão deve aparecer apenas em estratégias progressivas.');
 $assert(str_contains($js, 'data-pacer-segment') && str_contains($js, 'data-add-pacer-segment') && str_contains($js, 'data-remove-pacer-segment'), 'Custom precisa ter editor por segmentos reutilizável.');
-$assert(str_contains($previewApi, 'stridebr_verify_csrf()') && str_contains($previewApi, 'stridebr_require_login()') && str_contains($previewApi, 'Cache-Control: private, no-store'), 'preview deve ser privado, session-auth e protegido por CSRF.');
+$httpResponse = $read('src/includes/http_response.php');
+$assert(str_contains($previewApi, 'stridebr_verify_csrf()') && str_contains($previewApi, 'stridebr_require_login()') && str_contains($previewApi, 'stridebr_json_response(') && str_contains($httpResponse, 'Cache-Control: private, no-store'), 'preview deve ser privado, session-auth e protegido por CSRF.');
 $assert(str_contains($service, "['even','negative_split','positive_split','custom']") && str_contains($service, 'pacerValidateSegments(') && str_contains($service, 'Segmentos precisam cobrir a distância sem gaps ou sobreposição.'), 'validação de estratégia e segmentos deve permanecer no service.');
 $assert(str_contains($service, "activityStreamEncodeJsonObject(\$segment['instruction_metadata'])"), 'Pacer precisa serializar instruction_metadata vazio como objeto JSON compatível com o constraint.');
-$assert(str_contains($page, 'catch (InvalidArgumentException $e)') && !str_contains($page, 'catch (Throwable $e)'), 'Pacer Web não pode mascarar falhas inesperadas de persistência como erro inline.');
+$assert(str_contains($page, 'catch (InvalidArgumentException $e)') && str_contains($page, 'stridebr_json_response(422,') && str_contains($page, 'stridebr_json_response(500,') && str_contains($page, '$pdo->rollBack()') && str_contains($page, 'error_log('), 'O Pacer precisa distinguir rejeição de validação e falhas de persistência, fazer rollback e registrar falhas internas.');
+
+require_once $root . '/src/includes/i18n.php';
+require_once $root . '/src/includes/pacer_web.php';
+$assert(is_subclass_of(PacerValidationException::class, InvalidArgumentException::class), 'Validação tipada precisa manter o tipo de exceção aceito pela API.');
+try {
+    pacerValidateTarget(10000, 50);
+    $assert(false, 'Ritmo inválido precisa ser rejeitado pelo domínio.');
+} catch (PacerValidationException $e) {
+    $assert($e->reason === 'average_pace' && $e->getMessage() === 'O pace alvo é estruturalmente inválido para o Pacer v1.', 'Validação precisa manter diagnóstico canônico e código estável.');
+    $assert(stridebr_pacer_web_validation($e, 'even')['field'] === 'target_time', 'O erro de ritmo precisa apontar ao campo acionável.');
+}
+foreach (['editor_error', 'session_error', 'save_error', 'save_unconfirmed', 'duplicate_error', 'validation.segment_continuity'] as $key) {
+    $key = 'pacer.web.' . $key;
+    $assert(isset($pt[$key], $en[$key]) && $pt[$key] !== $en[$key], 'Erro Web precisa ter tradução nos dois catálogos.');
+}
 $assert(str_contains($service, "'persistence_s' => 15") && str_contains($service, "'hysteresis_s_per_km' => 3.0") && str_contains($service, "'cooldown_s' => 20"), 'regras offline de guidance precisam permanecer versionadas no Core.');
 $assert(str_contains($cronograma, 'pacerPlanValidateForWorkout(') && str_contains($cronograma, 'idpacerplan = :pacer') && str_contains($cronograma, 'idpacerplan, idrota_salva, descricao'), 'cronograma Web precisa persistir vínculo Pacer validado pelo Core.');
 $assert(str_contains($cronograma, 'não pode ser alterada isoladamente') && str_contains($cronograma, "\$payload['pacer_plan_id'] = \$requestedPacerPlanId"), 'edição recorrente precisa preservar a semântica this/future do vínculo Pacer.');

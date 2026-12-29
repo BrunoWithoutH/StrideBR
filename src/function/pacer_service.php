@@ -6,6 +6,17 @@ require_once __DIR__ . '/activity_stream_service.php';
 
 const PACER_PLAN_RULES_VERSION = 2;
 
+final class PacerValidationException extends InvalidArgumentException
+{
+    public function __construct(
+        string $message,
+        public readonly string $reason,
+        public readonly ?int $segmentIndex = null,
+    ) {
+        parent::__construct($message);
+    }
+}
+
 function pacerDefaultRules(): array
 {
     return [
@@ -38,10 +49,10 @@ function pacerNormalizeRules(array $input): array
     if ($hysteresis === null || $hysteresis < 0 || $hysteresis > 120) throw new InvalidArgumentException('hysteresis_s_per_km está fora do intervalo aceito.');
     $rules['hysteresis_s_per_km'] = $hysteresis;
     $goalMode = strtolower(trim((string) ($rules['goal_mode'] ?? 'target_time')));
-    if (!in_array($goalMode, ['target_time', 'best_effort'], true)) throw new InvalidArgumentException('goal_mode é inválido.');
+    if (!in_array($goalMode, ['target_time', 'best_effort'], true)) throw new PacerValidationException('goal_mode é inválido.', 'goal');
     $rules['goal_mode'] = $goalMode;
     $clockMode = strtolower(trim((string) ($rules['clock_mode'] ?? 'auto')));
-    if (!in_array($clockMode, ['auto', 'elapsed', 'moving'], true)) throw new InvalidArgumentException('clock_mode é inválido.');
+    if (!in_array($clockMode, ['auto', 'elapsed', 'moving'], true)) throw new PacerValidationException('clock_mode é inválido.', 'clock');
     $rules['clock_mode'] = $clockMode;
     $finalPhase = is_array($rules['final_phase'] ?? null) ? $rules['final_phase'] : [];
     foreach (['percent' => [1,30], 'min_distance_m' => [50,5000], 'max_distance_m' => [100,10000], 'kick_distance_m' => [50,500]] as $key => [$min,$max]) {
@@ -71,12 +82,12 @@ function pacerNormalizeRules(array $input): array
 function pacerResolveSport(PDO $pdo, string $userId, string $sport): array
 {
     $sport = trim($sport);
-    if ($sport === '') throw new InvalidArgumentException('sport é obrigatório.');
+    if ($sport === '') throw new PacerValidationException('sport é obrigatório.', 'sport');
     $stmt = $pdo->prepare("SELECT idmodalidade,slug,nome,familia_hub,metrica_derivada,permite_rota FROM modalidades WHERE ativo=TRUE AND (idmodalidade=:sport OR slug=:sport) AND (idusuario IS NULL OR idusuario=:user) LIMIT 1");
     $stmt->execute([':sport' => $sport, ':user' => $userId]);
     $row = $stmt->fetch();
-    if (!$row) throw new InvalidArgumentException('Modalidade não encontrada.');
-    if ((string) ($row['metrica_derivada'] ?? '') !== 'pace_km') throw new InvalidArgumentException('Pacer v1 exige modalidade com metrica_derivada=pace_km.');
+    if (!$row) throw new PacerValidationException('Modalidade não encontrada.', 'sport');
+    if ((string) ($row['metrica_derivada'] ?? '') !== 'pace_km') throw new PacerValidationException('Pacer v1 exige modalidade com metrica_derivada=pace_km.', 'sport');
     return $row;
 }
 
@@ -84,10 +95,10 @@ function pacerValidateTarget(mixed $distanceRaw, mixed $timeRaw): array
 {
     $distance = activityStreamFinite($distanceRaw);
     $time = activityStreamFinite($timeRaw);
-    if ($distance === null || $distance <= 0 || $distance > 500000) throw new InvalidArgumentException('target_distance_m precisa ficar entre 0 e 500000.');
-    if ($time === null || $time <= 0 || $time > 604800) throw new InvalidArgumentException('target_time_s precisa ficar entre 0 e 604800.');
+    if ($distance === null || $distance <= 0 || $distance > 500000) throw new PacerValidationException('target_distance_m precisa ficar entre 0 e 500000.', 'distance');
+    if ($time === null || $time <= 0 || $time > 604800) throw new PacerValidationException('target_time_s precisa ficar entre 0 e 604800.', 'time');
     $pace = $time / ($distance / 1000.0);
-    if ($pace < 60 || $pace > 3600) throw new InvalidArgumentException('O pace alvo é estruturalmente inválido para o Pacer v1.');
+    if ($pace < 60 || $pace > 3600) throw new PacerValidationException('O pace alvo é estruturalmente inválido para o Pacer v1.', 'average_pace');
     return ['distance_m' => $distance, 'time_s' => $time, 'average_pace_s_per_km' => $pace];
 }
 
@@ -95,14 +106,14 @@ function pacerValidateProgression(mixed $value): float
 {
     $progression = activityStreamFinite($value);
     if ($progression === null || $progression < 0.1 || $progression > 30) {
-        throw new InvalidArgumentException('Informe uma progressão entre 0,1% e 30%.');
+        throw new PacerValidationException('Informe uma progressão entre 0,1% e 30%.', 'progression');
     }
     return $progression;
 }
 
 function pacerGeneratedSegments(float $distanceM, float $timeS, string $strategy, float $tolerance, array $constraints = []): array
 {
-    if (!in_array($strategy, ['even','negative_split','positive_split'], true)) throw new InvalidArgumentException('strategy de geração precisa ser even, negative_split ou positive_split.');
+    if (!in_array($strategy, ['even','negative_split','positive_split'], true)) throw new PacerValidationException('strategy de geração precisa ser even, negative_split ou positive_split.', 'strategy');
     if ($strategy === 'even') {
         return [[
             'order' => 1, 'basis' => 'distance', 'start_distance_m' => 0.0, 'end_distance_m' => $distanceM,
@@ -137,31 +148,31 @@ function pacerGeneratedSegments(float $distanceM, float $timeS, string $strategy
 
 function pacerValidateSegments(array $segments, float $targetDistanceM, float $defaultTolerance): array
 {
-    if ($segments === [] || !array_is_list($segments) || count($segments) > 200) throw new InvalidArgumentException('Informe entre 1 e 200 segmentos.');
+    if ($segments === [] || !array_is_list($segments) || count($segments) > 200) throw new PacerValidationException('Informe entre 1 e 200 segmentos.', 'segments_count');
     $normalized = [];
     $expectedStart = 0.0;
     foreach ($segments as $index => $segment) {
-        if (!is_array($segment)) throw new InvalidArgumentException('Cada segmento precisa ser um objeto.');
+        if (!is_array($segment)) throw new PacerValidationException('Cada segmento precisa ser um objeto.', 'segment_shape');
         $basis = strtolower(trim((string) ($segment['basis'] ?? 'distance')));
-        if ($basis !== 'distance') throw new InvalidArgumentException('Pacer API v1 aceita segmentos por distance; time permanece future-ready no schema.');
+        if ($basis !== 'distance') throw new PacerValidationException('Pacer API v1 aceita segmentos por distance; time permanece future-ready no schema.', 'segment_shape');
         $start = activityStreamFinite($segment['start_distance_m'] ?? null);
         $end = activityStreamFinite($segment['end_distance_m'] ?? null);
         $pace = activityStreamFinite($segment['target_pace_s_per_km'] ?? null);
         $tolerance = activityStreamFinite($segment['tolerance_s_per_km'] ?? $defaultTolerance);
-        if ($start === null || $end === null || $start < 0 || $end <= $start) throw new InvalidArgumentException('Intervalo de distância do segmento é inválido.');
-        if (abs($start - $expectedStart) > 0.5) throw new InvalidArgumentException('Segmentos precisam cobrir a distância sem gaps ou sobreposição.');
-        if ($pace === null || $pace < 60 || $pace > 3600) throw new InvalidArgumentException('target_pace_s_per_km do segmento é inválido.');
-        if ($tolerance === null || $tolerance < 0 || $tolerance > 600) throw new InvalidArgumentException('tolerance_s_per_km do segmento é inválido.');
+        if ($start === null || $end === null || $start < 0 || $end <= $start) throw new PacerValidationException('Intervalo de distância do segmento é inválido.', 'segment_distance', $index);
+        if (abs($start - $expectedStart) > 0.5) throw new PacerValidationException('Segmentos precisam cobrir a distância sem gaps ou sobreposição.', 'segment_continuity', $index);
+        if ($pace === null || $pace < 60 || $pace > 3600) throw new PacerValidationException('target_pace_s_per_km do segmento é inválido.', 'segment_pace', $index);
+        if ($tolerance === null || $tolerance < 0 || $tolerance > 600) throw new PacerValidationException('tolerance_s_per_km do segmento é inválido.', 'segment_tolerance', $index);
         $floor = isset($segment['heart_rate_floor_bpm']) && $segment['heart_rate_floor_bpm'] !== null ? filter_var($segment['heart_rate_floor_bpm'], FILTER_VALIDATE_INT) : null;
         $ceiling = isset($segment['heart_rate_ceiling_bpm']) && $segment['heart_rate_ceiling_bpm'] !== null ? filter_var($segment['heart_rate_ceiling_bpm'], FILTER_VALIDATE_INT) : null;
-        if ($floor === false || ($floor !== null && ($floor < 20 || $floor > 260))) throw new InvalidArgumentException('heart_rate_floor_bpm é inválido.');
-        if ($ceiling === false || ($ceiling !== null && ($ceiling < 20 || $ceiling > 260))) throw new InvalidArgumentException('heart_rate_ceiling_bpm é inválido.');
-        if ($floor !== null && $ceiling !== null && $ceiling <= $floor) throw new InvalidArgumentException('heart_rate_ceiling_bpm precisa ser maior que floor.');
+        if ($floor === false || ($floor !== null && ($floor < 20 || $floor > 260))) throw new PacerValidationException('heart_rate_floor_bpm é inválido.', 'hr_floor', $index);
+        if ($ceiling === false || ($ceiling !== null && ($ceiling < 20 || $ceiling > 260))) throw new PacerValidationException('heart_rate_ceiling_bpm é inválido.', 'hr_ceiling', $index);
+        if ($floor !== null && $ceiling !== null && $ceiling <= $floor) throw new PacerValidationException('heart_rate_ceiling_bpm precisa ser maior que floor.', 'hr_order', $index);
         $metadata = is_array($segment['instruction_metadata'] ?? null) && !array_is_list($segment['instruction_metadata']) ? $segment['instruction_metadata'] : [];
         $normalized[] = ['order' => $index + 1, 'basis' => 'distance', 'start_distance_m' => $start, 'end_distance_m' => $end, 'target_pace_s_per_km' => $pace, 'tolerance_s_per_km' => $tolerance, 'heart_rate_floor_bpm' => $floor !== null ? (int) $floor : null, 'heart_rate_ceiling_bpm' => $ceiling !== null ? (int) $ceiling : null, 'instruction_metadata' => $metadata];
         $expectedStart = $end;
     }
-    if (abs($expectedStart - $targetDistanceM) > 0.5) throw new InvalidArgumentException('Segmentos precisam cobrir target_distance_m integralmente.');
+    if (abs($expectedStart - $targetDistanceM) > 0.5) throw new PacerValidationException('Segmentos precisam cobrir target_distance_m integralmente.', 'segments_coverage');
     return $normalized;
 }
 
@@ -170,9 +181,9 @@ function pacerBlueprint(PDO $pdo, string $userId, array $payload): array
     $sport = pacerResolveSport($pdo, $userId, (string) ($payload['sport'] ?? ''));
     $target = pacerValidateTarget($payload['target_distance_m'] ?? null, $payload['target_time_s'] ?? null);
     $strategy = strtolower(trim((string) ($payload['strategy'] ?? 'even')));
-    if (!in_array($strategy, ['even','negative_split','positive_split','custom'], true)) throw new InvalidArgumentException('strategy inválida.');
+    if (!in_array($strategy, ['even','negative_split','positive_split','custom'], true)) throw new PacerValidationException('strategy inválida.', 'strategy');
     $tolerance = activityStreamFinite($payload['tolerance_s_per_km'] ?? 10);
-    if ($tolerance === null || $tolerance < 0 || $tolerance > 600) throw new InvalidArgumentException('tolerance_s_per_km precisa ficar entre 0 e 600.');
+    if ($tolerance === null || $tolerance < 0 || $tolerance > 600) throw new PacerValidationException('tolerance_s_per_km precisa ficar entre 0 e 600.', 'tolerance');
     $constraints = is_array($payload['constraints'] ?? null) ? $payload['constraints'] : [];
     $preserveSegments = !empty($payload['_preserve_segments']);
     $segments = $strategy === 'custom' || $preserveSegments
@@ -203,13 +214,13 @@ function pacerPlanSave(PDO $pdo, string $userId, array $payload, ?string $planId
     $blueprint = pacerBlueprint($pdo, $userId, $payload);
     $name = trim((string) ($payload['name'] ?? ''));
     if ($name === '') $name = $blueprint['sport']['name'] . ' · ' . round($blueprint['target_distance_m'] / 1000, 2) . ' km';
-    if (strlen($name) > 120) throw new InvalidArgumentException('name do Pacer Plan é muito longo.');
+    if (strlen($name) > 120) throw new PacerValidationException('name do Pacer Plan é muito longo.', 'name');
     $status = strtolower(trim((string) ($payload['status'] ?? 'active')));
-    if (!in_array($status, ['active','archived'], true)) throw new InvalidArgumentException('status do Pacer Plan é inválido.');
+    if (!in_array($status, ['active','archived'], true)) throw new PacerValidationException('status do Pacer Plan é inválido.', 'configuration');
     if ($planId !== null) {
         $owner = $pdo->prepare('SELECT 1 FROM pacer_plans WHERE idplan=:id AND idusuario=:user LIMIT 1');
         $owner->execute([':id' => $planId, ':user' => $userId]);
-        if (!$owner->fetchColumn()) throw new InvalidArgumentException('Pacer Plan não encontrado.');
+        if (!$owner->fetchColumn()) throw new PacerValidationException('Pacer Plan não encontrado.', 'not_found');
     }
     $owns = !$pdo->inTransaction();
     if ($owns) $pdo->beginTransaction();
@@ -266,7 +277,7 @@ function pacerPlanArchive(PDO $pdo, string $userId, string $planId): void
 {
     $stmt = $pdo->prepare("UPDATE pacer_plans SET status='archived',version=version+1,data_atualizacao=NOW() WHERE idplan=:id AND idusuario=:user");
     $stmt->execute([':id' => $planId, ':user' => $userId]);
-    if ($stmt->rowCount() === 0) throw new InvalidArgumentException('Pacer Plan não encontrado.');
+    if ($stmt->rowCount() === 0) throw new PacerValidationException('Pacer Plan não encontrado.', 'not_found');
 }
 
 function pacerTargetElapsedAtDistance(array $plan, float $distanceM): float

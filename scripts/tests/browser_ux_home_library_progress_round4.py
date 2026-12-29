@@ -250,9 +250,11 @@ def progress_journey(browser, fixture, locale, viewport, theme):
     expect(page.locator('[data-comparison-chart] .series-b')).to_have_count(0)
     expect(page.locator('[data-comparison-values]')).to_contain_text('No data recorded' if locale == 'en' else 'Sem registro')
     page.locator('.product-page-header a[href*="/user/progresso.php"]').click()
+    page.wait_for_load_state('domcontentloaded')
     expect(page.locator('[data-progress-period-select]')).to_have_value('4w')
     assert parameters(page.url)['through'] == fixture['today']
     page.locator('[data-progress-period-select]').select_option('all')
+    page.wait_for_url(lambda url: parameters(url).get('period') == 'all')
     expect(page.locator('[data-progress-period-select]')).to_have_value('all')
     expect(page.locator('.progress-period-reading')).to_have_count(0)
     assert parameters(page.url)['sport'] == 'corrida'
@@ -289,6 +291,7 @@ def responsive(browser, fixture):
     context.route('**/*', lambda route: route.continue_() if route.request.url.startswith(BASE + '/') else route.abort())
     page = context.new_page()
     signin(page, fixture['accounts']['athlete'])
+    page.wait_for_load_state('domcontentloaded')
     page.locator('[data-week-popover-trigger]').first.tap()
     expect(page.locator('[data-dashboard-week-popover]')).to_be_visible()
     goto(page, path(PROGRESS, sport='corrida', period='4w'))
